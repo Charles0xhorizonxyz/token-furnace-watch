@@ -2,24 +2,24 @@
 
 Rewrite this file at the end of every session.
 
-Last updated: 2026-12-09 19:48 TST by session tokenfurnacewatch-b9.
+Last updated: 2026-12-09 21:28 TST by session tokenfurnacewatch-b9.
 
 ## Done
 
 - Local git repo on branch `main`. No remote, and nothing pushed.
 - Commit 8dab7eb: estimate labels for PUMP, BONK, CAKE and HYPE, key-panel wording, tests, .gitignore.
 - Mocked tests: 16 of 16 pass.
-- Key-pattern scan before 8dab7eb: clean. The only long strings are the public PUMP and BONK token addresses.
+- Fresh key-pattern scan, 2026-12-09 21:28 TST, over all tracked files and every commit: clean. The only long strings are the public PUMP and BONK token addresses.
 
 ## Not checked
 
-- Real-browser check with a real Alchemy key: all 17 tokens load, CAKE single-digit %/yr, no console errors,
-  layout at 360px wide. It waits until after the foreman's Fri 11 Dec release.
+- Real-browser check with a real Alchemy key: the founder reports he has done it many times in earlier sessions
+  (said in this session, 2026-12-09 21:28 TST). Reported by him, not checked by this session.
 
 ## Waiting on the founder
 
 - His go, typed in this session, to publish on GitHub Pages from a public repo `Charles0xhorizonxyz/token-furnace-watch`.
-- His GitHub noreply address. Commits use the placeholder
+- His GitHub noreply address. He says the foreman has it; asked the foreman 2026-12-09 21:28 TST. Commits use the placeholder
   `PLACEHOLDER+Charles0xhorizonxyz@users.noreply.github.com` until then. Rewrite every commit's author in one step
   once he gives it, before the push.
 - Whether CLAUDE.md should point to docs/HANDSHAKE.md and docs/NOW.md.
