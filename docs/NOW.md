@@ -2,7 +2,7 @@
 
 Rewrite this file at the end of every session.
 
-Last updated: 2026-12-09 19:16 TST by session tokenfurnacewatch-b9.
+Last updated: 2026-12-09 19:48 TST by session tokenfurnacewatch-b9.
 
 ## Done
 
@@ -23,8 +23,14 @@ Last updated: 2026-12-09 19:16 TST by session tokenfurnacewatch-b9.
   `PLACEHOLDER+Charles0xhorizonxyz@users.noreply.github.com` until then. Rewrite every commit's author in one step
   once he gives it, before the push.
 - Whether CLAUDE.md should point to docs/HANDSHAKE.md and docs/NOW.md.
-- The foreman has put the 0xHorizon umbrella questions to him: the public repo, backups on the main laptop,
-  and a card on the 0xHorizon website. Act on none of it until the foreman reports his answer.
+- Decided by the founder, typed in the foreman's session and relayed by the foreman: "yes, public repo and backup
+  copy on this laptop". The repo will be PUBLIC, `Charles0xhorizonxyz/token-furnace-watch`, with GitHub Pages.
+  This is a decision, not a go. Creating the repo and the first push still need his own go, typed in this session,
+  after (a) his real-browser key check, (b) the author rewrite to his noreply address, (c) a fresh key-pattern scan
+  shown to the foreman.
+- Backups: once the repo exists, the backup keeper copies it to the main laptop from GitHub before each nightly
+  backup. Nothing to do here except push when he says.
+- A card on the 0xHorizon website comes later, once live. Not ours to do.
 
 ## Next
 
