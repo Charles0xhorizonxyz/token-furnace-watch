@@ -1,0 +1,14 @@
+# secrets: never commit keys or local env files
+.env
+.env.*
+*.key
+*.pem
+secrets*
+# local tooling and OS files
+node_modules/
+.claude/settings.local.json
+.DS_Store
+Thumbs.db
+desktop.ini
+# files parked for deletion (never deleted outright)
+To delete/
