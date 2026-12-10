@@ -2,39 +2,46 @@
 
 Rewrite this file at the end of every session.
 
-Last updated: 2026-12-09 21:28 TST by session tokenfurnacewatch-b9.
+Last updated: 2026-12-10 by the Token Furnace Watch session.
 
 ## Done
 
-- Local git repo on branch `main`. No remote, and nothing pushed.
-- Commit author is the founder's GitHub noreply address on every commit (rewritten in one step, 2026-12-09 21:28 TST). The pre-rewrite commits are kept locally under refs/original/ and are never pushed.
-- First commit (now 3776930): estimate labels for PUMP, BONK, CAKE and HYPE, key-panel wording, tests, .gitignore.
-- Mocked tests: 16 of 16 pass.
-- Fresh key-pattern scan, 2026-12-09 21:28 TST, over all tracked files and every commit: clean. The only long strings are the public PUMP and BONK token addresses.
+- LIVE since 2026-12-09: public repo https://github.com/Charles0xhorizonxyz/token-furnace-watch, GitHub Pages at
+  https://charles0xhorizonxyz.github.io/token-furnace-watch/ from `main`, root. Only `main` is pushed, one squashed
+  commit per publish. Pre-rewrite commits stay local under refs/original/: never pushed, never deleted.
+- Second publish, 2026-12-10, on the founder's go typed in this session. What it added:
+  - Short UI: key setup in three steps on a **Settings** page (#settings; old #profile links still work),
+    details behind "?" pop-ups, aligned charts, project logos, warm ember palette.
+  - **ETH** (net supply change from ultrasound.money, no key) and **BNB** (growth of the dead-address balance via
+    the visitor's key, averaged over 365 days because the Auto-Burn is quarterly; labelled on the board).
+  - A Level / Trend note on every token page, and a "Data source" line.
+  - CoinGecko: one shared call per page load; the last good reply is kept a day and labelled "from saved data, N h old".
+  - Error messages never show the Alchemy key (tested).
+  - **Favourites**: ☆ on the board and token pages, pinned to the top of the board and of the ranking beside a token
+    page, saved in the browser, shareable with a link (#watch=uni,bnb). "Clear my data" in Settings.
+  - **Daily readings** for favourites (one day against the token's previous 90 days) with 👍 😐 👎 ratings that tune
+    the above / below bars, and "since your last visit".
+  - **Phone readings** through ntfy: `.github/workflows/daily-readings.yml` runs `tools/daily.js` every day at
+    07:15 UTC for HYPE, PUMP, BONK, CAKE and ETH, posting to public channels `tokenfurnacewatch-<symbol>`. No secrets.
+    One test message was sent to `tokenfurnacewatch-hype` on 2026-12-10 on the founder's go.
+- Tests: tests/sim.test.js 89 checks, tests/serve.test.js 4. Key-pattern scan of the published tree: clean.
+- Checked in a real browser with the founder's key, 1280px and 360px: all 19 tokens load, no page console errors.
 
 ## Not checked
 
-- Real-browser check with a real Alchemy key: the founder reports he has done it many times in earlier sessions
-  (said in this session, 2026-12-09 21:28 TST). Reported by him, not checked by this session.
+- The scheduled workflow on GitHub's runners: it first runs at the next 07:15 UTC after the push (or by hand from the
+  Actions tab). CoinGecko may rate-limit runners; readings do not depend on it.
 
 ## Waiting on the founder
 
-- His go, typed in this session, to publish on GitHub Pages from a public repo `Charles0xhorizonxyz/token-furnace-watch`.
-- Whether CLAUDE.md should point to docs/HANDSHAKE.md and docs/NOW.md.
-- Decided by the founder, typed in the foreman's session and relayed by the foreman: "yes, public repo and backup
-  copy on this laptop". The repo will be PUBLIC, `Charles0xhorizonxyz/token-furnace-watch`, with GitHub Pages.
-  This is a decision, not a go. Creating the repo and the first push still need his own go, typed in this session,
-  after (a) his real-browser key check, (b) the author rewrite to his noreply address, (c) a fresh key-pattern scan
-  shown to the foreman.
-- Backups: once the repo exists, the backup keeper copies it to the main laptop from GitHub before each nightly
-  backup. Nothing to do here except push when he says.
-- A card on the 0xHorizon website comes later, once live. Not ours to do.
+- Review of everything in this publish; feedback expected 2026-12-11.
+- Whether CLAUDE.md should point to docs/HANDSHAKE.md and docs/NOW.md, and be updated for ETH, BNB and readings.
 
 ## Next
 
-1. Real-browser check with the founder, after Fri 11 Dec. Fix whatever breaks and add a test.
-2. On his go: set the noreply author, rewrite commits, scan, push, turn on GitHub Pages.
-3. Write a plan for roadmap item 2, "check any token" by chain and contract, before any code.
+1. Founder's feedback on this publish.
+2. Plan for roadmap item 2, "check any token" by chain and contract, before any code.
+3. Phone readings for the tokens that need a key (would need a key stored in GitHub secrets: the founder's decision).
 
 ## Moved to "To delete"
 

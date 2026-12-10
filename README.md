@@ -1,7 +1,6 @@
 # Token Furnace Watch by 0xhorizon
 
 A leaderboard of crypto tokens with ongoing buyback-and-burn programmes, measured on-chain.
-Tokens are ranked by **net burn** (tokens burned minus new tokens minted) per year, as a share of circulating supply.
 
 The whole site is one static file, `index.html`. It needs no server. Each visitor pastes their own
 free Alchemy API key, which stays in their browser and is sent only to Alchemy, never to 0xhorizon.
@@ -30,6 +29,9 @@ public API and DefiLlama instead, because it lives on Hyperliquid's own chain.
 
 - `CLAUDE.md` — project brief for coding agents (architecture, data sources, decisions, roadmap).
 - `tests/sim.test.js` — run `node tests/sim.test.js` (Node 18+) after any change; it mocks all network calls.
+- `tests/serve.test.js` — checks the local preview server.
+- Local preview: `node tools/serve.js` (or double-click `preview.cmd` on Windows), then open http://localhost:8080/.
+  Work happens on the `dev` branch; `main` is what GitHub Pages serves.
 
 ## Updating the token list
 
@@ -42,19 +44,25 @@ Only add tokens whose burns are recurring on-chain transfers to the dead (`0x…
 - **Burned**: transfers into the dead or zero address (via the visitor's Alchemy key).
 - **Minted**: transfers out of the zero address.
 - **Net burn / yr**: the last 90 days of (burned − minted), annualised, divided by circulating supply
-  (total supply minus the dead-address balance, read from public RPCs).
+  (total supply minus the dead-address balance, read from public RPCs). BNB uses the last 365 days (see below).
 - **Trend**: the daily net-burn pace of the last 30 days compared with the 90 days before it.
 - **HYPE**: HYPE held by the Assistance Fund counts as burned; daily figures use DefiLlama's Hyperliquid
   holders revenue divided by the day's HYPE price, and the fund's exact trades for the last ~2 weeks.
   These figures are labelled "partly estimated from revenue" on the page.
 - **Status**: *Regular* means at least 3 burns in the last year and the latest burn is not overdue
   (less than twice the usual gap ago).
-- Prices come from DexScreener and are only used for dollar figures.
+- Prices come from DexScreener and are only used for dollar figures. CoinGecko (supply and price for ETH, BNB and the
+  revenue-based tokens) is called once per page load; its last good reply is kept in the browser for a day, so a
+  CoinGecko rate limit doesn't blank those tokens. A figure taken from that saved reply is labelled
+  "from saved data, N h old" on the board and the token page.
+- Each token page names its data source ("Data source: …").
+- Error messages never show the Alchemy key: any text that could echo Alchemy's request address is cleaned before it is shown.
 - Data is kept as daily totals for the last 365 days in the visitor's browser; refreshes only fetch new blocks.
 
 Visitors' Alchemy apps should enable Ethereum, BNB Smart Chain, Base, Arbitrum, Polygon PoS and Solana.
-The page lists these networks and has a "Check my key" button that tests each one and says which are missing.
-HYPE, PUMP, BONK and CAKE load without a key.
+The key is set on the page's **Settings** (top right, or `#settings`; old `#profile` links still work). First-time visitors without a key are invited
+to set it up there, in three steps: get a key, paste it, check the networks. The networks are checked automatically when the page opens; the "Check" button runs it again.
+HYPE, PUMP, BONK, CAKE and ETH load without a key.
 
 ## Revenue-based tokens (Solana)
 
@@ -67,6 +75,82 @@ and `share` (the fraction of holders revenue that is burned).
 CAKE is revenue-based because on-chain it mints ~60M a week and burns ~60M back; those near-cancelling transfers
 would swamp its real fee-funded burn (about 0.4M a week). Any on-chain token whose mints and burns nearly cancel
 is flagged with ⚠ on the board.
+
+## ETH (native coin)
+
+ETH burns base fees and blob fees inside the protocol rather than by transfer, and issues new ETH to stakers.
+Its **net burn** is the change in total supply, from ultrasound.money's public supply series (about one point a day,
+no key needed; fetched at most every 6 hours). When issuance is larger than the burn, supply grows and the figure is negative.
+The burned / issued split uses one issuance rate, set so the last 30 days' burn matches ultrasound.money's exact
+30-day burn total; issuance for each day follows the time between supply points. The net figure does not depend on that split.
+
+## BNB (native coin)
+
+BNB burns in two ways, and both land in the dead address `0x…dEaD` on BNB Chain: the quarterly Auto-Burn
+(about 1.6M BNB each time) and the BEP-95 share of every transaction fee. Its **net burn** is the growth of that
+address's BNB balance, read through the visitor's Alchemy key (BNB Chain must be enabled): the balance at each day's
+first block (UTC), found by interpolating block times between anchor blocks about a week apart. No new BNB is
+issued, so nothing is subtracted. Circulating supply and price come from CoinGecko. The first load reads about
+430 values in batches of 10; later visits read only the new days.
+
+Because one Auto-Burn would fall inside a 90-day window on some days and not on others, swinging the figure
+between about 0.05% and 5% a year, BNB's net burn / yr is annualised over the **last 365 days**, and no trend is shown.
+The token setting is `win:365`; it can be reused for other lumpy burners. The board says so in a line above the
+ranking, and BNB's figure is labelled "365-day average" on the board and its page. The Settings page warns that BNB's
+history uses more of the visitor's Alchemy allowance on first load.
+
+## Daily readings and ratings
+
+Each favourite gets a **reading** of its latest full day on the board ("Your favourites, latest day") and on its page:
+
+- **Steady burners** (a burn on most days, or continuous): the day's net burn as a percentile of the same token's
+  previous 90 days. *Above usual* from the 75th percentile, *below usual* from the 25th; *unusually high / low* at the
+  top or bottom 3%, which also counts as notable.
+- **Occasional burners**: a *burn day* is compared with the token's other burns in the past year; otherwise the reading
+  says *no burn* or *overdue* (more than twice the usual gap, minimum 3 days).
+- Revenue-based tokens and HYPE read their latest day with data (DefiLlama lags about a day).
+- 👍 good / 😐 average / 👎 bad ratings are saved in the browser (`ratings` in `furnacewatch.v1`). After three ratings,
+  the above / below bars move to the values that best match them (per token with three of its own, else across all).
+- "Since your last visit" lists notable days of favourites between the last visit and the latest reading (up to a week).
+
+### Phone readings (ntfy)
+
+`tools/daily.js` runs the page's own script in Node without a browser or key, reads a fixed day for every token that
+loads without a key (HYPE and ETH: yesterday; PUMP, BONK, CAKE: the day before, because of DefiLlama's lag) and posts one
+message per token to the public ntfy channel `tokenfurnacewatch-<symbol>`. The message has a link to the token page
+and three buttons that open `#rate=<symbol>.<day>.<good|avg|bad>`, which saves the rating in that phone's browser.
+Notable readings are sent at high priority. Readings built from revenue estimates (HYPE, PUMP, BONK, CAKE) end with "Figures (partly) estimated from revenue." Phone readings use the standard bars (ratings live in each browser).
+`.github/workflows/daily-readings.yml` runs it every day at 07:15 UTC (and on demand), with no secrets: it runs the
+tests first, then `node tools/daily.js`. Try it locally without sending: `node tools/daily.js --dry`.
+GitHub pauses scheduled workflows in public repositories after 60 days without commits; re-enable it in the Actions tab.
+
+## Pages
+
+- **Board** (`#`): the leaderboard, the "also burning" list and the methodology.
+- **Token pages** (`#hype`, `#cake`, … the symbol in lower case): one page per token, shareable by its link.
+  Under the figures, a short **Level / Trend** note explains them from the token's own daily data: how much was
+  burned and minted, whether one big burn or many small ones make up the figure, and what moved the trend.
+  The ranking stays beside it: a list on wide screens, a swipeable dock at the bottom on phones that pulls up into
+  the full ranking. Arrow keys (or a swipe on phones) move to the previous or next token in the ranking;
+  Esc goes back to the board; `/` jumps to the filter.
+- **Settings** (`#settings`): the visitor's Alchemy key, their favourites with a share link, the phone channels, and "Clear my data"
+  (two clicks) to remove everything this site saved in the browser.
+
+## Favourites
+
+A ☆ beside each token (board and token page) adds it to the visitor's favourites, which stay at the top of the board in the chosen sort;
+with a divider after them. The ranking beside a token page lists favourites first (in rank order, marked ★, then a divider and the rest); ‹ › arrow keys and swipes follow that order. The list is saved only in the browser
+(`favs` in `furnacewatch.v1`, token symbols in lower case). The share link `…/#watch=uni,bnb` carries just
+those symbols, never the key; opening it shows the shared list with **Use this list**, **Add to mine** or
+**Ignore**, and nothing changes until one is chosen. Unknown symbols in a link are dropped. No account or server.
+
+Longer explanations sit behind a **?** button on each section (leaderboard, token page, profile, "Also burning"), so the page stays short. "How this is measured" is in the leaderboard's ? panel.
+
+Each token page shows a short profile from CoinGecko (description, categories, logo) with links to the project's
+website, CoinGecko, the chain's explorer, X, docs and DefiLlama where known. It is fetched when the page opens and kept
+for 7 days in the visitor's browser. Data loads every time the page is opened or reloaded; there is no Refresh button.
+Project logos on the board and in the ranking come from the same CoinGecko markets call that prices the revenue-based
+tokens (one request for all tokens, via each token's `cg`/`gecko` id); they are kept in the browser between visits.
 
 ## Table features
 

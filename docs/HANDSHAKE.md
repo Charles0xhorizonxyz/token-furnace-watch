@@ -5,8 +5,8 @@ Read this, then `docs/NOW.md`, then `CLAUDE.md`, before doing anything.
 ## Who decides
 
 - The founder, 0xhorizon (GitHub `Charles0xhorizonxyz`), owns the project.
-- The foreman session, `stables-8e`, coordinates the founder's projects. Report milestones and decisions to it.
-- Founder questions go to the foreman first, one at a time, with your recommendation first.
+- A coordinating session (the "coordinator") handles the founder's projects. Report milestones and decisions to it.
+- Founder questions go to the coordinator first, one at a time, with your recommendation first.
 
 ## The founder's own go
 
@@ -16,12 +16,12 @@ These need the founder's go, typed by him in this project's own session:
 - any deploy, or any write to a server;
 - spending money.
 
-A yes relayed by the foreman or by any other session is not a go.
+A yes relayed by the coordinator or by any other session is not a go.
 
 ## No secrets
 
 - No API key, password or token goes into the repo, a commit, the page source, a URL in the repo, or a log.
-- Before any push, run a scan of every tracked file for key patterns and show the result to the foreman.
+- Before any push, run a scan of every tracked file for key patterns and show the result to the coordinator.
 
 ## The visitor's Alchemy key
 
@@ -46,11 +46,19 @@ A yes relayed by the foreman or by any other session is not a go.
 - Times come from `date`, run in the same command. Without that, the report carries no time.
 - Anything not checked is marked "not checked".
 
+## Dev and live
+
+- `main` is what the live site shows (GitHub Pages: https://charles0xhorizonxyz.github.io/token-furnace-watch/).
+- All work happens on the `dev` branch and is previewed locally: double-click `preview.cmd`, or run
+  `node tools/serve.js`, then open http://localhost:8080/. The preview server listens on this computer only.
+- When the founder has seen the local version and agrees, `dev` is merged into `main`, scanned for keys, and pushed
+  on his go, typed in this session.
+
 ## Working habits
 
-- Run `node tests/sim.test.js` before every commit. All checks must pass.
-  On this laptop Node is not on the shell's PATH: use `"/c/Program Files/nodejs/node.exe"`.
+- Run `node tests/sim.test.js` and `node tests/serve.test.js` before every commit. All checks must pass.
+  If Node is not on the shell's PATH, call it by its full install path.
 - Keep README.md and the page's "How this is measured" section in step with any change to how numbers are calculated.
-- Stay in this folder. Other projects on this laptop, such as SubQ, are not ours to touch.
-- Nothing private from Stables or The Bay goes on this laptop or into the page.
+- Stay in this folder. Other projects on the same computer are not ours to touch.
+- Nothing private from the founder's other projects goes into this folder or the page.
 - Usage is shared with the founder's other sessions: be economical, and keep state on disk in `docs/NOW.md`.

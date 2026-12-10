@@ -3,15 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Token Furnace Watch · 0xhorizon</title>
+<title>Token Furnace Watch</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='19' y='.5' width='4' height='8' rx='1' fill='%23596080'/%3E%3Cpath d='M5 28V14a11 11 0 0 1 22 0v14z' fill='%23252a40' stroke='%23ff8a3d' stroke-width='2'/%3E%3Cpath d='M10.5 28v-6.5a5.5 5.5 0 0 1 11 0V28z' fill='%23140a06'/%3E%3Cpath d='M16 27c-2.4 0-3.7-1.7-3.1-3.7.4-1.3 1.5-2 1.7-3.7 1.5 1 2.1 2.2 2 3.3.6-.4 1-1 1.1-1.7 1.1 1.1 1.5 2.4 1.2 3.4-.4 1.5-1.5 2.4-2.9 2.4z' fill='%23ffc04d'/%3E%3Crect x='3' y='27' width='26' height='3' rx='1.5' fill='%23ff8a3d'/%3E%3C/svg%3E">
 <meta name="description" content="Leaderboard of crypto tokens with ongoing buyback-and-burn programmes, measured on-chain: net burn after new minting, as a share of supply.">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE: data desk, calm and exact. IDEA: a furnace ledger. PICTURE: ranked board with ember bars.
-   COLOUR: charcoal ground, ember orange accent, cool green for net-positive. TYPE: Figtree. LAYOUT: board first, detail below. */
-:root{--bg:#121010;--panel:#1b1716;--line:#2f2724;--ink:#f5ece6;--mute:#a3948b;--fire:#ff8a3d;--fire2:#c9562a;--ok:#7fd99a;--warn:#ffc04d;--bad:#ff6b6b;--mint:#8fb8ff}
+   COLOUR: banked-ember ground (charred brown, faint glow from below), ember orange accent, cool green for net-positive. TYPE: Figtree.
+   LAYOUT: three views by address: the board (#), one page per token (#hype) with the ranking kept beside it, and settings (#settings). */
+:root{--bg:#150e0b;--panel:#201612;--line:#3a2a22;--ink:#f5efea;--mute:#b8a69b;--fire:#ff8a3d;--fire2:#c9562a;--ok:#7fd99a;--warn:#ffc04d;--bad:#ff6b6b;--mint:#8fb8ff}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:radial-gradient(120% 60% at 50% 115%,rgba(201,86,42,.16),transparent 70%) fixed,var(--bg);color:var(--ink);font:15px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
 .wrap{max-width:1240px;margin:0 auto;padding:22px max(4vw,14px) 48px}
 a{color:var(--fire)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -26,13 +28,13 @@ h1{font-size:clamp(28px,4vw,44px);line-height:1.05;margin:4px 0 6px;font-weight:
 .lede{color:var(--mute);margin:0;max-width:62ch}
 .ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 button,input{font:600 14px Figtree,sans-serif;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-height:44px}
-input{font-weight:400;font-size:16px}input::placeholder{color:#6f6158}
+input{font-weight:400;font-size:16px}input::placeholder{color:#8a776b}
 button{cursor:pointer}button:hover{border-color:var(--fire2)}button:disabled{opacity:.5;cursor:wait}
 button:focus-visible,input:focus-visible,tr:focus-visible{outline:2px solid var(--fire);outline-offset:2px}
 .primary,.on{background:var(--fire)!important;color:#2a1206!important;border-color:var(--fire)!important}
 .small{padding:5px 10px;min-height:34px;font-size:13px}
-#status{color:var(--mute);font-size:13px;width:100%;text-align:right;min-height:20px}#status.err{color:var(--warn)}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+#status{color:var(--mute);font-size:12.5px;text-align:right;min-height:18px;margin:-4px 0 6px}#status.err{color:var(--warn)}
+.card{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
 .hd{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:12px}
 h2{font-size:18px;margin:0;font-weight:800}
 .note{color:var(--mute);font-size:13px;margin:8px 0 0}
@@ -41,24 +43,68 @@ h2{font-size:18px;margin:0;font-weight:800}
 .nets li{border:1px solid var(--line);border-radius:99px;padding:6px 12px;font-size:13px;background:var(--bg)}
 .nets li b{font-weight:600}.nets .ok{border-color:#2f6b45;color:var(--ok)}.nets .no{border-color:#6b2f2f;color:var(--bad)}.nets .wait{color:var(--mute)}
 .nets small{color:var(--mute);display:block;font-size:11.5px}
+/* "?" opens the details; the page itself stays short */
+.help{width:34px;height:34px;min-height:34px;padding:0;border-radius:50%;font-weight:800;color:var(--mute);flex:none}
+.help[aria-expanded=true]{color:var(--fire);border-color:var(--fire)}
+/* the ? details open as a pop-up under the button; a click anywhere outside closes it */
+.helpbox{position:absolute;z-index:40;top:58px;right:12px;width:min(560px,calc(100% - 24px));max-height:min(70vh,560px);overflow:auto;background:#1a120e;border:1px solid #4a372c;border-radius:12px;padding:14px 16px;font-size:13px;color:var(--mute);box-shadow:0 18px 50px rgba(0,0,0,.55);animation:pop .12s ease-out}
+@keyframes pop{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.helpbox ul{padding-left:18px;margin:0}.helpbox li{margin:3px 0}.helpbox h3{font-size:14px;color:var(--ink);margin:12px 0 4px}.helpbox b{color:var(--ink)}
+.steps{list-style:none;padding:0;margin:6px 0 0;display:grid;gap:18px}
+.steps>li{display:grid;grid-template-columns:32px minmax(0,1fr);gap:12px;align-items:start}
+.num{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--fire);color:#2a1206;font-weight:800}
+.steps .done .num{background:var(--ok);font-size:0}.steps .done .num::after{content:'✓';font-size:16px}
+.st{display:block;margin:5px 0 8px}
+.steps .keyrow{margin-top:0}
+/* the two charts share one header row, so their plot areas line up */
+.charts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:16px;row-gap:6px;align-items:start}
+.chd{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;align-content:flex-start;justify-content:space-between;min-height:34px}.chd h2{font-size:15px}
+.lg{display:inline-flex;gap:12px;align-items:center;font-size:12.5px;color:var(--mute)}.lg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+@media(max-width:860px){.charts{grid-template-columns:minmax(0,1fr)}.charts .c1{order:1}.charts .c2{order:2;margin-bottom:12px}.charts .c3{order:3}.charts .c4{order:4}}
 </style>
 <div class="wrap">
-<header class="top">
-  <div><div class="brand"><b>Token Furnace Watch</b> · by 0xhorizon</div>
-  <h1>Who's really burning their token?</h1>
-  <p class="lede">Ongoing buyback-and-burn programmes, measured on-chain. Ranked by <b>net</b> burn (tokens burned minus new tokens minted) as a share of circulating supply.</p></div>
-  <div class="ctl"><button class="primary" id="refresh">Refresh</button></div>
-  <div id="status">Loading on-chain supply and prices…</div>
+<style>
+[hidden]{display:none!important}
+.topbar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;margin-bottom:18px}
+.tok span.src{display:inline-block;width:auto}
+.brand{display:flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none;font-size:17px}.brand svg{width:34px;height:34px;flex:none}.brand b{font-weight:800}
+.iconbtn,.btnlink{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);text-decoration:none;font-weight:600;font-size:14px;white-space:nowrap}
+.iconbtn:hover,.btnlink:hover{border-color:var(--fire2)}.iconbtn svg{width:18px;height:18px}
+.iconbtn:focus-visible,.btnlink:focus-visible,.brand:focus-visible,.ri:focus-visible{outline:2px solid var(--fire);outline-offset:2px}
+@media(max-width:420px){.iconbtn .lbl{display:none}}
+.btnlink.small{min-height:34px;padding:5px 10px;font-size:13px}
+.dot{position:absolute;top:7px;left:25px;width:9px;height:9px;border-radius:50%;background:var(--warn);box-shadow:0 0 0 2px var(--panel)}.dot.ok{background:var(--ok)}
+.hero{margin:4px 0 18px}
+.invite{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;border-color:#5a4520;background:linear-gradient(90deg,rgba(255,138,61,.13),var(--panel) 70%)}
+.invite p{margin:0;max-width:70ch}
+.overlay{position:fixed;inset:0;background:rgba(14,8,5,.72);display:grid;place-items:center;padding:16px;z-index:50;backdrop-filter:blur(3px)}
+.sheet{max-width:470px;margin:0;box-shadow:0 20px 60px rgba(0,0,0,.5)}.sheet h2{font-size:22px;margin-bottom:8px}.sheet p{margin:0 0 16px}
+.foot{text-align:center;margin-top:8px}
+/* horizontal scrollbars stay hidden: tables still scroll by swipe, trackpad or shift + wheel */
+.scroll{overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none}.scroll::-webkit-scrollbar{display:none}
+/* with the scrollbar hidden, a soft fade on the right edge shows there is more to scroll to */
+.scroll.more{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 56px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 56px),transparent)}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.18s}
+</style>
+<header class="topbar">
+  <a class="brand" href="#" aria-label="Token Furnace Watch: back to the leaderboard"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="19" y=".5" width="4" height="8" rx="1" fill="#7a6556"/><path d="M5 28V14a11 11 0 0 1 22 0v14z" fill="#3a2a22" stroke="#ff8a3d" stroke-width="2"/><path d="M10.5 28v-6.5a5.5 5.5 0 0 1 11 0V28z" fill="#140a06"/><path d="M16 27c-2.4 0-3.7-1.7-3.1-3.7.4-1.3 1.5-2 1.7-3.7 1.5 1 2.1 2.2 2 3.3.6-.4 1-1 1.1-1.7 1.1 1.1 1.5 2.4 1.2 3.4-.4 1.5-1.5 2.4-2.9 2.4z" fill="#ffc04d"/><rect x="3" y="27" width="26" height="3" rx="1.5" fill="#ff8a3d"/></svg><b>Token Furnace Watch</b></a>
+  <div class="ctl"><a id="setBtn" class="iconbtn" href="#settings" aria-label="Settings: data key and favourites"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span id="profDot" class="dot"></span><span class="lbl">Settings</span></a></div>
 </header>
 
-<div class="card" id="keyCard">
-  <details id="keyBox"><summary style="cursor:pointer;font-weight:700">Your data key (Alchemy, free)</summary>
-    <p class="note">Burn history is read with <b>your own</b> free Alchemy key, so this site never holds anyone's key. Sign up at <a href="https://dashboard.alchemy.com/signup" target="_blank" rel="noopener">dashboard.alchemy.com</a>, choose the free plan, create an app, tick the networks below, and paste its API key here. The key stays in your browser and is sent only to Alchemy. Optional: in your Alchemy app's settings, restrict the key to this site's domain. HYPE, PUMP, BONK and CAKE load without a key.</p>
-    <div class="keyrow"><input id="key" type="password" placeholder="Paste your Alchemy API key" autocomplete="off"><button id="saveKey">Save key</button><button id="checkKey">Check my key</button><button id="clearKey">Remove</button></div>
-    <p class="note" style="margin-top:14px"><b>Networks to enable in your Alchemy app</b> (Apps → your app → Networks). Missing ones only hide the tokens on that chain.</p>
-    <ul class="nets" id="nets"></ul>
-  </details>
-</div>
+<div id="welcome" class="overlay" hidden><div class="card sheet" role="dialog" aria-modal="true" aria-labelledby="wT">
+  <h2 id="wT">Welcome to Token Furnace Watch</h2>
+  <p class="note" style="font-size:15px;margin-bottom:16px">Add a free key to see all <span class="nAll">17</span> tokens.</p>
+  <div class="ctl"><button class="primary" id="welcomeGo">Set up my key</button><button id="welcomeLater">Look around first</button></div>
+</div></div>
+
+<main id="vBoard">
+<div id="invite" class="card invite" hidden><p><b><span class="nNeed">13</span> tokens need your free key.</b></p><a class="btnlink primary" href="#settings">Set up my key</a></div>
+<div id="shareIn" class="card invite" hidden><p><b>Shared favourites:</b> <span id="shareList"></span></p><div class="ctl"><button id="shareReplace" class="primary small">Use this list</button><button id="shareAdd" class="small">Add to mine</button><button id="shareIgnore" class="small">Ignore</button></div></div>
+<section class="hero">
+  <h1>See what is burnt</h1>
+  <p class="lede">Ongoing buyback-and-burn programmes, measured on-chain.</p>
+</section>
+<div id="readings" class="card" hidden></div>
 
 <style>
 table{width:100%;border-collapse:collapse;font-size:14px}
@@ -66,32 +112,80 @@ table.known td,table.known th{white-space:normal}table.known td:nth-child(-n+2){
 th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
 th:nth-child(-n+3),td:nth-child(-n+3){text-align:left}th{color:var(--mute);font-weight:600;font-size:12.5px}
 .scroll{overflow-x:auto}
-#lb tbody tr{cursor:pointer}#lb tbody tr:hover{background:#261f1c}#lb tbody tr.sel{background:#33251d}
+#lb tbody tr{cursor:pointer}#lb tbody tr:hover{background:#281c17}#lb tbody tr.sel{background:#2c1f1a}
 .rank{color:var(--mute);width:28px}
 .tok b{font-size:15px}.tok span{color:var(--mute);font-size:12.5px;display:block}
+.tokc{display:flex;align-items:center;gap:10px}
+.fav{background:none!important;border:0!important;min-height:32px;min-width:28px;padding:2px 4px;font-size:17px;line-height:1;color:var(--mute);border-radius:6px}
+.fav:hover{color:var(--warn)}.fav.faved{color:var(--warn)}
+#lb tbody tr.lastfav td{border-bottom:2px solid var(--line)}
+.favs{list-style:none;margin:0 0 12px;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.favs li{display:inline-flex;align-items:center;gap:2px;border:1px solid var(--line);border-radius:999px;padding:2px 4px 2px 10px}
+.favs li a{display:inline-flex;align-items:center;gap:6px;color:var(--ink);text-decoration:none;font-weight:700}
+.favs .empty{border:0;padding:0;color:var(--mute);font-weight:400}
+.ri .fv{color:var(--warn);font-style:normal;font-size:11px;margin-left:3px}
+.rd{display:grid;grid-template-columns:minmax(120px,auto) 1fr auto;gap:6px 14px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.rd:first-of-type{border-top:0}.rd .rh{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--ink);text-decoration:none}
+.rd .rt{color:var(--ink);font-size:14px}.rd .rt small{display:block;color:var(--mute);font-size:12px}
+.rate{display:inline-flex;gap:4px}.rate button{min-height:34px;min-width:38px;padding:2px 6px;font-size:16px;background:var(--bg)}
+.rate button[aria-pressed="true"]{border-color:var(--fire);background:rgba(255,138,61,.14)}
+.why .rate{margin-left:8px;vertical-align:middle}
+.rnote{color:var(--mute);font-size:13px;margin:8px 0 0}
+@media(max-width:640px){.rd{grid-template-columns:1fr auto}.rd .rt{grid-column:1/3;grid-row:2}}
+.chan{font-family:ui-monospace,Consolas,monospace;font-size:13px}
+.rsep{display:block;flex:none;height:1px;margin:6px 8px;background:var(--line)}
+@media(max-width:959px){.rail-list .rsep{width:1px;height:auto;margin:4px 2px}.rail.open .rail-list .rsep{width:auto;height:1px;margin:6px 8px}}
+.tlogo{width:26px;height:26px;border-radius:50%;flex:none;background:#30241d;object-fit:cover}
+i.tlogo{display:grid;place-items:center;font-style:normal;font-weight:800;font-size:12px;color:var(--mute)}i.tlogo::after{content:attr(data-l)}
+.ri .tlogo{width:18px;height:18px;vertical-align:-4px;margin-right:6px;display:inline-grid;font-size:9px}
 .yield{display:flex;align-items:center;gap:8px;justify-content:flex-end}
 .bar{height:8px;border-radius:4px;background:var(--fire);min-width:2px}.bar.neg{background:var(--mint)}
 .sub{color:var(--mute);font-size:12px;display:block}
-.tag{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:600}
-.t-ok{background:#1f3a28;color:var(--ok)}.t-warn{background:#3d2f12;color:var(--warn)}.t-bad{background:#3d1a1a;color:var(--bad)}.t-mute{background:#2b2420;color:var(--mute)}
+.tag{display:inline-block;white-space:nowrap;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:600}
+.t-ok{background:#1f3a28;color:var(--ok)}.t-warn{background:#3d2f12;color:var(--warn)}.t-bad{background:#3d1a1a;color:var(--bad)}.t-mute{background:#30241d;color:var(--mute)}
 .neg-txt{color:var(--mint)}
 .up{color:var(--ok)}.down{color:var(--bad)}
 .search{display:flex;flex-wrap:wrap;gap:10px;align-items:center;flex:1;justify-content:flex-end}.search input{width:min(340px,100%)}
-th button.sort{all:unset;cursor:pointer;display:inline-block;padding:2px 0;color:inherit;font:inherit}
+th button.sort{all:unset;cursor:pointer;display:inline-block;position:relative;padding:2px 14px 2px 0;color:inherit;font:inherit}
 th button.sort:focus-visible{outline:2px solid var(--fire);outline-offset:2px;border-radius:3px}
-th button.sort::after{content:' ↕';color:#5c4f48;font-size:11px}
-th[aria-sort=ascending] button.sort::after{content:' ▲';color:var(--fire)}th[aria-sort=descending] button.sort::after{content:' ▼';color:var(--fire)}
+/* the arrow sits on the title's line, even when a sub-line follows */
+th button.sort::after{content:'↕';position:absolute;right:0;top:3px;color:#5e4a3e;font-size:11px}
+th[aria-sort=ascending] button.sort::after{content:'▲';color:var(--fire)}th[aria-sort=descending] button.sort::after{content:'▼';color:var(--fire)}
 th[aria-sort] {color:var(--ink)}
 .warn{color:var(--warn);cursor:help}
 .est{color:var(--warn)}
 .src{display:inline-block;margin-left:4px;font-size:10.5px;color:var(--warn);border:1px solid #5a4520;border-radius:4px;padding:0 4px;vertical-align:1px}
 </style>
 <div class="card">
-  <div class="hd"><h2>Leaderboard</h2><div class="search"><input id="q" type="search" placeholder="Filter by token, project, chain or status" aria-label="Filter the leaderboard"><span id="count" class="note" style="margin:0"></span></div></div>
+  <div class="hd"><h2>Leaderboard</h2><div class="search"><input id="q" type="search" placeholder="Filter" aria-label="Filter the leaderboard by token, project, chain or status"><span id="count" class="note" style="margin:0"></span><button class="help" data-help="hLb" aria-controls="hLb" aria-expanded="false" aria-label="How to read the leaderboard">?</button></div></div>
+  <div class="helpbox" id="hLb" hidden>
+   <ul>
+    <li><b>Net burn / yr</b>: the last 90 days of net burning, annualised, divided by circulating supply (total supply minus tokens in the dead address). BNB uses the last 365 days, because its main burn comes once a quarter.</li>
+    <li><b>Trend</b> compares the daily net-burn pace of the last 30 days with the 90 days before (▲ accelerating, ▼ slowing); it is noisy for tokens that burn in large, occasional batches.</li>
+    <li><b>Status</b> is <b>Regular</b> with at least 3 burns in the last year and the latest one not overdue (under twice the usual gap).</li>
+    <li>Click a row to open the token's page. Click a column title to sort; token amounts sort by dollar value.</li>
+   </ul>
+   <h3>How this is measured</h3>
+   <ul>
+    <li><b>Burned</b>: token transfers into the dead address (0x…dEaD) or the zero address, read from the chain through Alchemy.</li>
+    <li><b>Minted</b>: new tokens created (transfers out of the zero address). Some programmes mint emissions and burn them back, so gross burns overstate the real supply cut. The board ranks by net.</li>
+    <li><b>HYPE</b> lives on Hyperliquid's own chain: the HYPE held by its Assistance Fund (0xfefe…fefe) is formally counted as burned. It is read from Hyperliquid's public API and DefiLlama, with no key needed. Its daily figures are <b>partly estimated</b>: DefiLlama's holders revenue ÷ the day's price, with the fund's exact trades replacing the last ~2 weeks.</li>
+    <li><b>⚠</b> next to a figure means the token mints and burns large amounts that nearly cancel out, so its net figure depends on timing; read it with care.</li>
+    <li><b>CAKE</b> is estimated from revenue too: on-chain it mints about 60M a week and burns about 60M back, and the real burn (fee buybacks) is under 1% of those flows.</li>
+    <li><b>PUMP and BONK</b> (Solana, marked <span class="src">rev</span>): their burns are <b>estimated from revenue</b>, not counted from transfers — DefiLlama's daily holders revenue (the dollars spent buying the token) × the share that is burned, divided by that day's price from DefiLlama. PUMP: everything bought back is burned (since April 2026 immediately; before that it was held and burned in April 2026). BONK.fun: 50 of the 58 percentage points of fees DefiLlama counts go to buy-and-burn. Circulating supply comes from CoinGecko; with Solana enabled in your key, total supply is also read on-chain.</li>
+    <li><b>ETH</b> burns base fees and blob fees inside the protocol, not by transfer, and issues new ETH to stakers. Its net burn is the change in total supply, read from ultrasound.money (no key needed); when issuance is larger than the burn, the figure is negative. The 30-day burned and issued figures match ultrasound.money's exact 30-day burn; the day-by-day split before that uses one issuance rate.</li>
+    <li><b>BNB</b> burns in two ways, both into the dead address (0x…dEaD) on BNB Chain: the quarterly Auto-Burn (about 1.6M BNB each time) and part of every transaction fee. Its net burn is the growth of that address's BNB balance, read day by day through your key (BNB Chain must be enabled). BNB has no new issuance. Because one Auto-Burn would sit inside a 90-day window some days and not others, BNB's yearly figure uses the last 365 days, and it shows no trend.</li>
+    <li><b>Trend</b>: daily net-burn pace over the last 30 days compared with the 90 days before.</li>
+    <li><b>Window</b>: the last 365 days are loaded and kept in your browser; each refresh only fetches what's new.</li>
+    <li><b>Circulating supply</b>: on-chain total supply minus the dead-address balance. Prices come from DexScreener and are used only for dollar figures.</li>
+    <li>Tokens are included after checking that burns are recurring on-chain, not one-off events. Data can lag or contain errors; this is not financial advice.</li>
+   </ul>
+  </div>
+  <p class="note" id="winNote" style="margin:0 0 4px">Most tokens use 90 days; BNB uses 365 because it burns quarterly.</p>
+  <div id="status">Loading on-chain supply and prices…</div>
   <div class="scroll"><table id="lb"><thead><tr>
     <th data-k="rank"><button class="sort">#</button></th><th data-k="sym"><button class="sort">Token</button></th><th data-k="chain"><button class="sort">Chain</button></th><th data-k="yr"><button class="sort">Net burn / yr<span class="sub">% of supply</span></button></th><th data-k="trend"><button class="sort">Trend<span class="sub">30d vs prior 90d</span></button></th><th data-k="net30"><button class="sort">Net burned 30d<span class="sub">sorted by $</span></button></th><th data-k="b30"><button class="sort">Burned 30d<span class="sub">sorted by $</span></button></th><th data-k="m30"><button class="sort">Minted 30d<span class="sub">sorted by $</span></button></th><th data-k="n1y"><button class="sort">Burns 1y</button></th><th data-k="gap"><button class="sort">Rhythm</button></th><th data-k="since"><button class="sort">Last burn</button></th><th data-k="st"><button class="sort">Status</button></th>
   </tr></thead><tbody></tbody></table></div>
-  <p class="note">Net burn / yr: the last 90 days of net burning, annualised, divided by circulating supply (total supply minus tokens in the dead address). Trend compares the daily net-burn pace of the last 30 days with the 90 days before (▲ accelerating, ▼ slowing); it is noisy for tokens that burn in large, occasional batches. Status is <b>Regular</b> with at least 3 burns in the last year and the latest one not overdue (under twice the usual gap).</p>
 </div>
 
 <style>
@@ -103,15 +197,17 @@ th[aria-sort] {color:var(--ink)}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
 @media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
 .empty{color:var(--mute);padding:18px 0;text-align:center}
+.why{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:0 0 14px;font-size:14px;line-height:1.5}
+.stale{color:var(--warn,#f5b041)}
+.why p{margin:4px 0}.whyk{display:inline-block;min-width:52px;color:var(--mute);font-size:12px;text-transform:uppercase;letter-spacing:.04em;margin-right:6px}
 </style>
-<div id="detail"></div>
 
 <div class="card">
-  <h2>Also burning, not on the board yet</h2>
-  <p class="note">Programmes we know of that need a different data source or don't fit a like-for-like comparison yet.</p>
+  <div class="hd"><h2>Also burning, not on the board yet</h2><button class="help" data-help="hAlso" aria-controls="hAlso" aria-expanded="false" aria-label="Why these aren't ranked">?</button></div>
+  <div class="helpbox" id="hAlso" hidden>Programmes we know of that need a different data source or don't fit a like-for-like comparison yet.</div>
   <div class="scroll"><table class="known"><thead><tr><th>Token</th><th>Chain</th><th style="text-align:left">How it burns</th><th style="text-align:left">Why it isn't ranked yet</th></tr></thead><tbody>
-    <tr><td><b>ETH</b></td><td>Ethereum</td><td style="text-align:left">Base fees burned with every transaction</td><td style="text-align:left">Native coin; new issuance to stakers is larger, so supply grows</td></tr>
-    <tr><td><b>BNB</b></td><td>BNB Chain</td><td style="text-align:left">Quarterly Auto-Burn plus part of gas fees</td><td style="text-align:left">Native coin, burned outside token transfers</td></tr>
+
+
     <tr><td><b>TRX</b></td><td>Tron</td><td style="text-align:left">Network fees burned</td><td style="text-align:left">Tron isn't supported by Alchemy</td></tr>
     <tr><td><b>ORE</b></td><td>Solana</td><td style="text-align:left">90% of bought-back ORE is "buried"</td><td style="text-align:left">Buried ORE can be re-minted and new ORE is mined every round</td></tr>
     <tr><td><b>STONK</b></td><td>Solana</td><td style="text-align:left">Revenue buyback and burn</td><td style="text-align:left">Not yet matched to a reliable data feed</td></tr>
@@ -120,22 +216,118 @@ th[aria-sort] {color:var(--ink)}
   </tbody></table></div>
 </div>
 
-<div class="card">
-  <details><summary style="cursor:pointer;font-weight:700">How this is measured</summary>
-  <ul class="note" style="padding-left:18px">
-    <li><b>Burned</b>: token transfers into the dead address (0x…dEaD) or the zero address, read from the chain through Alchemy.</li>
-    <li><b>Minted</b>: new tokens created (transfers out of the zero address). Some programmes mint emissions and burn them back, so gross burns overstate the real supply cut. The board ranks by net.</li>
-    <li><b>HYPE</b> lives on Hyperliquid's own chain: the HYPE held by its Assistance Fund (0xfefe…fefe) is formally counted as burned. It is read from Hyperliquid's public API and DefiLlama, with no key needed. Its daily figures are <b>partly estimated</b>: DefiLlama's holders revenue ÷ the day's price, with the fund's exact trades replacing the last ~2 weeks.</li>
-    <li><b>⚠</b> next to a figure means the token mints and burns large amounts that nearly cancel out, so its net figure depends on timing; read it with care.</li>
-    <li><b>CAKE</b> is estimated from revenue too: on-chain it mints about 60M a week and burns about 60M back, and the real burn (fee buybacks) is under 1% of those flows.</li>
-    <li><b>PUMP and BONK</b> (Solana, marked <span class="src">rev</span>): their burns are <b>estimated from revenue</b>, not counted from transfers — DefiLlama's daily holders revenue (the dollars spent buying the token) × the share that is burned, divided by that day's price from DefiLlama. PUMP: everything bought back is burned (since April 2026 immediately; before that it was held and burned in April 2026). BONK.fun: 50 of the 58 percentage points of fees DefiLlama counts go to buy-and-burn. Circulating supply comes from CoinGecko; with Solana enabled in your key, total supply is also read on-chain.</li>
-    <li><b>Trend</b>: daily net-burn pace over the last 30 days compared with the 90 days before.</li>
-    <li><b>Window</b>: the last 365 days are loaded and kept in your browser; each refresh only fetches what's new.</li>
-    <li><b>Circulating supply</b>: on-chain total supply minus the dead-address balance. Prices come from DexScreener and are used only for dollar figures.</li>
-    <li>Tokens are included after checking that burns are recurring on-chain, not one-off events. Data can lag or contain errors; this is not financial advice.</li>
-  </ul></details>
-</div>
-<p class="note" style="text-align:center">Built by 0xhorizon · on-chain data via your Alchemy key, public RPCs, Hyperliquid, DefiLlama, CoinGecko and DexScreener</p>
+</main>
+
+<style>
+.tokenwrap{display:grid;grid-template-columns:250px minmax(0,1fr);gap:16px;align-items:start}
+.rail{position:sticky;top:12px;max-height:calc(100vh - 24px);display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.rail-hd{display:flex;gap:6px;padding:10px;border-bottom:1px solid var(--line);align-items:center}
+.rail-hd input{flex:1;min-height:36px;padding:6px 10px;font-size:14px;width:100%}
+.rail-handle{display:none}
+.rail-list{overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:6px}
+.ri{display:grid;grid-template-columns:24px 1fr auto;grid-template-rows:auto 3px;column-gap:8px;row-gap:3px;align-items:center;padding:7px 8px;border-radius:8px;color:var(--ink);text-decoration:none;font-size:14px}
+.ri:hover{background:#281c17}.ri.sel{background:rgba(255,138,61,.14);box-shadow:inset 3px 0 0 var(--fire)}
+.ri .rk{color:var(--mute);font-size:12px;text-align:right}
+.ri .ry{font-variant-numeric:tabular-nums;font-size:13px;color:var(--mute)}.ri.sel .ry{color:var(--ink)}
+.ri .rb{grid-column:2/4;height:3px;border-radius:2px;background:var(--fire);opacity:.75}.ri .rb.neg{background:var(--mint)}
+.sd{display:inline-block;width:7px;height:7px;border-radius:50%;margin-left:6px;vertical-align:1px;padding:0}
+.sd.t-ok{background:var(--ok)}.sd.t-warn{background:var(--warn)}.sd.t-bad{background:var(--bad)}.sd.t-mute{background:var(--mute)}
+.toknav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.toknav .pos{color:var(--mute);font-size:13px;text-align:center}
+.tokh{font-size:clamp(24px,3vw,32px);line-height:1.1}.tokh span{font-weight:400;color:var(--mute);font-size:.6em}
+.prof{display:flex;gap:12px;align-items:flex-start;margin:4px 0 14px}.prof img{border-radius:50%;flex:none;background:var(--bg)}
+.pdesc{margin:0 0 8px;font-size:14px;color:var(--ink);max-width:80ch}.src2{color:var(--mute);font-size:12px;white-space:nowrap}
+.cats{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.plinks{display:flex;flex-wrap:wrap;gap:6px}
+.tc{display:none}
+@media (hover:none){.kb{display:none}.tc{display:inline}}
+@media(max-width:959px){
+  .tokenwrap{grid-template-columns:minmax(0,1fr)}
+  #vToken{padding-bottom:92px}
+  .rail{position:fixed;left:0;right:0;bottom:0;top:auto;max-height:none;border-radius:16px 16px 0 0;z-index:40;box-shadow:0 -10px 30px rgba(0,0,0,.5);border-bottom:0}
+  .rail-hd{padding:6px 10px;border-bottom:0}
+  .rail-handle{display:inline-flex}
+  .rail-hd input,.rail-hd .btnlink{display:none}
+  .rail.open .rail-hd input{display:block}.rail.open .rail-hd .btnlink{display:inline-flex}
+  .rail-list{display:flex;flex-direction:row;gap:6px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;padding:2px 10px 12px;scroll-snap-type:x proximity}
+  .rail-list::-webkit-scrollbar{display:none}
+  .rail-list .ri{flex:none;grid-template-columns:auto auto;grid-template-rows:auto auto 3px;border:1px solid var(--line);padding:6px 10px;scroll-snap-align:center}
+  .rail-list .ri .rk{text-align:left}.rail-list .ri .ry,.rail-list .ri .rb{grid-column:1/3}
+  .rail.open .rail-list{flex-direction:column;max-height:62vh;overflow-y:auto;overflow-x:hidden}
+  .rail.open .rail-list .ri{grid-template-columns:24px 1fr auto;grid-template-rows:auto 3px;border:0}
+  .rail.open .rail-list .ri .rk{text-align:right}.rail.open .rail-list .ri .ry{grid-column:auto}.rail.open .rail-list .ri .rb{grid-column:2/4}
+}
+</style>
+<section id="vToken" hidden>
+  <div class="tokenwrap">
+    <aside id="rail" class="rail" aria-label="Leaderboard ranking">
+      <div class="rail-hd"><button id="railToggle" class="small rail-handle" aria-expanded="false" aria-controls="railList">▴ Ranking</button><input id="rq" type="search" placeholder="Jump to a token" aria-label="Jump to a token"><a href="#" class="btnlink small">Full table</a></div>
+      <nav id="railList" class="rail-list"></nav>
+    </aside>
+    <div id="tokenMain"><div id="tokNav" class="toknav"></div><div id="detail"></div></div>
+  </div>
+</section>
+
+<section id="vSettings" hidden>
+
+  <div class="card" id="keyCard">
+    <div class="hd"><h2>Data key</h2><div class="ctl"><span id="keyState" class="tag t-warn">Not set</span><button class="help" data-help="hKey" aria-controls="hKey" aria-expanded="false" aria-label="About the data key">?</button></div></div>
+    <div class="helpbox" id="hKey" hidden>
+     <ul>
+      <li>A free Alchemy key loads the burn history of the <span class="nNeed">13</span> tokens read straight from their chains. The other <span class="nFree">4</span> load without one.</li>
+      <li>On Alchemy: sign up, create an app, turn on the networks below (Apps → your app → Networks), then copy the app's API key.</li>
+      <li>Optional: restrict the key to this site's domain in your Alchemy app.</li>
+      <li>The key is saved only in this browser and sent only to Alchemy. "Remove key" deletes it from this browser.</li>
+     </ul>
+     <h3>Which network feeds which tokens</h3>
+     <ul id="netsHelp"></ul>
+    </div>
+    <ol class="steps">
+     <li id="step1"><span class="num">1</span><div><b class="st">Get a free key</b><a class="btnlink" href="https://dashboard.alchemy.com/signup" target="_blank" rel="noopener noreferrer">Open Alchemy ↗</a></div></li>
+     <li id="step2"><span class="num">2</span><div><b class="st">Paste it</b><div class="keyrow"><input id="key" type="password" placeholder="Alchemy API key" aria-label="Your Alchemy API key" autocomplete="off"><button id="saveKey" class="primary">Save</button></div></div></li>
+     <li id="step3"><span class="num">3</span><div><b class="st">Networks</b><ul class="nets" id="nets"></ul><div class="ctl" style="margin-top:10px"><button id="checkKey" class="small">Check</button><button id="clearKey" class="small">Remove key</button></div></div></li>
+    </ol>
+    <p class="note" id="keyPromise" style="color:var(--ink)">🔒 Your key stays in this browser and is sent only to Alchemy.</p>
+    <p class="note" id="bnbCost">BNB's history uses more of your Alchemy allowance on first load.</p>
+  </div>
+
+  <div class="card" id="favCard">
+    <div class="hd"><h2>Favourites</h2><div class="ctl"><span id="favCount" class="tag t-mute">None yet</span><button class="help" data-help="hFav" aria-controls="hFav" aria-expanded="false" aria-label="About favourites">?</button></div></div>
+    <div class="helpbox" id="hFav" hidden>
+     <ul>
+      <li>Tap ☆ next to any token, on the board or its page, to add it. Favourites stay at the top of the board, whatever the sort.</li>
+      <li>Your list is saved only in this browser.</li>
+      <li>The share link holds just the token symbols, like <code>#watch=uni,bnb</code>: never your key. Whoever opens it chooses to use the list, add it to theirs, or ignore it. It's also how to move your list to another device.</li>
+     </ul>
+    </div>
+    <ul class="favs" id="favList"></ul>
+    <div class="keyrow" id="favShare"><input id="favLink" readonly aria-label="Share link for your favourites"><button id="favCopy" class="primary">Copy link</button></div>
+  </div>
+
+  <div class="card" id="pushCard">
+    <div class="hd"><h2>Daily reading on your phone</h2><div class="ctl"><button class="help" data-help="hPush" aria-controls="hPush" aria-expanded="false" aria-label="About phone readings">?</button></div></div>
+    <div class="helpbox" id="hPush" hidden>
+     <ul>
+      <li>Every morning (about 07:15 UTC) each channel gets one reading: the day's burn compared with that token's previous 90 days, plus an alert tone when the day is unusual.</li>
+      <li>Available for the tokens that load without a key: <span id="pushSyms"></span>. Revenue-based tokens report the day before yesterday, because DefiLlama's data lags a day.</li>
+      <li>Tap 👍 😐 👎 on a notification to rate the reading. Ratings are saved in this browser and, after three, tune what counts as above or below usual for you on this site. The phone readings use the standard bar.</li>
+      <li>Channels are public on ntfy.sh: they carry only public burn figures, never your key or your list.</li>
+     </ul>
+    </div>
+    <ol class="steps">
+     <li><span class="num">1</span><div><b class="st">Get the free ntfy app</b><div class="ctl"><a class="btnlink" href="https://play.google.com/store/apps/details?id=io.heckel.ntfy" target="_blank" rel="noopener noreferrer">Android ↗</a><a class="btnlink" href="https://apps.apple.com/app/ntfy/id1625396347" target="_blank" rel="noopener noreferrer">iPhone ↗</a></div></div></li>
+     <li><span class="num">2</span><div><b class="st">Subscribe to a token</b><p class="note" style="margin:0 0 8px">In the app, tap + and enter the channel name.</p><ul class="favs" id="pushList"></ul></div></li>
+    </ol>
+  </div>
+
+  <div class="card" id="dataCard">
+    <div class="hd"><h2>Data in this browser</h2></div>
+    <p class="note" style="margin:0 0 10px">Your key, favourites and loaded burn history are kept only here.</p>
+    <button id="wipe" class="small">Clear my data</button>
+  </div>
+</section>
+
+<footer class="foot note">Built by <a href="https://0xhorizon.xyz" target="_blank" rel="noopener noreferrer">0xHorizon</a> · on-chain data via your Alchemy key, public RPCs, Hyperliquid, DefiLlama, CoinGecko and DexScreener</footer>
 </div>
 
 <script>
@@ -143,34 +335,36 @@ th[aria-sort] {color:var(--ink)}
 const DAY=864e5, WINDOW=365, PAGE_CAP=40, KEY='furnacewatch.v1', OLD_KEY='burnboard.v1'; // OLD_KEY: data saved under the site's earlier name
 const DEAD='0x000000000000000000000000000000000000dead', ZERO='0x0000000000000000000000000000000000000000';
 const CHAINS={
-  bsc:{name:'BNB Chain',al:'bnb-mainnet',rpc:'https://bsc-rpc.publicnode.com',ds:'bsc',ex:'https://bscscan.com'},
-  eth:{name:'Ethereum',al:'eth-mainnet',rpc:'https://ethereum-rpc.publicnode.com',ds:'ethereum',ex:'https://etherscan.io'},
-  base:{name:'Base',al:'base-mainnet',rpc:'https://base-rpc.publicnode.com',ds:'base',ex:'https://basescan.org'},
-  arb:{name:'Arbitrum',al:'arb-mainnet',rpc:'https://arbitrum-one-rpc.publicnode.com',ds:'arbitrum',ex:'https://arbiscan.io'},
-  polygon:{name:'Polygon',al:'polygon-mainnet',rpc:'https://polygon-bor-rpc.publicnode.com',ds:'polygon',ex:'https://polygonscan.com'},
-  hl:{name:'Hyperliquid',ex:'https://hypurrscan.io'},
-  sol:{name:'Solana',al:'solana-mainnet',ex:'https://solscan.io'}};
+  bsc:{name:'BNB Chain',al:'bnb-mainnet',rpc:'https://bsc-rpc.publicnode.com',ds:'bsc',ex:'https://bscscan.com',exn:'BscScan'},
+  eth:{name:'Ethereum',al:'eth-mainnet',rpc:'https://ethereum-rpc.publicnode.com',ds:'ethereum',ex:'https://etherscan.io',exn:'Etherscan'},
+  base:{name:'Base',al:'base-mainnet',rpc:'https://base-rpc.publicnode.com',ds:'base',ex:'https://basescan.org',exn:'BaseScan'},
+  arb:{name:'Arbitrum',al:'arb-mainnet',rpc:'https://arbitrum-one-rpc.publicnode.com',ds:'arbitrum',ex:'https://arbiscan.io',exn:'Arbiscan'},
+  polygon:{name:'Polygon',al:'polygon-mainnet',rpc:'https://polygon-bor-rpc.publicnode.com',ds:'polygon',ex:'https://polygonscan.com',exn:'PolygonScan'},
+  hl:{name:'Hyperliquid',ex:'https://hypurrscan.io',exn:'Hypurrscan'},
+  sol:{name:'Solana',al:'solana-mainnet',ex:'https://solscan.io',exn:'Solscan'}};
 // Networks visitors should enable in their Alchemy app, and what each one is used for
-const NETS=[['eth','Ethereum','UNI, FLIP, RSR, BGB, USUAL, TREE, GRVT'],['bsc','BNB Smart Chain','ASTER, DESU'],['base','Base','VVV, AVNT'],['arb','Arbitrum','GNS'],['polygon','Polygon PoS','GEOD'],['sol','Solana','on-chain supply for PUMP and BONK']];
+const NETS=[['eth','Ethereum','UNI, FLIP, RSR, BGB, USUAL, TREE, GRVT'],['bsc','BNB Smart Chain','BNB, ASTER, DESU'],['base','Base','VVV, AVNT'],['arb','Arbitrum','GNS'],['polygon','Polygon PoS','GEOD'],['sol','Solana','on-chain supply for PUMP and BONK']];
 // Curated list: burns verified on-chain as recurring (December 2026)
 const TOKENS=[
-  {chain:'hl',addr:'0xfefefefefefefefefefefefefefefefefefefefe',sym:'HYPE',name:'Hyperliquid',cont:true,link:'https://hypurrscan.io/address/0xfefefefefefefefefefefefefefefefefefefefe',note:'The Assistance Fund buys HYPE with ~99% of trading fees, around the clock; HYPE it holds is formally counted as burned. Read from Hyperliquid\'s public API (no key needed). Daily figures come from DefiLlama\'s Hyperliquid holders revenue ÷ the day\'s HYPE price; the last ~2 weeks use the fund\'s exact trades. Staking emissions are not counted as minting.'},
+  {chain:'hl',addr:'0xfefefefefefefefefefefefefefefefefefefefe',sym:'HYPE',name:'Hyperliquid',cg:'hyperliquid',cont:true,link:'https://hypurrscan.io/address/0xfefefefefefefefefefefefefefefefefefefefe',note:'The Assistance Fund buys HYPE with ~99% of trading fees, around the clock; HYPE it holds is formally counted as burned. Read from Hyperliquid\'s public API (no key needed). Daily figures come from DefiLlama\'s Hyperliquid holders revenue ÷ the day\'s HYPE price; the last ~2 weeks use the fund\'s exact trades. Staking emissions are not counted as minting.'},
   {chain:'sol',addr:'pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn',sym:'PUMP',name:'Pump.fun',src:'llama',slug:'pump.fun',gecko:'pump-fun',share:1,cont:true,link:'https://solscan.io/token/pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn',note:'Since April 2026, half of net revenue from Pump.fun, PumpSwap and Terminal buys PUMP and burns it immediately (earlier buybacks were held, then all burned in April 2026). Measured from revenue: DefiLlama daily buybacks ÷ price.'},
   {chain:'sol',addr:'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263',sym:'BONK',name:'BONK.fun',src:'llama',slug:'bonk.fun-launchpad',gecko:'bonk',share:50/58,cont:true,link:'https://solscan.io/token/DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263',note:'Half of BONK.fun launchpad fees buy BONK and burn it. Measured from revenue: DefiLlama daily holders revenue × 50/58 (the burn share) ÷ price. BONK has a very large supply, so the yield is small.'},
-  {chain:'eth',addr:'0xc4441c2be5d8fa8126822b9929ca0b81ea0de38e',sym:'USUAL',name:'Usual',note:'Revenue from the USD0 stablecoin buys back and burns USUAL, almost daily.'},
-  {chain:'eth',addr:'0xba25b2281214300e4e649fead9a6d6acd25f1c0a',sym:'TREE',name:'Tree News',note:'Buyback and burn from Tree News revenue. Many sending wallets, so some burns may come from users rather than the protocol.'},
-  {chain:'polygon',addr:'0xac0f66379a6d7801d7726d5a943356a172549adb',sym:'GEOD',name:'Geodnet',note:'Data-subscription revenue buys GEOD and burns it.'},
-  {chain:'eth',addr:'0xad29f2723fcdbcf665f210f25e06f97477e417cf',sym:'GRVT',name:'Grvt',note:'Newer programme: perp fees fund GRVT buyback and burn; only two burns so far (November 2026).'},
-  {chain:'eth',addr:'0x1f9840a85d5af5bf1d1762f925bdaddc4201f984',sym:'UNI',name:'Uniswap',note:'Fee switch: to claim protocol fees, UNI must be burned through the Firepit contract.'},
-  {chain:'base',addr:'0xacfe6019ed1a7dc6f7b508c02d1b04ec88cc21bf',sym:'VVV',name:'Venice',note:'Buyback and burn from Venice AI revenue.'},
-  {chain:'arb',addr:'0x18c11fd286c5ec11c3b683caa813b77f5163a122',sym:'GNS',name:'Gains Network',note:'GNS is burned and minted against trader outcomes; net shows the real effect.'},
-  {chain:'base',addr:'0x696f9436b67233384889472cd7cd58a6fb5df4f1',sym:'AVNT',name:'Avantis',note:'Daily buyback and burn from protocol fees.'},
-  {chain:'eth',addr:'0x826180541412d574cf1336d22c0c0a287822678a',sym:'FLIP',name:'Chainflip',note:'Network fees buy FLIP and burn it; FLIP also mints validator emissions.'},
+  {chain:'eth',addr:'0xc4441c2be5d8fa8126822b9929ca0b81ea0de38e',sym:'USUAL',name:'Usual',cg:'usual',note:'Revenue from the USD0 stablecoin buys back and burns USUAL, almost daily.'},
+  {chain:'eth',addr:'0xba25b2281214300e4e649fead9a6d6acd25f1c0a',sym:'TREE',name:'Tree News',cg:'tree-capital',note:'Buyback and burn from Tree News revenue. Many sending wallets, so some burns may come from users rather than the protocol.'},
+  {chain:'polygon',addr:'0xac0f66379a6d7801d7726d5a943356a172549adb',sym:'GEOD',name:'Geodnet',cg:'geodnet',note:'Data-subscription revenue buys GEOD and burns it.'},
+  {chain:'eth',addr:'0xad29f2723fcdbcf665f210f25e06f97477e417cf',sym:'GRVT',name:'Grvt',cg:'grvt',note:'Newer programme: perp fees fund GRVT buyback and burn; only two burns so far (November 2026).'},
+  {chain:'eth',addr:'0x1f9840a85d5af5bf1d1762f925bdaddc4201f984',sym:'UNI',name:'Uniswap',cg:'uniswap',note:'Fee switch: to claim protocol fees, UNI must be burned through the Firepit contract.'},
+  {chain:'base',addr:'0xacfe6019ed1a7dc6f7b508c02d1b04ec88cc21bf',sym:'VVV',name:'Venice',cg:'venice-token',note:'Buyback and burn from Venice AI revenue.'},
+  {chain:'arb',addr:'0x18c11fd286c5ec11c3b683caa813b77f5163a122',sym:'GNS',name:'Gains Network',cg:'gains-network',note:'GNS is burned and minted against trader outcomes; net shows the real effect.'},
+  {chain:'base',addr:'0x696f9436b67233384889472cd7cd58a6fb5df4f1',sym:'AVNT',name:'Veranta',cg:'avantis',note:'Daily buyback and burn from protocol fees.'},
+  {chain:'eth',addr:'0x826180541412d574cf1336d22c0c0a287822678a',sym:'FLIP',name:'Chainflip',cg:'chainflip',note:'Network fees buy FLIP and burn it; FLIP also mints validator emissions.'},
   {chain:'bsc',addr:'0x0e09fabb73bd3ade0a17ecc321fd13a19e81ce82',sym:'CAKE',name:'PancakeSwap',src:'llama',slug:'pancakeswap',gecko:'pancakeswap-token',share:1,cont:true,link:'https://bscscan.com/token/0x0e09fabb73bd3ade0a17ecc321fd13a19e81ce82?a=0x000000000000000000000000000000000000dead',note:'Trading fees buy back and burn CAKE. Measured from revenue (DefiLlama daily buyback-and-burn ÷ price), because on-chain CAKE also mints ~60M a week and burns ~60M back: those two transfers nearly cancel, and whichever side falls inside a window would swamp the real burn.'},
-  {chain:'bsc',addr:'0x000ae314e2a2172a039b26378814c252734f556a',sym:'ASTER',name:'Aster',note:'Fees buy ASTER; an equal amount of team tokens is burned.'},
-  {chain:'eth',addr:'0x320623b8e4ff03373931769a31fc52a4e78b5d70',sym:'RSR',name:'Reserve',note:'RToken revenue buys and burns RSR.'},
-  {chain:'bsc',addr:'0x32f1518baace69e85b9e5ff844ebd617c52573ac',sym:'DESU',name:'Dexsport',note:'Platform revenue funds DESU burns to the dead address, roughly every 6–7 weeks.'},
-  {chain:'eth',addr:'0x54d2252757e1672eead234d27b1270728ff90581',sym:'BGB',name:'Bitget',note:'Quarterly burn funded by exchange profits.'}
+  {chain:'bsc',addr:'0x000ae314e2a2172a039b26378814c252734f556a',sym:'ASTER',name:'Aster',cg:'aster-2',note:'Fees buy ASTER; an equal amount of team tokens is burned.'},
+  {chain:'eth',addr:'0x320623b8e4ff03373931769a31fc52a4e78b5d70',sym:'RSR',name:'Reserve',cg:'reserve-rights-token',note:'RToken revenue buys and burns RSR.'},
+  {chain:'bsc',addr:'0x32f1518baace69e85b9e5ff844ebd617c52573ac',sym:'DESU',name:'Dexsport',cg:'dexsport',note:'Platform revenue funds DESU burns to the dead address, roughly every 6–7 weeks.'},
+  {chain:'eth',addr:'native',sym:'ETH',name:'Ethereum',src:'supply',cg:'ethereum',cont:true,label:'native coin',link:'https://ultrasound.money/',note:'Every transaction burns its base fee (and blob fees), while new ETH is issued to stakers. Net burn is the change in ETH\'s total supply (ultrasound.money). When issuance is larger than the burn, supply grows and the figure is negative.'},
+  {chain:'bsc',addr:'native',sym:'BNB',name:'BNB',src:'deadbal',cg:'binancecoin',win:365,cont:true,label:'native coin · dead address',link:'https://bscscan.com/address/0x000000000000000000000000000000000000dead',note:'Two burns, both landing in the dead address: the quarterly Auto-Burn (about 1.6M BNB, set by a formula from BNB\'s price and the blocks produced) and part of every transaction fee (BEP-95). Net burn is the growth of the dead address\'s BNB balance, read day by day through your key. No new BNB is issued, so nothing is subtracted. The Auto-Burn comes once a quarter, so BNB\'s yearly figure uses the last 365 days instead of 90.'},
+  {chain:'eth',addr:'0x54d2252757e1672eead234d27b1270728ff90581',sym:'BGB',name:'Bitget',cg:'bitget-token',site:'https://www.bitget.com/',note:'Quarterly burn funded by exchange profits.'}
 ].map(t=>({...t,id:t.chain+':'+t.addr}));
 
 const $=id=>document.getElementById(id);
@@ -179,10 +373,14 @@ const fmt=(n,d=0)=>n==null||!isFinite(n)?'–':n.toLocaleString('en-US',{maximum
 const fm=n=>n==null||!isFinite(n)?'–':n===0?'0':Math.abs(n)>=1e9?fmt(n/1e9,2)+'B':Math.abs(n)>=1e6?fmt(n/1e6,2)+'M':Math.abs(n)>=1e3?fmt(n/1e3,1)+'K':fmt(n,Math.abs(n)<10?2:0);
 const usd=n=>n==null||!isFinite(n)?'':(n<0?'−$':'$')+fm(Math.abs(n));
 const short=a=>a?a.slice(0,6)+'…'+a.slice(-4):'';
-const setStatus=(m,err)=>{$('status').textContent=m;$('status').className=err?'err':'';};
+// never show the key: Alchemy's request address carries it, so any text that might echo that address is cleaned first
+const noKey=m=>{m=String(m??'');if(S&&S.key)for(const k of [S.key,encodeURIComponent(S.key)])m=m.split(k).join('[your key]');return m;};
+const setStatus=(m,err)=>{$('status').textContent=noKey(m);$('status').className=err?'err':'';};
 
-function load(){try{const s=JSON.parse(localStorage.getItem(KEY)||localStorage.getItem(OLD_KEY));if(s)return {key:s.key||'',cache:s.cache||{},sel:s.sel||TOKENS[0].id};}catch(e){}return {key:'',cache:{},sel:TOKENS[0].id};}
+const fresh=()=>({key:'',cache:{},sel:TOKENS[0].id,welcomed:false,profiles:{},logos:{},mkt:null,favs:[],ratings:{},visit:null});
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY)||localStorage.getItem(OLD_KEY));if(s)return {key:s.key||'',cache:s.cache||{},sel:s.sel||TOKENS[0].id,welcomed:!!s.welcomed,profiles:s.profiles||{},logos:s.logos||{},mkt:s.mkt||null,ratings:s.ratings&&typeof s.ratings==='object'?s.ratings:{},visit:s.visit||null,favs:Array.isArray(s.favs)?s.favs.filter(f=>TOKENS.some(t=>t.sym.toLowerCase()===f)):[]};}catch(e){}return fresh();}
 let S=load(), live={}, charts={}, period='w';
+const prevVisit=S.visit;S.visit=Date.now(); // "since your last visit" looks back to here
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){/* storage full or blocked: keep working in memory */}}
 
 /* ---- on-chain reads, no key ---- */
@@ -232,16 +430,28 @@ async function syncHype(t){
 
 /* ---- revenue-based tokens (Solana): DefiLlama + CoinGecko, no key ---- */
 let geckoCache=null;
-async function gecko(){
-  if(geckoCache)return geckoCache;
-  const ids=TOKENS.filter(t=>t.gecko).map(t=>t.gecko).join(',');
-  const r=await fetch('https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids='+ids);
-  if(!r.ok)throw new Error('CoinGecko '+r.status);
-  const m={};for(const x of await r.json())m[x.id]=x;geckoCache=m;setTimeout(()=>geckoCache=null,60e3);return m;
+// one call serves the supply and price of every token that needs CoinGecko, and every token's logo;
+// tokens asking at the same moment share it, and the last good reply (supply and price only) is kept for a day
+// so a CoinGecko rate limit doesn't blank those tokens
+function gecko(){
+  if(!geckoCache){geckoCache=geckoFetch().catch(e=>{const k=S.mkt;if(k&&Date.now()-k.t<DAY)return {...k.m,__saved:k.t};throw e;});setTimeout(()=>geckoCache=null,60e3);}
+  return geckoCache;
 }
+async function geckoFetch(){
+  const ids=[...new Set(TOKENS.map(geckoId).filter(Boolean))].join(',');
+  const r=await fetch('https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&per_page=100&ids='+ids);
+  if(!r.ok)throw new Error('CoinGecko '+r.status);
+  const m={},keep={},logos={};for(const x of await r.json()){m[x.id]=x;keep[x.id]={current_price:x.current_price,circulating_supply:x.circulating_supply,total_supply:x.total_supply};const u=safeUrl(x.image);if(u)logos[x.id]=u.replace('/large/','/small/');}
+  if(Object.keys(logos).length)S.logos=logos;
+  S.mkt={t:Date.now(),m:keep};save();return m;
+}
+const geckoId=t=>t.cg||t.gecko||'';
+// the project's logo (from CoinGecko, kept in this browser); a lettered disc until it arrives
+function logo(t){const u=(S.logos||{})[geckoId(t)];
+  return u?`<img class="tlogo" src="${esc(u)}" alt="" width="26" height="26" loading="lazy" referrerpolicy="no-referrer">`:`<i class="tlogo" data-l="${esc(t.sym[0])}" aria-hidden="true"></i>`;}
 async function readLlama(t){
-  const g=(await gecko())[t.gecko];if(!g)throw new Error('no market data');
-  const out={dec:0,total:+g.total_supply||null,dead:null,circ:+g.circulating_supply,price:+g.current_price};
+  const gm=await gecko(),g=gm[t.gecko];if(!g)throw new Error('no market data');
+  const out={dec:0,total:+g.total_supply||null,dead:null,circ:+g.circulating_supply,price:+g.current_price,savedAt:gm.__saved||null};
   if(S.key&&t.chain==='sol'){try{const r=await alchemy(t,'getTokenSupply',[t.addr]);out.onchain=+r.value.uiAmountString;}catch(e){/* Solana not enabled: CoinGecko supply is used */}}
   return out;
 }
@@ -258,17 +468,92 @@ async function syncLlama(t){
   c.lastTs=Date.parse(lastDay+'T23:59:59Z'); S.cache[t.id]=c; save();
 }
 
+/* ---- native ETH: total supply from ultrasound.money, no key ---- */
+async function readEth(t){
+  const gm=await gecko(),g=gm[t.cg];if(!g)throw new Error('no market data');
+  let dead=null;
+  if(t.src==='deadbal'){try{const r=await fetch(CHAINS[t.chain].rpc,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:'eth_getBalance',params:[DEAD,'latest']})});const j=await r.json();if(j.result)dead=big(j.result,18);}catch(e){/* dead balance is shown only as a figure */}}
+  return {dec:18,total:+g.total_supply||+g.circulating_supply,dead,circ:+g.circulating_supply,price:+g.current_price,savedAt:gm.__saved||null};
+}
+async function syncEth(t){
+  const now=Date.now(),old=S.cache[t.id];if(old&&old.days&&now-old.synced<6*36e5)return; // the series is ~440 KB: fetch at most every 6 hours
+  const get=u=>fetch(u).then(r=>{if(!r.ok)throw new Error('ultrasound.money '+r.status);return r.json();});
+  const [sot,bs]=await Promise.all([get('https://ultrasound.money/api/v2/fees/supply-over-time'),get('https://ultrasound.money/api/v2/fees/burn-sums')]);
+  const pts=(sot.since_merge||[]).map(p=>({t:Date.parse(p.timestamp),s:+p.supply})).filter(p=>p.t>now-(WINDOW+3)*DAY&&p.s>0).sort((a,b)=>a.t-b.t);
+  if(pts.length<30)throw new Error('no supply history');
+  // net change per day is exact (supply after minus supply before); the burned / issued split uses one issuance rate,
+  // set so that the last 30 days' burn matches ultrasound.money's exact 30-day burn total
+  // points are not evenly spaced, so issuance follows the time between them
+  const seg=[];for(let i=1;i<pts.length;i++)seg.push({k:dkey(pts[i].t-1),dt:(pts[i].t-pts[i-1].t)/DAY,ds:pts[i].s-pts[i-1].s,t:pts[i].t});
+  const last30=seg.filter(x=>x.t>now-30*DAY),grow30=last30.reduce((s,x)=>s+x.ds,0),span30=last30.reduce((s,x)=>s+x.dt,0)||30;
+  const burn30=+(bs.d30&&bs.d30.sum&&bs.d30.sum.eth),rate=Math.max(0,((burn30>0?burn30:0)+grow30)/span30); // ETH issued per day
+  const c={days:{},txs:[],last:{},cover:{x:pts[0].t},synced:now,supply:true,burn30:burn30||null};
+  for(const x of seg){const d=c.days[x.k]||(c.days[x.k]=[0,0,0]);const iss=rate*x.dt,burned=iss-x.ds;
+    if(burned>=0){d[0]+=burned;d[1]+=iss;d[2]=1;}else d[1]+=x.ds;}
+  c.lastTs=pts[pts.length-1].t;S.cache[t.id]=c;save();
+}
+
 /* ---- burn & mint history, visitor's Alchemy key ---- */
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
-async function alchemy(t,method,params,attempt=0){
-  let r;try{r=await fetch('https://'+CHAINS[t.chain].al+'.g.alchemy.com/v2/'+encodeURIComponent(S.key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})});}
-  catch(e){if(attempt<2){await wait(1500*(attempt+1));return alchemy(t,method,params,attempt+1);}throw new Error('could not reach Alchemy for '+CHAINS[t.chain].name+' — is that network enabled for your app?');}
+// body is one JSON-RPC call or an array of them (a batch); any error in the reply fails the whole call
+async function alchemyPost(t,body,attempt=0){
+  let r;try{r=await fetch('https://'+CHAINS[t.chain].al+'.g.alchemy.com/v2/'+encodeURIComponent(S.key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});}
+  catch(e){if(attempt<2){await wait(1500*(attempt+1));return alchemyPost(t,body,attempt+1);}throw new Error('could not reach Alchemy for '+CHAINS[t.chain].name+' — is that network enabled for your app?');}
   let j=null;try{j=await r.json();}catch(e){}
-  const errMsg=j&&j.error?(typeof j.error==='string'?j.error:j.error.message||JSON.stringify(j.error)):'HTTP '+r.status;
+  const bad=Array.isArray(j)?j.find(x=>!x||x.error):j&&j.error?j:null, e=bad&&bad.error;
+  const errMsg=noKey(e?(typeof e==='string'?e:e.message||JSON.stringify(e)):'HTTP '+r.status);
   const busyErr=r.status===429||r.status>=500||/rate|limit|capacity|throughput/i.test(errMsg);
-  if((!r.ok||!j||j.error)&&busyErr&&attempt<3){await wait(2000*(attempt+1));return alchemy(t,method,params,attempt+1);}
-  if(!r.ok||!j||j.error)throw new Error('Alchemy ('+CHAINS[t.chain].name+'): '+errMsg+(r.status===401||r.status===403?' — check your key and enabled networks':busyErr?' — busy, try Refresh in a minute':''));
-  return j.result;
+  if((!r.ok||!j||bad)&&busyErr&&attempt<3){await wait(2000*(attempt+1));return alchemyPost(t,body,attempt+1);}
+  if(!r.ok||!j||bad)throw new Error('Alchemy ('+CHAINS[t.chain].name+'): '+errMsg+(r.status===401||r.status===403?' — check your key and enabled networks':busyErr?' — busy, try again in a minute':''));
+  return j;
+}
+const alchemy=async(t,method,params)=>(await alchemyPost(t,{jsonrpc:'2.0',id:1,method,params})).result;
+async function alchemyBatch(t,calls,size=10){ // small batches stay inside free-plan throughput
+  const out=[];
+  for(let i=0;i<calls.length;i+=size){
+    const part=calls.slice(i,i+size),j=await alchemyPost(t,part.map(([method,params],n)=>({jsonrpc:'2.0',id:n,method,params})));
+    if(!Array.isArray(j))throw new Error('Alchemy ('+CHAINS[t.chain].name+'): unexpected reply');
+    const m=new Map(j.map(x=>[x.id,x.result]));for(let n=0;n<part.length;n++)out.push(m.get(n));
+  }
+  return out;
+}
+
+/* ---- native BNB: daily growth of the dead address's balance, visitor's key ---- */
+// The quarterly Auto-Burn and the BEP-95 fee burn both send BNB to 0x…dEaD, so the balance's growth is the burn.
+// Balances are read at each day's first block (UTC), found by interpolating block times between weekly anchor blocks.
+const hx=n=>'0x'+n.toString(16);
+async function blockTimes(t,nums){const r=await alchemyBatch(t,nums.map(b=>['eth_getBlockByNumber',[hx(b),false]]));return r.map((x,i)=>({b:nums[i],t:parseInt(x.timestamp,16)*1000}));}
+async function blockNear(t,ts,top){ // secant search on block time: a block within a few hours of ts
+  let a=top,b=(await blockTimes(t,[Math.max(1,top.b-1e6)]))[0];
+  for(let i=0;i<10&&Math.abs(b.t-ts)>6*36e5&&a.t!==b.t;i++){
+    const n=Math.max(1,Math.min(top.b,Math.round(b.b+(ts-b.t)*(a.b-b.b)/(a.t-b.t))));
+    if(n===b.b)break;a=b;b=(await blockTimes(t,[n]))[0];
+  }
+  return b;
+}
+async function syncDead(t){
+  const now=Date.now();let c=S.cache[t.id];
+  if(!c||!c.days||!c.anchor||c.anchor.t<now-WINDOW*DAY)c={days:{},txs:[],last:{},cover:{}};
+  const h=await alchemy(t,'eth_getBlockByNumber',['latest',false]),top={b:parseInt(h.number,16),t:parseInt(h.timestamp,16)*1000};
+  let from=c.anchor;
+  if(!from){setStatus('Loading BNB burns… finding the block a year ago');from=await blockNear(t,now-(WINDOW+1)*DAY,top);c.cover={x:from.t};}
+  if(top.b<=from.b)return;
+  // anchors about a week apart, so block-time changes (hard forks) only blur a day boundary by hours
+  const n=Math.max(1,Math.ceil((top.t-from.t)/(7*DAY))),mid=[];for(let i=1;i<n;i++)mid.push(from.b+Math.round(i*(top.b-from.b)/n));
+  const A=[from,...await blockTimes(t,mid),top];
+  const at=ts=>{let i=1;while(i<A.length-1&&A[i].t<ts)i++;const p=A[i-1],q=A[i];return Math.round(p.b+(q.b-p.b)*(ts-p.t)/((q.t-p.t)||1));};
+  const pts=[from];for(let m=(Math.floor(from.t/DAY)+1)*DAY;m<top.t;m+=DAY){const b=at(m);if(b>pts[pts.length-1].b&&b<top.b)pts.push({b,t:m});}
+  pts.push(top);
+  const need=pts.filter(p=>p.v==null);
+  setStatus('Loading BNB burns… '+need.length+' daily balances');
+  const bal=await alchemyBatch(t,need.map(p=>['eth_getBalance',[DEAD,hx(p.b)]]));need.forEach((p,i)=>p.v=big(bal[i],18));
+  for(let i=1;i<pts.length;i++){
+    const g=pts[i].v-pts[i-1].v;if(!(g>0))continue; // nobody can move BNB out of the dead address
+    const k=dkey(pts[i].t-1),d=c.days[k]||(c.days[k]=[0,0,0]);d[0]+=g;d[2]=1;c.lastTs=pts[i].t;
+  }
+  c.anchor={b:top.b,t:top.t,v:top.v};
+  const keep=dkey(now-(WINDOW+35)*DAY);for(const k of Object.keys(c.days))if(k<keep)delete c.days[k];
+  c.synced=now;S.cache[t.id]=c;save();
 }
 // Storage is daily totals (days[YYYY-MM-DD] = [burned, minted, burn transfers]) plus the latest burn
 // transactions, so even tokens with 100,000+ transfers a year stay small in the browser.
@@ -315,18 +600,18 @@ function analyse(t){
   const cover=c?Math.max(...Object.values(c.cover),now-WINDOW*DAY):now;
   const days=Math.max(1,(now-cover)/DAY);
   const sum=(d,i)=>{const from=dkey(now-d*DAY);let s=0;for(const k in D)if(k>from)s+=D[k][i];return s;};
-  const d90=Math.min(90,days), b30=sum(30,0),m30=sum(30,1),b90=sum(d90,0),m90=sum(d90,1), n1y=sum(365,2);
+  const d90=Math.min(t.win||90,days), b30=sum(30,0),m30=sum(30,1),b90=sum(d90,0),m90=sum(d90,1), n1y=sum(365,2);
   // acceleration: daily net-burn pace over the last 30 days vs the 90 days before that
-  const prev=(sum(120,0)-sum(120,1))-(b30-m30), trend=days>=118&&prev>0?((b30-m30)/30/(prev/90)-1)*100:null;
+  const prev=(sum(120,0)-sum(120,1))-(b30-m30), trend=!t.win&&days>=118&&prev>0?((b30-m30)/30/(prev/90)-1)*100:null;
   const net90=b90-m90, circ=L?L.circ:null;
   const yr=c&&circ?net90*365/d90/circ*100:null;
   const fragile=m90>0&&b90>0&&Math.abs(net90)<0.2*Math.min(b90,m90); // large two-way flows that nearly cancel
   const perDay=n1y/Math.min(365,days);
   const rec=txs.slice(-11),gaps=[];for(let i=1;i<rec.length;i++)gaps.push((rec[i].t-rec[i-1].t)/DAY);gaps.sort((a,b)=>a-b);
-  const gap=t.src==='llama'?1:gaps.length?gaps[gaps.length>>1]:null, last=txs.length?txs[txs.length-1].t:c&&c.lastTs||null, since=last?Math.max(0,(now-last)/DAY):null;
-  let st=c?['No burns in window','t-bad']:['Needs key','t-mute'];
+  const gap=t.src==='llama'||t.src==='supply'||t.src==='deadbal'?1:gaps.length?gaps[gaps.length>>1]:null, last=txs.length?txs[txs.length-1].t:c&&c.lastTs||null, since=last?Math.max(0,(now-last)/DAY):null;
+  let st=c?['No burns in window','t-bad']:keyless(t)||S.key?['Loading…','t-mute']:['Needs key','t-mute'];
   if(last){if(n1y>=3&&gap!=null&&since<=Math.max(2*gap,3))st=['Regular','t-ok'];else if(n1y>=3)st=['Overdue','t-warn'];else if(n1y>0)st=['Occasional','t-warn'];else st=['Inactive','t-bad'];}
-  return {fragile,trend,b30,m30,net30:b30-m30,b90,m90,net90,yr,circ,price:L&&L.price,txs,n1y,perDay,gap,since,st,D,days,cover,synced:c&&c.synced,has:!!c};
+  return {win:d90,prev,fragile,trend,b30,m30,net30:b30-m30,b90,m90,net90,yr,circ,price:L&&L.price,txs,n1y,perDay,gap,since,st,D,days,cover,synced:c&&c.synced,has:!!c};
 }
 const trendTxt=v=>v==null?'–':(v>=0?'▲ +':'▼ −')+fmt(Math.abs(v),Math.abs(v)<10?1:0)+'%';
 const trendCls=v=>v==null?'':v>=0?'up':'down';
@@ -354,25 +639,40 @@ function sortVal(k,r){
   }
 }
 // figures not counted from transfers: label them as estimates wherever they appear
+// where each token's figures come from, named the same way on every token page
+const srcTxt=t=>t.src==='supply'?'total supply from ultrasound.money; circulating supply and price from CoinGecko.'
+  :t.src==='deadbal'?'dead-address balance on BNB Chain, read through your Alchemy key; circulating supply and price from CoinGecko.'
+  :t.src==='llama'?'daily holders revenue and prices from DefiLlama; circulating supply from CoinGecko'+(t.chain==='sol'?' (total supply on-chain if Solana is enabled in your key).':'.')
+  :t.chain==='hl'?'Hyperliquid\'s public API (fund balance, trades, supply) and DefiLlama holders revenue.'
+  :'token transfers on '+esc(CHAINS[t.chain].name)+', read through your Alchemy key; supply from a public RPC; price from DexScreener.';
+// a supply or price taken from the saved CoinGecko reply says so, with its age
+const savedTxt=t=>{const L=live[t.id];return L&&L.savedAt?'from saved data, '+fmt(Math.max(0,(Date.now()-L.savedAt)/36e5),0)+' h old':'';};
 const estTxt=t=>t.src==='llama'?'estimated from revenue':t.chain==='hl'?'partly estimated from revenue':'';
-function renderBoard(){
+// every token with its analysis; rank = position by net burn per year (unranked tokens have none)
+function ranked(){
   const all=TOKENS.map(t=>({t,a:analyse(t)}));
-  // fixed rank by net burn per year, independent of the current sort
   all.filter(r=>r.a.yr!=null).sort((x,y)=>y.a.yr-x.a.yr).forEach((r,i)=>r.rank=i+1);
+  return all;
+}
+// ranking order used by the token pages: ranked tokens first, then the rest by name
+const rankOrder=()=>ranked().sort((x,y)=>(x.rank??1e9)-(y.rank??1e9)||x.t.sym.localeCompare(y.t.sym));
+function renderBoard(){
+  const all=ranked();
   const q=query.trim().toLowerCase();
   const rows=all.filter(r=>!q||[r.t.sym,r.t.name,CHAINS[r.t.chain].name,r.a.st[0],r.t.src==='llama'?'revenue':'on-chain'].join(' ').toLowerCase().includes(q));
   const textual=k=>k==='sym'||k==='chain';
-  rows.sort((x,y)=>{const a=sortVal(sortK,x),b=sortVal(sortK,y);
+  // favourites stay at the top, in the chosen order; the rest follow
+  rows.sort((x,y)=>{const f=isFav(y.t)-isFav(x.t);if(f)return f;const a=sortVal(sortK,x),b=sortVal(sortK,y);
     if(a==null&&b==null)return 0;if(a==null)return 1;if(b==null)return -1; // blanks always last
     return (textual(sortK)?String(a).localeCompare(String(b)):a-b)*sortDir;});
   for(const th of $('lb').tHead.rows[0].cells){if(th.dataset.k===sortK)th.setAttribute('aria-sort',sortDir>0?'ascending':'descending');else th.removeAttribute('aria-sort');}
   $('count').textContent=q?rows.length+' of '+all.length+' tokens':all.length+' tokens';
   const max=Math.max(1e-9,...all.map(r=>Math.abs(r.a.yr||0)));
-  $('lb').tBodies[0].innerHTML=rows.map(({t,a,rank})=>{
+  $('lb').tBodies[0].innerHTML=rows.map(({t,a,rank},i)=>{const lastFav=isFav(t)&&!(rows[i+1]&&isFav(rows[i+1].t));
     const p=a.price, w=a.yr==null?0:Math.min(100,Math.abs(a.yr)/max*100);
-    return `<tr tabindex="0" data-id="${esc(t.id)}" class="${t.id===S.sel?'sel':''}">
-      <td class="rank">${rank??'–'}</td><td class="tok"><b>${esc(t.sym)}</b>${t.src==='llama'?'<span class="src" title="Estimated from revenue (DefiLlama), not counted from on-chain transfers">rev</span>':''}<span>${esc(t.name)}</span></td><td>${esc(CHAINS[t.chain].name)}</td>
-      <td><div class="yield">${a.fragile?'<span class="warn" title="Large mint and burn flows nearly cancel out, so this figure is sensitive to timing">⚠</span>':''}<span class="${a.yr<0?'neg-txt':''}">${a.yr==null?'–':fmt(a.yr,a.yr!==0&&Math.abs(a.yr)<1?2:1)+'%'}</span><div class="bar ${a.yr<0?'neg':''}" style="width:${(w*0.6).toFixed(1)}px"></div></div>${estTxt(t)?`<span class="sub est">${estTxt(t)}</span>`:''}</td>
+    return `<tr tabindex="0" data-id="${esc(t.id)}" class="${t.id===S.sel?'sel':''}${lastFav?' lastfav':''}">
+      <td class="rank">${rank??'–'}</td><td class="tok"><div class="tokc">${favBtn(t)}${logo(t)}<div><b>${esc(t.sym)}</b>${t.src==='llama'?'<span class="src" title="Estimated from revenue (DefiLlama), not counted from on-chain transfers">rev</span>':''}<span>${esc(t.name)}</span></div></div></td><td>${esc(CHAINS[t.chain].name)}</td>
+      <td><div class="yield">${a.fragile?'<span class="warn" title="Large mint and burn flows nearly cancel out, so this figure is sensitive to timing">⚠</span>':''}<span class="${a.yr<0?'neg-txt':''}">${a.yr==null?'–':fmt(a.yr,a.yr!==0&&Math.abs(a.yr)<1?2:1)+'%'}</span><div class="bar ${a.yr<0?'neg':''}" style="width:${(w*0.6).toFixed(1)}px"></div></div>${estTxt(t)?`<span class="sub est">${estTxt(t)}</span>`:''}${t.win?`<span class="sub">${t.win}-day average</span>`:''}${savedTxt(t)?`<span class="sub stale">${savedTxt(t)}</span>`:''}</td>
       <td class="${trendCls(a.trend)}">${trendTxt(a.trend)}</td>
       <td class="${a.net30<0?'neg-txt':''}">${a.has?fm(a.net30):'–'}<span class="sub">${a.has&&p?usd(a.net30*p):''}</span></td>
       <td>${a.has?fm(a.b30):'–'}<span class="sub">${a.has&&p?usd(a.b30*p):''}</span></td><td>${a.has?fm(a.m30):'–'}<span class="sub">${a.has&&p&&a.m30?usd(a.m30*p):''}</span></td><td>${a.has&&!t.cont?fmt(a.n1y):'–'}</td><td>${gapTxt(a.gap,a.perDay,t.cont)}</td><td>${agoTxt(a.since)}</td>
@@ -381,35 +681,186 @@ function renderBoard(){
 
 /* ---- detail ---- */
 const tick=v=>new Date(v).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'2-digit'});
-const opts=()=>({responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:'nearest',intersect:false},plugins:{legend:{labels:{color:'#a3948b',boxWidth:12}}},
-  scales:{x:{ticks:{color:'#a3948b',maxRotation:0,autoSkipPadding:14},grid:{color:'#2a2220'}},y:{ticks:{color:'#a3948b',callback:v=>fm(v)},grid:{color:'#2a2220'}}}});
+const opts=()=>({responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:'nearest',intersect:false},plugins:{legend:{labels:{color:'#b8a69b',boxWidth:12}}},
+  scales:{x:{ticks:{color:'#b8a69b',maxRotation:0,autoSkipPadding:14},grid:{color:'#2f231c'}},y:{ticks:{color:'#b8a69b',callback:v=>fm(v)},grid:{color:'#2f231c'}}}});
 function chart(id,cfg){if(charts[id])charts[id].destroy();const el=$(id);if(el&&window.Chart)charts[id]=new Chart(el,cfg);}
 function renderDetail(){
   const t=TOKENS.find(x=>x.id===S.sel)||TOKENS[0], a=analyse(t), ch=CHAINS[t.chain], L=live[t.id];
   const pct=v=>a.circ?fmt(v/a.circ*100,3)+'%':'';
   $('detail').innerHTML=`<div class="card">
-   <div class="hd"><h2>${esc(t.sym)} · ${esc(t.name)} <span style="font-weight:400;color:var(--mute);font-size:14px">${esc(ch.name)} · <a href="${t.link||ch.ex+'/token/'+esc(t.addr)}" target="_blank" rel="noopener">${short(t.addr)}</a></span></h2><span class="tag ${a.st[1]}">${a.st[0]}</span></div>
-   <p class="note" style="margin:-4px 0 12px">${esc(t.note)}</p>
+   <div class="hd"><div><h2 class="tokh">${esc(t.sym)} <span>${esc(t.name)}</span> ${favBtn(t)}</h2><p class="note" style="margin:4px 0 0">${t.name===ch.name?'':esc(ch.name)+' · '}<a href="${t.link||ch.ex+'/token/'+esc(t.addr)}" target="_blank" rel="noopener noreferrer">${t.label?esc(t.label):short(t.addr)}</a></p></div><div class="ctl"><span class="tag ${a.st[1]}">${a.st[0]}</span>${helpBtn('hTok','How to read these figures')}</div></div>
+   <div class="helpbox" id="hTok"${helpOpen.has('hTok')?'':' hidden'}><ul>
+    <li><b>Net burn per year</b>: burned minus minted over the last ${t.win||90} days, annualised, as a share of circulating supply.</li>
+    <li><b>Trend</b>: ${t.win?'not shown: a quarterly burn makes a 30-day comparison meaningless.':'the last 30 days\' daily pace against the 90 days before. Noisy for tokens that burn in big, occasional batches.'}</li>
+    <li><b>Status</b>: Regular with at least 3 burns in the last year and the latest one not overdue (under twice the usual gap).</li>
+    <li><b>Cumulative net burn</b> adds every day's burned minus minted since the data starts; the right axis shows it as a share of circulating supply.</li>
+    ${estTxt(t)?'<li><span class="est">'+estTxt(t)+'</span>: these figures are worked out from revenue, not counted from transfers.</li>':''}
+   </ul></div>
+   ${profileHtml(t,ch)}
+   <p class="note" style="margin:0 0 4px"><b style="color:var(--ink)">Burn programme:</b> ${esc(t.note)}</p>
+   <p class="note" style="margin:0 0 12px"><b style="color:var(--ink)">Data source:</b> ${srcTxt(t)}</p>
    <div class="kpis">
-    <div class="kpi"><span>Net burn per year</span><b class="${a.yr<0?'neg-txt':''}">${a.yr==null?'–':fmt(a.yr,2)+'%'}</b><i>of circulating supply (90-day pace)${estTxt(t)?' · <span class="est">'+estTxt(t)+'</span>':''}</i></div>
-    <div class="kpi"><span>Net burned, 30 days</span><b>${a.has?fm(a.net30):'–'}</b><i>${a.has?pct(a.net30)+(a.price?' · '+usd(a.net30*a.price):''):'add your key'}${estTxt(t)?' · <span class="est">'+estTxt(t)+'</span>':''}</i></div>
-    <div class="kpi"><span>Trend</span><b class="${trendCls(a.trend)}">${trendTxt(a.trend)}</b><i>30-day pace vs the 90 days before</i></div>
+    <div class="kpi"><span>Net burn per year</span><b class="${a.yr<0?'neg-txt':''}">${a.yr==null?'–':fmt(a.yr,2)+'%'}</b><i>of circulating supply (${t.win?t.win+'-day average':'90-day pace'})${savedTxt(t)?' · <span class="stale">'+savedTxt(t)+'</span>':''}${estTxt(t)?' · <span class="est">'+estTxt(t)+'</span>':''}</i></div>
+    <div class="kpi"><span>Net burned, 30 days</span><b>${a.has?fm(a.net30):'–'}</b><i>${a.has?pct(a.net30)+(a.price?' · '+usd(a.net30*a.price):''):keyless(t)||S.key?'loading…':'add your key'}${estTxt(t)?' · <span class="est">'+estTxt(t)+'</span>':''}</i></div>
+    <div class="kpi"><span>Trend</span><b class="${trendCls(a.trend)}">${trendTxt(a.trend)}</b><i>${t.win?'not shown for a quarterly burner':'30-day pace vs the 90 days before'}</i></div>
     <div class="kpi"><span>Burned / minted, 30 days</span><b>${a.has?fm(a.b30)+' / '+fm(a.m30):'–'}</b><i>gross burn vs new supply${estTxt(t)?' · <span class="est">'+estTxt(t)+'</span>':''}</i></div>
-    ${t.src==='llama'?`<div class="kpi"><span>Total supply${L&&L.onchain?' (on-chain)':''}</span><b>${L?fm(L.onchain||L.total):'–'}</b><i>${L&&L.onchain?'read via your key on Solana':'from CoinGecko'+(S.key?' · enable Solana in your key for on-chain':'')}</i></div>`:`<div class="kpi"><span>${t.chain==='hl'?'Held by the fund (burned)':'In the dead address'}</span><b>${L?fm(L.dead):'–'}</b><i>${L&&L.total?fmt(L.dead/L.total*100,1)+'% of total supply':''}</i></div>`}
-    <div class="kpi"><span>Burn rhythm</span><b>${gapTxt(a.gap,a.perDay,t.cont)}</b><i>${t.cont?'buys every few minutes':a.perDay>=1?'burns':'usual gap'} · last ${agoTxt(a.since)}</i></div>
-    <div class="kpi"><span>Circulating supply</span><b>${fm(a.circ)}</b><i>${a.price&&a.circ?usd(a.price*a.circ)+' market cap':''}</i></div>
+    ${t.src==='deadbal'?`<div class="kpi"><span>In the dead address</span><b>${L?fm(L.dead):'–'}</b><i>all BNB burned there so far</i></div>`:t.src==='supply'?`<div class="kpi"><span>Total supply</span><b>${L?fm(L.total):'–'}</b><i>net change per day from ultrasound.money</i></div>`:t.src==='llama'?`<div class="kpi"><span>Total supply${L&&L.onchain?' (on-chain)':''}</span><b>${L?fm(L.onchain||L.total):'–'}</b><i>${L&&L.onchain?'read via your key on Solana':'from CoinGecko'+(S.key?' · enable Solana in your key for on-chain':'')}</i></div>`:`<div class="kpi"><span>${t.chain==='hl'?'Held by the fund (burned)':'In the dead address'}</span><b>${L?fm(L.dead):'–'}</b><i>${L&&L.total?fmt(L.dead/L.total*100,1)+'% of total supply':''}</i></div>`}
+    <div class="kpi"><span>Burn rhythm</span><b>${gapTxt(a.gap,a.perDay,t.cont)}</b><i>${t.src==='supply'?'burns in every block':t.src==='deadbal'?'fee burn every block, Auto-Burn quarterly':t.cont?'buys every few minutes':a.perDay>=1?'burns':'usual gap'} · last ${agoTxt(a.since)}</i></div>
+    <div class="kpi"><span>Circulating supply</span><b>${fm(a.circ)}</b><i>${a.price&&a.circ?usd(a.price*a.circ)+' market cap':''}${savedTxt(t)?' · <span class="stale">'+savedTxt(t)+'</span>':''}</i></div>
    </div>
-   <div class="two">
-    <div><h2 style="font-size:15px">Cumulative net burn <span style="font-weight:400;color:var(--mute)">since ${tick(a.cover)}</span></h2><div class="fig"><canvas id="cCum"></canvas></div></div>
-    <div><div class="hd" style="margin-bottom:4px"><h2 style="font-size:15px">Burned and minted per period</h2><div class="ctl" id="perBtns">${['d','w','m'].map(p=>`<button class="small ${period===p?'on':''}" data-p="${p}">${{d:'Daily',w:'Weekly',m:'Monthly'}[p]}</button>`).join('')}</div></div><div class="fig"><canvas id="cPer"></canvas></div></div>
+   ${whyHtml(t,a)}
+   <div class="charts">
+    <div class="chd c1"><h2>Cumulative net burn <span style="font-weight:400;color:var(--mute)">since ${tick(a.cover)}</span></h2></div>
+    <div class="chd c3"><h2>Per period</h2><span class="lg"><span><i style="background:#ff8a3d"></i>Burned</span><span><i style="background:#8fb8ff"></i>Minted</span></span><div class="ctl" id="perBtns">${['d','w','m'].map(p=>`<button class="small ${period===p?'on':''}" data-p="${p}">${{d:'Daily',w:'Weekly',m:'Monthly'}[p]}</button>`).join('')}</div></div>
+    <div class="fig c2"><canvas id="cCum"></canvas></div>
+    <div class="fig c4"><canvas id="cPer"></canvas></div>
    </div>
    ${a.has&&a.days<WINDOW-5?`<p class="note">History loaded so far starts ${tick(a.cover)} (very active token); each refresh adds newer data.</p>`:''}</div>
-   ${t.src==='llama'?revTable(t,a):`<div class="card"><div class="hd"><h2>${t.cont?'Latest purchases by the fund':'Latest burns'}</h2><span class="note" style="margin:0">${t.cont?'':fmt(a.n1y)+' burn transfers in the last year · '}latest ${Math.min(50,a.txs.length)} shown${a.synced?' · updated '+new Date(a.synced).toLocaleString():''}</span></div>
+   ${t.src==='deadbal'?deadTable(t,a):t.src==='supply'?supplyTable(t,a):t.src==='llama'?revTable(t,a):`<div class="card"><div class="hd"><h2>${t.cont?'Latest purchases by the fund':'Latest burns'}</h2><span class="note" style="margin:0">${t.cont?'':fmt(a.n1y)+' burn transfers in the last year · '}latest ${Math.min(50,a.txs.length)} shown${a.synced?' · updated '+new Date(a.synced).toLocaleString():''}</span></div>
    <div class="scroll"><table><thead><tr><th>Date (UTC)</th><th>Sent from</th><th></th><th>Amount</th><th>% of supply</th><th>Value today</th><th>Transaction</th></tr></thead><tbody>
-   ${a.txs.slice().reverse().slice(0,50).map(b=>`<tr><td>${new Date(b.t).toISOString().slice(0,16).replace('T',' ')}</td><td><a href="${ch.ex}/address/${esc(b.from)}" target="_blank" rel="noopener">${short(b.from)}</a></td><td></td><td>${fmt(b.amt,b.amt<100?2:0)}</td><td>${pct(b.amt)||'–'}</td><td>${a.price?usd(b.amt*a.price):'–'}</td><td><a href="${ch.ex}/tx/${esc(b.h)}" target="_blank" rel="noopener">${short(b.h)}</a></td></tr>`).join('')||`<tr><td colspan="7" class="empty">${S.key?'No burns found yet — press Refresh.':'Add your free Alchemy key above to load burns.'}</td></tr>`}
+   ${a.txs.slice().reverse().slice(0,50).map(b=>`<tr><td>${new Date(b.t).toISOString().slice(0,16).replace('T',' ')}</td><td><a href="${ch.ex}/address/${esc(b.from)}" target="_blank" rel="noopener noreferrer">${short(b.from)}</a></td><td></td><td>${fmt(b.amt,b.amt<100?2:0)}</td><td>${pct(b.amt)||'–'}</td><td>${a.price?usd(b.amt*a.price):'–'}</td><td><a href="${ch.ex}/tx/${esc(b.h)}" target="_blank" rel="noopener noreferrer">${short(b.h)}</a></td></tr>`).join('')||`<tr><td colspan="7" class="empty">${S.key?'No burns found yet.':'Add your key in <a href="#settings">Settings</a> to load burns.'}</td></tr>`}
    </tbody></table></div></div>`}`;
   drawCum(t,a);drawPer(t,a);
   $('perBtns').onclick=e=>{const b=e.target.closest('button');if(b){period=b.dataset.p;renderDetail();}};
+}
+function supplyTable(t,a){
+  const ks=Object.keys(a.D).sort().reverse().slice(0,30),c=S.cache[t.id]||{};
+  return `<div class="card"><div class="hd"><h2>Daily supply change</h2><span class="note" style="margin:0">ultrasound.money · last 30 days${c.synced?' · updated '+new Date(c.synced).toLocaleString():''}</span></div>
+   <div class="scroll"><table><thead><tr><th>Day (UTC)</th><th></th><th></th><th>Burned</th><th>Issued</th><th>Net change</th></tr></thead><tbody>
+   ${ks.map(k=>{const d=a.D[k],n=d[0]-d[1];return `<tr><td>${k}</td><td></td><td></td><td>${fm(d[0])}</td><td>${fm(d[1])}</td><td class="${n<0?'neg-txt':''}">${n<0?'+':'−'}${fm(Math.abs(n))}</td></tr>`;}).join('')||'<tr><td colspan="6" class="empty">Loading…</td></tr>'}
+   </tbody></table></div><p class="note">Net change is exact. Burned and issued are split with one issuance rate, set so the last 30 days match ultrasound.money's exact burn total.</p></div>`;
+}
+// Plain-language reasons for the level and the trend, worked out from the token's own daily data
+function whyHtml(t,a){
+  if(!a.has||a.yr==null)return '';
+  const now=Date.now(),sym=esc(t.sym),day=k=>tick(Date.parse(k+'T12:00:00Z'));
+  const span=(fromD,toD)=>{const lo=dkey(now-fromD*DAY),hi=dkey(now-toD*DAY);return Object.keys(a.D).filter(k=>k>lo&&(toD===0||k<=hi)).map(k=>[k,a.D[k]]);};
+  const top=rows=>rows.reduce((m,r)=>r[1][0]>m[1][0]?r:m,['',[0,0,0]]);
+  const w=Math.round(a.win),win=span(a.win,0),burnDays=win.filter(r=>r[1][0]>0),big=burnDays.slice().sort((x,y)=>y[1][0]-x[1][0]);
+  const val=v=>a.price?' ('+usd(v*a.price)+')':'';
+  // level
+  let L=`<b>${fmt(a.yr,2)}% a year</b>: ${t.src==='supply'?fm(a.b90)+' '+sym+' burned and '+fm(a.m90)+' issued':fm(a.b90)+' '+sym+' burned'+(a.m90>0?' and '+fm(a.m90)+' minted':'')} in the last ${w} days, a net ${a.net90<0?'increase of '+fm(-a.net90):fm(a.net90)}${val(Math.abs(a.net90))}, against ${fm(a.circ)} circulating.`;
+  if(t.src==='supply'&&a.net90<0)L+=' More new '+sym+' was issued than burned, so supply grew.';
+  else if(a.b90>0&&a.m90>=a.b90)L+=` Minting is ${fmt(a.m90/a.b90,1)}× burning, so supply grew.`;
+  else if(a.b90>0&&a.m90>0.2*a.b90)L+=` Minting cancels ${fmt(a.m90/a.b90*100,0)}% of the burns.`;
+  if(a.b90>0&&!t.cont){const k=big.findIndex((r,i)=>big.slice(0,i+1).reduce((s,x)=>s+x[1][0],0)>=0.8*a.b90)+1;
+    if(k===1)L+=` One burn, on ${day(big[0][0])}, makes up ${fmt(big[0][1][0]/a.b90*100,0)}% of it: the figure drops when it leaves the window.`;
+    else if(k>0&&k<=3)L+=` ${k} burns make up most of it, so the figure moves in steps.`;
+    else L+=` Spread over ${burnDays.length} days with burns, so the figure is fairly steady.`;}
+  else if(t.win){const ab=big.filter(r=>r[1][0]>=0.05*a.b90).sort((x,y)=>x[0]<y[0]?-1:1),sh=ab.reduce((s,r)=>s+r[1][0],0)/a.b90*100;
+    if(ab.length)L+=` ${ab.length} large burn${ab.length>1?'s':''} (${ab.map(r=>day(r[0])).join(', ')}) make${ab.length>1?'':'s'} up ${sh>=99.5?'nearly all':fmt(sh,0)+'%'} of it; the rest is the steady fee burn.`;}
+  else if(t.src==='llama'||t.chain==='hl')L+=' Bought with protocol revenue, so it follows fees and the token price: the same dollars buy more tokens when the price is lower.';
+  if(a.win<89&&!t.win)L+=` Only ${w} days of data so far.`;
+  // trend
+  let T;
+  if(t.win)T='Not shown: with one big burn a quarter, a 30-day window holds either one or none.';
+  else if(a.trend==null)T=a.days<118?'Not shown yet: it needs about four months of data.':`Not shown as a %: supply ${a.prev<0?'grew':'did not shrink'} in the 90 days before, so there is no burn pace to compare with. Net ${a.net30<0?'growth':'burn'} is ${fm(Math.abs(a.net30/30))} ${sym} a day now, against net ${a.prev<0?'growth':'burn'} of ${fm(Math.abs(a.prev/90))} a day before.`;
+  else{
+    const p30=a.net30/30,pp=a.prev/90,r30=span(30,0),rPrev=span(120,30),t30=top(r30),bPrev=rPrev.reduce((s,r)=>s+r[1][0],0),mPrev=rPrev.reduce((s,r)=>s+r[1][1],0);
+    T=`<b>${trendTxt(a.trend)}</b>: ${fm(p30)} ${sym} a day net over the last 30 days, against ${fm(pp)} a day in the 90 days before.`;
+    if(!t.cont&&a.b30>0&&t30[1][0]>=0.5*a.b30)T+=` Most of the last 30 days is one burn on ${day(t30[0])} (${fm(t30[1][0])}).`;
+    else if(!t.cont&&a.b30===0)T+=' No burn in the last 30 days.';
+    if(!t.cont&&a.gap>=14)T+=` Burns come about every ${fmt(a.gap,0)} days, so this swings with timing.`;
+    const mNow=a.m30/30,mWas=mPrev/90;if((mNow+mWas)>0.2*(a.b30/30+bPrev/90)&&(mNow>1.5*mWas||mNow<mWas/1.5))T+=` Minting ${mNow>mWas?'rose':'fell'}: ${fm(mNow)} a day, from ${fm(mWas)}.`;
+    else if(t.cont||a.gap<14)T+=` Gross burning ${a.b30/30>=bPrev/90?'rose':'fell'} to ${fm(a.b30/30)} a day, from ${fm(bPrev/90)}${t.src==='llama'||t.chain==='hl'?', following revenue and price':''}.`;
+  }
+  const R=reading(t,a);
+  return `<div class="why"><p><span class="whyk">Level</span>${L}</p><p><span class="whyk">Trend</span>${T}</p>${R?`<p><span class="whyk">${esc(tick(Date.parse(R.day+'T12:00:00Z')).replace(/ \d\d$/,''))}</span><span class="tag ${R.cls}">${esc(R.label)}</span> ${esc(R.text)}${rateBtns(R)}</p>`:''}</div>`;
+}
+/* ---- daily readings: one day set against the token's own previous 90 days ---- */
+// Steady burners (most days have a burn): where the day's net burn sits among the previous 90 days, as a percentile.
+// Occasional burners: a burn day is an event, compared with the token's other burns this year; between burns the
+// reading says whether the next one is on schedule or overdue. Ratings (good / average / bad) tune the bars.
+const RATE={good:'👍',avg:'😐',bad:'👎'},RATE_TXT={good:'good',avg:'average',bad:'bad'};
+function readingDay(t,a){
+  const today=dkey(Date.now());
+  if(t.src==='llama'||t.chain==='hl'){const ks=Object.keys(a.D).filter(k=>k<today).sort();return ks[ks.length-1]||null;} // their data lags
+  return dkey(Date.now()-DAY);
+}
+// the user's bars: from their ratings of this token (3 or more), else of all tokens, else 75th / 25th percentile
+function bars(t){
+  const all=Object.entries(S.ratings||{}).filter(([,v])=>v.p!=null),own=all.filter(([k])=>k.split('|')[0]===slug(t)),rs=(own.length>=3?own:all.length>=3?all:[]).map(([,v])=>v);
+  if(!rs.length)return {hi:75,lo:25,n:0};
+  const best=(lo,hi,want,score)=>{let b=want,bs=-1;for(let x=lo;x<=hi;x++){const s=score(x);if(s>bs||(s===bs&&Math.abs(x-want)<Math.abs(b-want))){bs=s;b=x;}}return b;};
+  return {n:rs.length,
+    hi:best(50,97,75,h=>rs.filter(r=>r.r==='good'?r.p>=h:r.p<h).length),
+    lo:best(3,50,25,l=>rs.filter(r=>r.r==='bad'?r.p<=l:r.p>l).length)};
+}
+function reading(t,a,day){
+  if(!a||!a.has)return null;day=day||readingDay(t,a);if(!day)return null;
+  const T=Date.parse(day+'T00:00:00Z'),cover=dkey(a.cover);if(day<cover)return null;
+  const get=k=>a.D[k]||[0,0,0],prev=[];for(let i=1;i<=90;i++){const k=dkey(T-i*DAY);if(k<cover)break;prev.push(get(k));}
+  if(prev.length<14)return null;
+  const d=get(day),net=d[0]-d[1],sym=t.sym,mint=t.src==='supply'?'issued':'minted',val=v=>a.price?' ('+usd(v*a.price)+')':'';
+  const pace=a.trend!=null?' 30-day pace '+trendTxt(a.trend)+'.':'';
+  const steady=t.cont||t.src==='supply'||t.src==='deadbal'||prev.filter(x=>x[0]>0||x[1]>0).length>=prev.length/2;
+  const B=bars(t);let p=null,label,cls,notable=false,text;
+  if(steady){
+    const nets=prev.map(x=>x[0]-x[1]).sort((x,y)=>x-y),below=nets.filter(x=>x<net).length,same=nets.filter(x=>x===net).length;
+    p=Math.round(100*(below+same/2)/nets.length);const mid=nets[nets.length>>1];
+    notable=p>=97||p<=3;
+    [label,cls]=p>=97?['unusually high','t-ok']:p<=3?['unusually low','t-bad']:p>=B.hi?['above usual','t-ok']:p<=B.lo?['below usual','t-warn']:['usual','t-mute'];
+    const what=net<0?`Supply grew ${fm(-net)} ${sym}${val(-net)}: ${fm(d[0])} burned, ${fm(d[1])} ${mint}.`:d[1]>0?`${fm(net)} ${sym} net burned${val(net)}: ${fm(d[0])} burned, ${fm(d[1])} ${mint}.`:`${fm(d[0])} ${sym} burned${val(d[0])}.`;
+    text=`${what} Net burn ${p>=50?'higher':'lower'} than on ${fmt(p>=50?p:100-p,0)}% of the previous ${nets.length} days; a typical day ${mid<0?'adds '+fm(-mid)+' to supply':'burns '+fm(mid)}.${pace}`;
+  }else if(d[0]>0){
+    const lo=dkey(T-365*DAY),sizes=Object.keys(a.D).filter(k=>k<day&&k>=lo&&a.D[k][0]>0).map(k=>a.D[k][0]);
+    p=sizes.length?Math.round(100*sizes.filter(x=>x<d[0]).length/sizes.length):null;notable=true;
+    [label,cls]=['burn day','t-ok'];
+    text=`${fm(d[0])} ${sym} burned${val(d[0])}${d[1]>0?', '+fm(d[1])+' '+mint:''}. ${p==null?'First burn in the past year.':'Bigger than '+fmt(p,0)+'% of its '+sizes.length+' other burns this year.'}`;
+  }else{
+    const ks=Object.keys(a.D).filter(k=>k<day&&a.D[k][0]>0).sort(),last=ks[ks.length-1],since=last?Math.round((T-Date.parse(last+'T00:00:00Z'))/DAY):null,g=a.gap||null,due=g?Math.max(2*g,3):null;
+    const over=since!=null&&due!=null&&since>due;notable=over&&since-1<=due; // the first overdue day
+    [label,cls]=over?['overdue','t-warn']:['no burn','t-mute'];
+    text=`No burn${d[1]>0?'; '+fm(d[1])+' '+sym+' '+mint:''}. ${since==null?'No burn in the past year.':'Last one '+since+(since===1?' day':' days')+' earlier'+(g?'; usually every '+fmt(g,0)+' days.':'.')}`;
+  }
+  if(estTxt(t))text+=' Figures '+estTxt(t)+'.'; // revenue-based amounts say so, on the site and on the phone
+  return {t,day,p,label,cls,notable,text,net,key:slug(t)+'|'+day};
+
+}
+const rateBtns=R=>{const cur=(S.ratings||{})[R.key];return `<span class="rate" role="group" aria-label="Rate this reading">${Object.keys(RATE).map(r=>`<button class="small" data-rate="${esc(R.key)}" data-r="${r}" data-p="${R.p??''}" aria-pressed="${!!cur&&cur.r===r}" title="${RATE_TXT[r]} reading">${RATE[r]}</button>`).join('')}</span>`;};
+function rate(key,r,p){
+  const [s,day]=String(key).split('|'),t=TOKENS.find(x=>slug(x)===s);if(!t||!/^\d{4}-\d\d-\d\d$/.test(day||'')||!RATE[r])return false;
+  if(p==null||p===''){const R=reading(t,analyse(t),day);p=R?R.p:null;}
+  S.ratings=S.ratings||{};S.ratings[key]={r,p:p===''||p==null?null:+p,at:Date.now()};save();renderAll();return true;
+}
+// the board's card: today's reading for each favourite, then unusual days since the last visit
+function renderReadings(){
+  const box=$('readings'),favs=TOKENS.filter(isFav);if(!favs.length){box.hidden=true;return;}
+  const rows=[],missed=[];
+  for(const t of favs){const a=analyse(t),R=reading(t,a);
+    rows.push(`<div class="rd"><a class="rh" href="#${slug(t)}">${logo(t)}${esc(t.sym)}${R?' <span class="tag '+R.cls+'">'+esc(R.label)+'</span>':''}</a><div class="rt">${R?esc(R.text)+'<small>'+esc(tick(Date.parse(R.day+'T12:00:00Z')))+'</small>':'<small>'+(keyless(t)||S.key?'Loading…':'Needs your key')+'</small>'}</div>${R?rateBtns(R):'<span></span>'}</div>`);
+    if(R&&prevVisit){for(let d=Date.parse(R.day+'T00:00:00Z')-DAY;d>prevVisit-DAY&&d>Date.parse(R.day+'T00:00:00Z')-8*DAY;d-=DAY){const X=reading(t,a,dkey(d));if(X&&X.notable)missed.push(X);}}}
+  const b=bars(favs[0]);
+  box.hidden=false;box.innerHTML=`<div class="hd"><h2>Your favourites, latest day</h2>${helpBtn('hRead','How readings work')}</div>
+   <div class="helpbox" id="hRead"${helpOpen.has('hRead')?'':' hidden'}><ul>
+    <li>Each reading sets one day against the same token's previous 90 days. <b>Above usual</b> and <b>below usual</b> start at the top and bottom quarter of those days; the top and bottom 3% are <b>unusual</b>.</li>
+    <li>Tokens that burn now and then get a <b>burn day</b> reading, compared with their other burns this year, or a note that the next burn is <b>overdue</b>.</li>
+    <li>Rate a reading 👍 good, 😐 average or 👎 bad. After three ratings the bars follow your ratings instead${b.n?' (now '+b.n+' ratings)':''}.</li>
+    <li>Readings can come to your phone every morning: see <a href="#settings">Settings</a>.</li>
+   </ul></div>
+   ${rows.join('')}
+   ${missed.length?'<p class="rnote"><b style="color:var(--ink)">Since your last visit:</b> '+missed.slice(0,6).map(X=>`<a href="#${slug(X.t)}">${esc(X.t.sym)}</a> ${esc(tick(Date.parse(X.day+'T12:00:00Z')).replace(/ \d\d$/,''))}: ${esc(X.label)}`).join(' · ')+'</p>':''}`;
+}
+/* ---- phone readings through ntfy: built here so the site and the daily job (tools/daily.js) say the same thing ---- */
+const PUSH_TOPIC='tokenfurnacewatch-', pushable=t=>keyless(t);
+function pushMessage(t,R,site){
+  const u=site.replace(/#.*$/,'');
+  return {topic:PUSH_TOPIC+slug(t),title:`${t.sym} · ${tick(Date.parse(R.day+'T12:00:00Z'))}: ${R.label}`,message:R.text,
+    priority:R.notable?4:3,tags:[R.notable?'fire':'chart_with_upwards_trend'],click:u+'#'+slug(t),
+    actions:Object.keys(RATE).map(r=>({action:'view',label:RATE[r]+' '+RATE_TXT[r][0].toUpperCase()+RATE_TXT[r].slice(1),url:u+'#rate='+slug(t)+'.'+R.day+'.'+r,clear:true}))};
+}
+function renderPush(){
+  const ts=rankOrder().map(r=>r.t).filter(pushable).sort((x,y)=>isFav(y)-isFav(x));
+  $('pushSyms').textContent=ts.map(t=>t.sym).join(', ');
+  $('pushList').innerHTML=ts.map(t=>`<li><a href="https://ntfy.sh/${PUSH_TOPIC+slug(t)}" target="_blank" rel="noopener noreferrer">${logo(t)}${esc(t.sym)}${isFav(t)?' <i class="fv">★</i>':''}</a><span class="chan">${PUSH_TOPIC+slug(t)}</span></li>`).join('');
+}
+function deadTable(t,a){
+  const c=S.cache[t.id]||{},all=Object.keys(a.D).sort().reverse(),big1=all.filter(k=>a.D[k][0]>=1e4),ks=[...new Set([...all.slice(0,30),...big1])].sort().reverse();
+  const pc=v=>a.circ?fmt(v/a.circ*100,v/a.circ<1e-4?5:3)+'%':'–';
+  return `<div class="card"><div class="hd"><h2>Daily burns</h2><span class="note" style="margin:0">growth of the dead address's balance · last 30 days and every Auto-Burn${c.synced?' · updated '+new Date(c.synced).toLocaleString():''}</span></div>
+   <div class="scroll"><table><thead><tr><th>Day (UTC)</th><th style="text-align:left">What</th><th></th><th>Burned</th><th>% of supply</th><th>Value today</th></tr></thead><tbody>
+   ${ks.map(k=>{const v=a.D[k][0];return `<tr><td>${k}</td><td style="text-align:left">${v>=1e4?'<b>Auto-Burn</b>':'fees'}</td><td></td><td>${fm(v)}</td><td>${pc(v)}</td><td>${a.price?usd(v*a.price):'–'}</td></tr>`;}).join('')||`<tr><td colspan="6" class="empty">${S.key?'Loading…':'Add your key in <a href="#settings">Settings</a> to load burns.'}</td></tr>`}
+   </tbody></table></div><p class="note">Days are counted from each day's first block (UTC), found from block times, so a burn near midnight can land on the next day.</p></div>`;
 }
 function revTable(t,a){
   const ks=Object.keys(a.D).sort().reverse().slice(0,30);
@@ -422,31 +873,147 @@ function drawCum(t,a){
   let run=0;const pts=[{x:a.cover,y:0}],from=dkey(a.cover);
   for(const k of Object.keys(a.D).sort()){if(k<from)continue;run+=a.D[k][0]-a.D[k][1];pts.push({x:Math.min(Date.now(),Date.parse(k+'T23:59:59Z')),y:run});}
   pts.push({x:Date.now(),y:run});
-  const o=opts();o.plugins.legend.display=false;o.scales.x.type='linear';o.scales.x.min=a.cover;o.scales.x.ticks.callback=tick;
-  const ys=pts.map(p=>p.y),lo=Math.min(0,...ys),hi=Math.max(0,...ys),padv=(hi-lo)*0.05||1;o.scales.y.min=lo-padv;o.scales.y.max=hi+padv;
-  if(a.circ)o.scales.y2={position:'right',min:(lo-padv)/a.circ*100,max:(hi+padv)/a.circ*100,grid:{display:false},ticks:{color:'#ff8a3d',callback:v=>fmt(v,Math.abs(hi/a.circ*100)<1?3:1)+'%'}};
+  const o=opts();o.plugins.legend.display=false;o.scales.x.type='linear';o.scales.x.min=a.cover;o.scales.x.max=Date.now();o.scales.x.ticks.callback=tick;
+  // the scale starts at 0 unless the line goes below it, and ends on a round number a little above the top
+  const ys=pts.map(p=>p.y),lo=Math.min(0,...ys),hi=Math.max(0,...ys),st=niceStep((hi-lo)*1.05/8||1);
+  const ymin=lo<0?-Math.ceil(-lo*1.05/st-1e-9)*st:0;let ymax=hi>0&&!(lo<0&&hi<st*0.1)?Math.ceil(hi*1.05/st-1e-9)*st:0;if(ymax<=ymin)ymax=ymin+st;
+  o.scales.y.min=ymin;o.scales.y.max=ymax;o.scales.y.ticks.stepSize=st;
+  if(a.circ)o.scales.y2={position:'right',min:ymin/a.circ*100,max:ymax/a.circ*100,grid:{display:false},ticks:{color:'#ff8a3d',includeBounds:false,callback:v=>fmt(v,Math.max(-lo,hi)/a.circ*100<1?3:1)+'%'}};
   o.plugins.tooltip={callbacks:{title:i=>tick(i[0].parsed.x),label:i=>'Net burned: '+fmt(i.parsed.y,0)+' '+t.sym+(a.circ?' ('+fmt(i.parsed.y/a.circ*100,3)+'% of supply)':'')}};
-  chart('cCum',{type:'line',data:{datasets:[{data:pts,stepped:true,borderColor:'#ff8a3d',backgroundColor:'rgba(255,138,61,.12)',fill:true,pointRadius:0,borderWidth:2}]},options:o});
+  chart('cCum',{type:'line',data:{datasets:[{data:pts,clip:6,stepped:true,borderColor:'#ff8a3d',backgroundColor:'rgba(255,138,61,.12)',fill:true,pointRadius:0,borderWidth:2}]},options:o});
 }
+const niceStep=r=>{const p=10**Math.floor(Math.log10(r));return [1,2,2.5,5,10].find(s=>s*p>=r-1e-12)*p;};
 const dkey=ts=>new Date(ts).toISOString().slice(0,10);
 function pkey(ts){if(period==='d')return dkey(ts);if(period==='m')return dkey(ts).slice(0,7);const d=new Date(ts),wd=(d.getUTCDay()+6)%7;return dkey(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())-wd*DAY);}
 function drawPer(t,a){
   const now=Date.now(),start=Math.max(a.cover,now-(period==='d'?90:period==='w'?52*7:WINDOW)*DAY),B=new Map(),M=new Map();
   for(let x=start;x<=now;x+=DAY){B.set(pkey(x),0);M.set(pkey(x),0);}
   const sd=dkey(start);for(const d in a.D)if(d>=sd){const k=pkey(Date.parse(d+'T12:00:00Z'));B.set(k,(B.get(k)||0)+a.D[d][0]);M.set(k,(M.get(k)||0)+a.D[d][1]);}
-  const ks=[...B.keys()].sort(),o=opts();o.scales.x.stacked=true;o.scales.y.stacked=true;
-  o.plugins.tooltip={callbacks:{label:i=>i.dataset.label+': '+fmt(Math.abs(i.parsed.y),0)+' '+t.sym+(a.price?' · '+usd(Math.abs(i.parsed.y)*a.price):'')}};
-  chart('cPer',{type:'bar',data:{labels:ks.map(k=>period==='m'?k:k.slice(5)),datasets:[
+  const ks=[...B.keys()].sort(),o=opts();o.scales.x.stacked=true;o.scales.y.stacked=true;o.plugins.legend.display=false;
+  const lab=k=>period==='m'?new Date(k+'-15').toLocaleDateString('en-GB',{month:'short',year:'2-digit'}):new Date(k+'T12:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+  o.plugins.tooltip={callbacks:{title:i=>(period==='w'?'Week of ':'')+(period==='m'?lab(ks[i[0].dataIndex]):tick(Date.parse(ks[i[0].dataIndex]+'T12:00:00Z'))),label:i=>i.dataset.label+': '+fmt(Math.abs(i.parsed.y),0)+' '+t.sym+(a.price?' · '+usd(Math.abs(i.parsed.y)*a.price):'')}};
+  chart('cPer',{type:'bar',data:{labels:ks.map(lab),datasets:[
     {label:'Burned',data:ks.map(k=>B.get(k)),backgroundColor:'#ff8a3d',borderRadius:2},
     {label:'Minted',data:ks.map(k=>-(M.get(k)||0)),backgroundColor:'#8fb8ff',borderRadius:2}]},options:o});
 }
-function renderAll(){renderBoard();renderDetail();}
+/* ---- views: board (#), token page (#hype), settings (#settings; the old #profile still works) ---- */
+const slug=t=>t.sym.toLowerCase();
+/* ---- favourites: token symbols kept in this browser; a link (#watch=uni,bnb) carries them to another device or person ---- */
+let shared=null;
+const isFav=t=>S.favs.includes(slug(t));
+const favBtn=t=>{const on=isFav(t);return `<button class="fav${on?' faved':''}" data-fav="${slug(t)}" aria-pressed="${on}" aria-label="${on?'Remove':'Add'} ${esc(t.sym)} ${on?'from':'to'} favourites" title="${on?'Remove from':'Add to'} favourites">${on?'★':'☆'}</button>`;};
+function toggleFav(s){if(!TOKENS.some(t=>slug(t)===s))return;const i=S.favs.indexOf(s);if(i<0)S.favs.push(s);else S.favs.splice(i,1);save();renderAll();}
+const shareLink=()=>(typeof location!=='undefined'?location.href.split('#')[0]:'')+'#watch='+S.favs.join(',');
+const parseWatch=h=>h.slice(6).split(',').map(x=>x.trim()).filter((x,i,a)=>x&&a.indexOf(x)===i&&TOKENS.some(t=>slug(t)===x));
+function renderShare(){$('shareIn').hidden=!shared;if(shared)$('shareList').innerHTML=shared.map(s=>esc(TOKENS.find(t=>slug(t)===s).sym)).join(', ');}
+function takeShare(mode){if(shared&&mode!=='ignore'){S.favs=mode==='replace'?shared.slice():[...new Set([...S.favs,...shared])];save();}shared=null;go('#');renderAll();}
+const keyless=t=>t.chain==='hl'||t.src==='llama'||t.src==='supply';
+let view='board', railQ='', railIsOpen=false, centred=null;
+function route(h){
+  h=String(h||'').replace(/^#/,'').toLowerCase();
+  const t=TOKENS.find(x=>slug(x)===h);
+  if(h.startsWith('watch=')){const l=parseWatch(h);shared=l.length?l:null;}
+  // a rating tapped on a phone notification: #rate=hype.2026-12-09.good
+  if(h.startsWith('rate=')){const [s,day,r]=h.slice(5).split('.');if(rate(s+'|'+day,r,null)){go('#'+s);setStatus('Saved: '+s.toUpperCase()+' '+day+' rated '+RATE_TXT[r]+'.');return;}}
+  view=h==='settings'||h==='profile'?'settings':t?'token':'board';
+  if(t&&S.sel!==t.id){S.sel=t.id;save();}
+  $('vBoard').hidden=view!=='board';$('vToken').hidden=view!=='token';$('vSettings').hidden=view!=='settings';
+  document.title=view==='token'?t.sym+' · '+t.name+' · Token Furnace Watch':view==='settings'?'Settings · Token Furnace Watch':'Token Furnace Watch';
+  railOpen(false);closeHelp();renderAll();
+  if(view==='token')loadProfile(t);
+  if(view==='settings'&&S.key&&!Object.keys(netState).length)checkNets(); // step 3 ticks itself off
+  if(typeof window.scrollTo==='function')window.scrollTo(0,0);
+}
+// change view; in a browser the address changes too, so every token page has its own link
+function go(h){if(typeof location!=='undefined'&&location.hash!==h&&!(h==='#'&&!location.hash)){location.hash=h;return;}route(h);}
+// the ranking beside a token page: favourites first, then the rest, each in rank order; ‹ › keys and swipes follow it
+const railOrder=()=>{const o=rankOrder();return [...o.filter(r=>isFav(r.t)),...o.filter(r=>!isFav(r.t))];};
+function step(d){const o=railOrder(),i=Math.max(0,o.findIndex(r=>r.t.id===S.sel));go('#'+slug(o[(i+d+o.length)%o.length].t));}
+function railOpen(o){railIsOpen=o;$('rail').className='rail'+(o?' open':'');$('railToggle').setAttribute('aria-expanded',String(o));$('railToggle').textContent=o?'▾ Close':'▴ Ranking';}
+function renderRail(){
+  const order=railOrder(),max=Math.max(1e-9,...order.map(r=>Math.abs(r.a.yr||0))),q=railQ.trim().toLowerCase();
+  $('railList').innerHTML=order.filter(r=>!q||(r.t.sym+' '+r.t.name).toLowerCase().includes(q)).map(({t,a,rank},i,arr)=>{const on=t.id===S.sel;
+    return `${i&&isFav(arr[i-1].t)&&!isFav(t)?'<span class="rsep" aria-hidden="true"></span>':''}<a class="ri${on?' sel':''}" href="#${slug(t)}" data-id="${esc(t.id)}"${on?' aria-current="page"':''}><span class="rk">${rank??'–'}</span><span>${logo(t)}<b>${esc(t.sym)}</b>${isFav(t)?'<i class="fv" aria-label="favourite">★</i>':''}<i class="sd ${a.st[1]}" title="${esc(a.st[0])}"></i></span><span class="ry">${a.yr==null?'–':fmt(a.yr,a.yr!==0&&Math.abs(a.yr)<1?2:1)+'%'}</span><span class="rb${a.yr<0?' neg':''}" style="width:${a.yr==null?0:Math.max(3,Math.abs(a.yr)/max*100).toFixed(0)}%"></span></a>`;}).join('')||'<p class="note" style="padding:8px">No token matches.</p>';
+  const i=Math.max(0,order.findIndex(r=>r.t.id===S.sel)),cur=order[i],prev=order[(i-1+order.length)%order.length],next=order[(i+1)%order.length],nr=order.filter(r=>r.rank).length;
+  $('tokNav').innerHTML=`<a class="btnlink small" href="#${slug(prev.t)}" aria-label="Previous token: ${esc(prev.t.sym)}">‹ ${esc(prev.t.sym)}</a><span class="pos">${cur.rank?'#'+cur.rank+' of '+nr+' ranked':'Not ranked yet'}<br><span class="kb">← → keys move along the ranking</span><span class="tc">swipe to move along the ranking</span></span><a class="btnlink small" href="#${slug(next.t)}" aria-label="Next token: ${esc(next.t.sym)}">${esc(next.t.sym)} ›</a>`;
+  // bring the current token into view inside the ranking, once per token
+  const L=$('railList'),el=L.querySelector&&L.querySelector('.ri.sel');
+  if(el&&centred!==S.sel){centred=S.sel;if(L.scrollWidth>L.clientWidth+1)L.scrollLeft=el.offsetLeft-L.clientWidth/2+el.offsetWidth/2;else L.scrollTop=el.offsetTop-L.clientHeight/2;}
+}
+function renderSettings(){
+  const has=!!S.key;
+  const n=S.favs.length;$('favCount').textContent=n?n+' token'+(n>1?'s':''):'None yet';
+  $('favList').innerHTML=n?S.favs.map(s=>{const t=TOKENS.find(x=>slug(x)===s);return `<li><a href="#${s}">${logo(t)}${esc(t.sym)}</a><button class="fav faved" data-fav="${s}" aria-label="Remove ${esc(t.sym)} from favourites" title="Remove">✕</button></li>`;}).join(''):'<li class="empty">Tap ☆ next to any token to add it here.</li>';
+  $('favShare').hidden=!n;$('favLink').value=n?shareLink():'';
+  renderShare();
+  $('profDot').className='dot'+(has?' ok':'');
+  $('keyState').textContent=has?'Saved in this browser':'Not set';$('keyState').className='tag '+(has?'t-ok':'t-warn');
+  $('invite').hidden=has;
+  $('step1').className=$('step2').className=has?'done':'';
+  $('step3').className=has&&NETS.every(([id])=>netState[id]==='ok')?'done':'';
+}
+// "?" buttons: details stay out of the way until asked for
+const helpOpen=new Set();
+const helpBtn=(id,label)=>`<button class="help" data-help="${id}" aria-controls="${id}" aria-expanded="${helpOpen.has(id)}" aria-label="${esc(label)}">?</button>`;
+function closeHelp(except){for(const id of [...helpOpen]){if(id===except)continue;helpOpen.delete(id);const box=$(id);if(box)box.hidden=true;const b=document.querySelector&&document.querySelector('[data-help="'+id+'"]');if(b)b.setAttribute('aria-expanded','false');}}
+// place the pop-up just under its ? button, whatever the header's height
+function placeHelp(id){const box=$(id),b=document.querySelector&&document.querySelector('[data-help="'+id+'"]'),c=box&&box.offsetParent;
+  if(b&&c&&b.getBoundingClientRect)box.style.top=Math.round(b.getBoundingClientRect().bottom-c.getBoundingClientRect().top+8)+'px';}
+function toggleHelp(b){const id=b.dataset.help,box=$(id);if(!box)return;const o=!!box.hidden;closeHelp(id);box.hidden=!o;b.setAttribute('aria-expanded',String(o));if(o){helpOpen.add(id);placeHelp(id);}else helpOpen.delete(id);}
+// fade the right edge of any table that can still scroll further right
+function moreHints(){if(!document.querySelectorAll)return;document.querySelectorAll('.scroll').forEach(el=>{el.className='scroll'+(el.scrollLeft+el.clientWidth<el.scrollWidth-2?' more':'');});}
+/* ---- token profile from CoinGecko: fetched when a token page opens, kept 7 days in this browser ---- */
+const CG_PLATFORM={eth:'ethereum',bsc:'binance-smart-chain',base:'base',arb:'arbitrum-one',polygon:'polygon-pos',sol:'solana'};
+const PROFILE_TTL=7*DAY, PROFILE_V=2, profLoading={}; // bump PROFILE_V when the stored shape or text cleaning changes
+const safeUrl=u=>typeof u==='string'&&/^https?:\/\/[^\s"'<>]+$/i.test(u.trim())?u.trim():'';
+// a project's homepage without query or fragment, so referral and tracking codes are dropped
+const cleanHome=u=>{u=safeUrl(u);if(!u)return '';try{const x=new URL(u);return x.origin+(x.pathname==='/'?'/':x.pathname);}catch(e){return '';}};
+function firstSentences(txt,max=300){
+  const s=String(txt||'').replace(/<[^>]*>/g,'').replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/\s+/g,' ').trim();
+  // FAQ-style headings ("What is X?") are skipped: keep statements only
+  if(!s)return '';let out='';for(const p of (s.match(/[^.!?]+[.!?]+(\s|$)/g)||[s]).filter(p=>!/\?\s*$/.test(p))){if(out&&(out+p).length>max)break;out+=p;}
+  return out.trim().slice(0,max+60);
+}
+async function loadProfile(t){
+  S.profiles=S.profiles||{};const have=S.profiles[t.id];
+  if((have&&(have.failed||have.v===PROFILE_V)&&Date.now()-have.at<PROFILE_TTL)||profLoading[t.id])return;
+  profLoading[t.id]=true;
+  try{
+    const path=t.cg||t.gecko?'coins/'+encodeURIComponent(t.cg||t.gecko):'coins/'+CG_PLATFORM[t.chain]+'/contract/'+t.addr;
+    const r=await fetch('https://api.coingecko.com/api/v3/'+path+'?localization=false&tickers=false&market_data=false&community_data=false&developer_data=false&sparkline=false');
+    if(!r.ok)throw new Error('CoinGecko '+r.status);
+    const j=await r.json();if(!j||!j.id)throw new Error('no profile');
+    const L=j.links||{};
+    S.profiles[t.id]={v:PROFILE_V,at:Date.now(),id:String(j.id),img:safeUrl(j.image&&(j.image.small||j.image.thumb)),desc:firstSentences(j.description&&j.description.en),
+      home:(L.homepage||[]).map(cleanHome).filter(Boolean).slice(0,1),x:/^[A-Za-z0-9_]{1,30}$/.test(L.twitter_screen_name||'')?L.twitter_screen_name:'',
+      docs:safeUrl(L.whitepaper),cats:(j.categories||[]).filter(c=>typeof c==='string'&&c).slice(0,3)};
+    save();
+  }catch(e){if(!have||have.v!==PROFILE_V)S.profiles[t.id]={at:Date.now()-PROFILE_TTL+10*60e3,failed:true};} // try again in about 10 minutes
+  finally{delete profLoading[t.id];}
+  if(view==='token'&&S.sel===t.id)renderDetail();
+}
+function profileHtml(t,ch){
+  const P=(S.profiles||{})[t.id],ok=P&&!P.failed,links=[];
+  const home=t.site||(ok&&P.home[0]);if(home)links.push(['Website',home]);
+  if(ok)links.push(['CoinGecko','https://www.coingecko.com/en/coins/'+encodeURIComponent(P.id)]);
+  links.push([ch.exn||'Explorer',t.link||ch.ex+'/token/'+t.addr]);
+  if(ok&&P.x)links.push(['X @'+P.x,'https://x.com/'+P.x]);
+  if(ok&&P.docs)links.push(['Docs',P.docs]);
+  const llama=t.slug||(t.chain==='hl'?'hyperliquid':'');if(llama)links.push(['DefiLlama','https://defillama.com/protocol/'+encodeURIComponent(llama)]);
+  return `<div class="prof">${ok&&P.img?`<img src="${esc(P.img)}" alt="" width="44" height="44" loading="lazy" referrerpolicy="no-referrer">`:''}<div>
+    ${ok?(P.desc?`<p class="pdesc">${esc(P.desc)} <span class="src2">Profile from CoinGecko</span></p>`:''):`<p class="note" style="margin:0 0 8px">${P?'Profile unavailable right now.':'Loading profile…'}</p>`}
+    ${ok&&P.cats.length?`<div class="cats">${P.cats.map(c=>`<span class="tag t-mute">${esc(c)}</span>`).join('')}</div>`:''}
+    <div class="plinks">${links.map(([n,u])=>`<a class="btnlink small" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(n)} ↗</a>`).join('')}</div></div></div>`;
+}
+function renderAll(){renderBoard();renderReadings();renderSettings();renderPush();if(view==='token'){renderRail();renderDetail();}moreHints();helpOpen.forEach(placeHelp);}
 
 /* ---- network checklist for the visitor's key ---- */
 let netState={};
 function renderNets(){
   $('nets').innerHTML=NETS.map(([id,name,use])=>{const st=netState[id];const cls=st==='ok'?'ok':st==='no'?'no':st==='wait'?'wait':'';
-    return `<li class="${cls}"><b>${st==='ok'?'✓ ':st==='no'?'✗ ':''}${esc(name)}</b><small>${st==='no'?'Not enabled for this key':st==='wait'?'Checking…':esc(use)}</small></li>`;}).join('');
+    return `<li class="${cls}" title="${esc(use)}"><b>${st==='ok'?'✓ ':st==='no'?'✗ ':st==='wait'?'… ':''}${esc(name)}</b></li>`;}).join('');
+  $('netsHelp').innerHTML=NETS.map(([,name,use])=>`<li><b>${esc(name)}</b>: ${esc(use)}</li>`).join('');
+  renderSettings();
 }
 async function checkNets(){
   if(!S.key){netState={};renderNets();setStatus('Paste and save your key first.',true);return;}
@@ -454,38 +1021,74 @@ async function checkNets(){
   await Promise.all(NETS.map(async([id])=>{const t={chain:id};
     try{await alchemy(t,id==='sol'?'getSlot':'eth_blockNumber',[]);netState[id]='ok';}catch(e){netState[id]='no';}}));
   renderNets();const miss=NETS.filter(([id])=>netState[id]==='no').map(n=>n[1]);
-  setStatus(miss.length?'Enable '+miss.join(', ')+' in your Alchemy app (Apps → your app → Networks), then press Refresh.':'All networks are enabled for your key.',miss.length>0);
+  setStatus(miss.length?'Enable '+miss.join(', ')+' in your Alchemy app (Apps → your app → Networks), then reload the page.':'All networks are enabled for your key.',miss.length>0);
 }
 
 /* ---- refresh ---- */
-let busy=false;
-async function refresh(){
-  if(busy)return;busy=true;$('refresh').disabled=true;const errs=[];
-  await Promise.all(TOKENS.map(async t=>{try{live[t.id]=t.chain==='hl'?await readHype():t.src==='llama'?await readLlama(t):await readToken(t);}catch(e){errs.push(t.sym+': supply read failed');}}));
+// one refresh at a time; a second call waits for the one already running
+let busy=null;
+function refresh(){return busy||(busy=doRefresh().finally(()=>{busy=null;}));}
+async function doRefresh(){
+  const errs=[];
+  await Promise.all(TOKENS.map(async t=>{try{live[t.id]=t.chain==='hl'?await readHype():t.src==='llama'?await readLlama(t):t.src==='supply'||t.src==='deadbal'?await readEth(t):await readToken(t);}catch(e){errs.push(t.sym+': supply read failed');}}));
   renderAll();
   for(const t of TOKENS){
-    const keyless=t.chain==='hl'||t.src==='llama';
-    if(!keyless&&!S.key)continue;
-    try{if(t.chain==='hl'){setStatus('Loading HYPE from Hyperliquid…');await syncHype(t);}else if(t.src==='llama'){setStatus('Loading '+t.sym+' from DefiLlama…');await syncLlama(t);}else await sync(t,live[t.id]?live[t.id].dec:18);}catch(e){errs.push(t.sym+': '+e.message);}
+    if(!keyless(t)&&!S.key)continue;
+    try{if(t.src==='deadbal')await syncDead(t);else if(t.src==='supply'){setStatus('Loading ETH supply from ultrasound.money…');await syncEth(t);}else if(t.chain==='hl'){setStatus('Loading HYPE from Hyperliquid…');await syncHype(t);}else if(t.src==='llama'){setStatus('Loading '+t.sym+' from DefiLlama…');await syncLlama(t);}else await sync(t,live[t.id]?live[t.id].dec:18);}catch(e){errs.push(t.sym+': '+e.message);}
     renderAll();
   }
-  busy=false;$('refresh').disabled=false;
   setStatus(errs.length?errs.slice(0,3).join(' · ')+(errs.length>3?' · +'+(errs.length-3)+' more':''):'Updated '+new Date().toLocaleString()+(S.key?'':' · add your free Alchemy key to load burns'),errs.length>0);
 }
-$('refresh').onclick=refresh;
-$('key').value=S.key;if(!S.key)$('keyBox').open=true;
+
+$('key').value=S.key;
 $('saveKey').onclick=async()=>{S.key=$('key').value.trim();save();if(!S.key){setStatus('No key entered.',true);return;}await checkNets();refresh();};
 $('checkKey').onclick=checkNets;
 $('clearKey').onclick=()=>{S.key='';$('key').value='';netState={};renderNets();save();setStatus('Key removed from this browser.');};
 renderNets();
-const pick=tr=>{S.sel=tr.dataset.id;save();renderAll();$('detail').scrollIntoView({behavior:'smooth',block:'start'});};
+const pick=tr=>{const t=TOKENS.find(x=>x.id===tr.dataset.id);if(t)go('#'+slug(t));};
 $('lb').onclick=e=>{
   const th=e.target.closest('th[data-k]');
   if(th){const k=th.dataset.k;if(k===sortK)sortDir=-sortDir;else{sortK=k;sortDir=(k==='rank'||k==='sym'||k==='chain'||k==='since'||k==='gap'||k==='st')?1:-1;}renderBoard();th.querySelector('button').focus();return;}
+  if(e.target.closest('[data-fav]'))return; // the star is handled below, without opening the token
   const tr=e.target.closest('tr[data-id]');if(tr)pick(tr);};
+$('shareReplace').onclick=()=>takeShare('replace');$('shareAdd').onclick=()=>takeShare('add');$('shareIgnore').onclick=()=>takeShare('ignore');
+$('favCopy').onclick=async()=>{const b=$('favCopy');try{await navigator.clipboard.writeText(shareLink());b.textContent='Copied ✓';}catch(e){$('favLink').select&&$('favLink').select();b.textContent='Select and copy';}setTimeout(()=>b.textContent='Copy link',2500);};
+// two clicks, so one stray tap doesn't wipe the key
+let wipeArmed=0;
+$('wipe').onclick=()=>{const b=$('wipe');if(Date.now()-wipeArmed>5000){wipeArmed=Date.now();b.textContent='Click again to clear everything';setTimeout(()=>{if(Date.now()-wipeArmed>=5000)b.textContent='Clear my data';},5100);return;}
+  wipeArmed=0;try{localStorage.removeItem(KEY);localStorage.removeItem(OLD_KEY);}catch(e){}
+  S=fresh();S.welcomed=true;$('key').value='';netState={};renderNets();b.textContent='Clear my data';renderAll();setStatus('Your key, favourites and saved data were removed from this browser.');refresh();};
 $('q').oninput=e=>{query=e.target.value;renderBoard();};
 $('lb').onkeydown=e=>{if(e.target.closest('thead'))return;const tr=e.target.closest('tr[data-id]');if(tr&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pick(tr);}};
-renderAll();refresh();
+// token counts in the invitation texts
+const nFree=TOKENS.filter(keyless).length;
+if(document.querySelectorAll)for(const [c,v] of [['nFree',nFree],['nNeed',TOKENS.length-nFree],['nAll',TOKENS.length]])document.querySelectorAll('.'+c).forEach(e=>e.textContent=v);
+// first visit without a key: invite the visitor to set it up first
+function closeWelcome(){S.welcomed=true;save();$('welcome').hidden=true;}
+$('welcomeGo').onclick=()=>{closeWelcome();go('#settings');};
+$('welcomeLater').onclick=closeWelcome;
+$('railToggle').onclick=()=>railOpen(!railIsOpen);
+$('rq').oninput=e=>{railQ=e.target.value;renderRail();};
+$('rq').onkeydown=e=>{if(e.key==='Enter'){const a=$('railList').querySelector&&$('railList').querySelector('.ri');if(a){railQ='';e.target.value='';go(a.getAttribute('href'));}}};
+if(document.addEventListener)document.addEventListener('keydown',e=>{
+  if(e.altKey||e.ctrlKey||e.metaKey)return;
+  if(e.key==='Escape'){if(!$('welcome').hidden){closeWelcome();return;}if(helpOpen.size){closeHelp();return;}if(railIsOpen){railOpen(false);return;}if(view!=='board')go('#');return;}
+  if(e.target&&/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;
+  if(view==='token'&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){e.preventDefault();step(e.key==='ArrowLeft'?-1:1);}
+  else if(e.key==='/'&&view!=='settings'){e.preventDefault();$(view==='token'?'rq':'q').focus();}
+});
+// swipe left or right on a token page to move along the ranking (not on tables or charts, which scroll themselves)
+const tm=$('tokenMain');
+if(tm.addEventListener){let sx=null,sy=0;
+  tm.addEventListener('touchstart',e=>{sx=e.target.closest('.scroll,.fig')?null:e.touches[0].clientX;sy=e.touches[0].clientY;},{passive:true});
+  tm.addEventListener('touchend',e=>{if(sx==null)return;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;sx=null;if(Math.abs(dx)>70&&Math.abs(dx)>2*Math.abs(dy))step(dx<0?1:-1);},{passive:true});}
+if(document.addEventListener)document.addEventListener('click',e=>{const t=e.target;if(!t||!t.closest)return;const f=t.closest('[data-fav]');if(f){toggleFav(f.dataset.fav);return;}const rb=t.closest('[data-rate]');if(rb){rate(rb.dataset.rate,rb.dataset.r,rb.dataset.p);return;}const b=t.closest('[data-help]');if(b){toggleHelp(b);return;}if(!t.closest('.helpbox'))closeHelp();});
+if(document.addEventListener)document.addEventListener('scroll',e=>{if(e.target&&e.target.classList&&e.target.classList.contains('scroll'))moreHints();},true);
+if(window.addEventListener)window.addEventListener('resize',moreHints);
+if(window.addEventListener)window.addEventListener('hashchange',()=>{const run=()=>route(location.hash);if(document.startViewTransition)document.startViewTransition(run);else run();});
+route(typeof location!=='undefined'?location.hash:'');
+if(!S.key&&!S.welcomed&&view!=='settings'&&!shared){$('welcome').hidden=false;$('welcomeGo').focus();}
+refresh();
 }
 </script>
 </body>

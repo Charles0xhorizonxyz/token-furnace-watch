@@ -1,0 +1,22 @@
+# Sends each keyless token's daily reading to its public ntfy channel (tokenfurnacewatch-<symbol>).
+# No secrets: the page's own code runs without a key. Manual runs: Actions → Daily readings → Run workflow.
+name: Daily readings
+on:
+  schedule:
+    - cron: '15 7 * * *'
+  workflow_dispatch: {}
+permissions:
+  contents: read
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node tests/sim.test.js
+      - run: node tools/daily.js
+        env:
+          SITE_URL: https://charles0xhorizonxyz.github.io/token-furnace-watch/
