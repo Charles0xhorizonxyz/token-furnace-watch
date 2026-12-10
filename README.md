@@ -2,7 +2,9 @@
 
 A leaderboard of crypto tokens with ongoing buyback-and-burn programmes, measured on-chain.
 
-The whole site is one static file, `index.html`. It needs no server. Each visitor pastes their own
+The site is static: `index.html` plus a service worker, a manifest and icons for adding it to a phone's home screen.
+The only server-side piece is a small optional helper for daily phone readings (see "Phone readings" below); the
+board and token pages work without it. Each visitor pastes their own
 free Alchemy API key, which stays in their browser and is sent only to Alchemy, never to 0xhorizon.
 The page suggests, optionally, restricting the key to the site's domain in Alchemy's dashboard.
 
@@ -29,7 +31,9 @@ public API and DefiLlama instead, because it lives on Hyperliquid's own chain.
 
 - `CLAUDE.md` — project brief for coding agents (architecture, data sources, decisions, roadmap).
 - `tests/sim.test.js` — run `node tests/sim.test.js` (Node 18+) after any change; it mocks all network calls.
-- `tests/serve.test.js` — checks the local preview server.
+- `tests/serve.test.js` — checks the local preview server, the manifest and icons, and the local push helper.
+- `tests/push.test.js` — checks push encryption (against RFC 8291's worked example), VAPID signing and the helper.
+- Phone readings end to end on this computer: `node tools/serve.js 8081 --push`, then see `worker/README.md`.
 - Local preview: `node tools/serve.js` (or double-click `preview.cmd` on Windows), then open http://localhost:8080/.
   Work happens on the `dev` branch; `main` is what GitHub Pages serves.
 
@@ -113,15 +117,30 @@ Each favourite gets a **reading** of its latest full day on the board ("Your fav
   the above / below bars move to the values that best match them (per token with three of its own, else across all).
 - "Since your last visit" lists notable days of favourites between the last visit and the latest reading (up to a week).
 
-### Phone readings (ntfy)
+### Phone readings (the site's own notifications)
 
-`tools/daily.js` runs the page's own script in Node without a browser or key, reads a fixed day for every token that
-loads without a key (HYPE and ETH: yesterday; PUMP, BONK, CAKE: the day before, because of DefiLlama's lag) and posts one
-message per token to the public ntfy channel `tokenfurnacewatch-<symbol>`. The message has a link to the token page
-and three buttons that open `#rate=<symbol>.<day>.<good|avg|bad>`, which saves the rating in that phone's browser.
-Notable readings are sent at high priority. Readings built from revenue estimates (HYPE, PUMP, BONK, CAKE) end with "Figures (partly) estimated from revenue." Phone readings use the standard bars (ratings live in each browser).
-`.github/workflows/daily-readings.yml` runs it every day at 07:15 UTC (and on demand), with no secrets: it runs the
-tests first, then `node tools/daily.js`. Try it locally without sending: `node tools/daily.js --dry`.
+In Settings, **Turn on** asks the browser for permission and subscribes it to the site's notifications (Web Push).
+Each morning the device gets the reading for each favourite that loads without a key (HYPE, ETH, PUMP, BONK, CAKE);
+three or more favourites arrive as one notification. The visitor chooses **Every day** or **Only unusual days**
+(notable readings). Their ratings tune the labels on the phone too: the page sends the device's above / below bars
+with its favourites. Tapping a notification opens the token page (or the board for a digest), where it can be rated.
+Favourites that need an Alchemy key are named in the card and not included yet.
+
+How it works:
+- `sw.js` (service worker) shows the notifications and opens only pages of this site.
+- `worker/worker.mjs`, a small Cloudflare Worker, keeps the list of subscribed devices: an anonymous push address,
+  its keys, favourites, bars and mode. No names, emails, IPs or API keys. **Turn off** deletes the entry.
+- `tools/daily.js` runs the page's own script in Node without a browser or key, reads a fixed day for every keyless
+  token (HYPE and ETH: yesterday; PUMP, BONK, CAKE: the day before, because of DefiLlama's lag), then sends each device
+  its notifications, encrypted for that browser (RFC 8291) and signed with the site's VAPID key (RFC 8292), which only
+  the GitHub job holds, so nobody else can send in the site's name. Devices the push service reports as gone are removed.
+  Readings built from revenue estimates end with "Figures (partly) estimated from revenue."
+- `.github/workflows/daily-readings.yml` runs it every day at 07:15 UTC (and on demand): tests first, then the send.
+  Secrets: `VAPID_PRIVATE`, `PUSH_ADMIN_TOKEN`; variable `PUSH_API`. Until the helper is set up the card says
+  "Coming soon" and the job only computes readings. Setup steps: `worker/README.md`.
+  Try it without sending: `node tools/daily.js --dry`.
+- iPhone and iPad need the site added to the home screen first (Share → Add to Home Screen); the card says so.
+
 GitHub pauses scheduled workflows in public repositories after 60 days without commits; re-enable it in the Actions tab.
 
 ## Pages
@@ -133,8 +152,9 @@ GitHub pauses scheduled workflows in public repositories after 60 days without c
   The ranking stays beside it: a list on wide screens, a swipeable dock at the bottom on phones that pulls up into
   the full ranking. Arrow keys (or a swipe on phones) move to the previous or next token in the ranking;
   Esc goes back to the board; `/` jumps to the filter.
-- **Settings** (`#settings`): the visitor's Alchemy key, their favourites with a share link, the phone channels, and "Clear my data"
-  (two clicks) to remove everything this site saved in the browser.
+- **Settings** (`#settings`): the visitor's Alchemy key, their favourites with a share link, "Your other devices"
+  (one link or QR code that moves favourites and ratings), phone readings, and "Clear my data"
+  (two clicks) to remove everything this site saved in the browser, which also turns phone readings off.
 
 ## Favourites
 
@@ -143,6 +163,12 @@ with a divider after them. The ranking beside a token page lists favourites firs
 (`favs` in `furnacewatch.v1`, token symbols in lower case). The share link `…/#watch=uni,bnb` carries just
 those symbols, never the key; opening it shows the shared list with **Use this list**, **Add to mine** or
 **Ignore**, and nothing changes until one is chosen. Unknown symbols in a link are dropped. No account or server.
+
+**Your other devices** (Settings) builds one link, `…/#sync=f:hype,eth;r:hype.2026-12-01.g80,…`, holding the
+favourites and the latest 40 ratings (symbol, day, good / avg / bad, percentile), never the key. A **Show QR code**
+button draws it for a phone camera; the QR library (qrcode-generator 1.4.4 from cdnjs) loads only then, pinned to its
+exact file with a SHA-384 hash. Opening the link offers **Use it on this device** (replaces favourites, adds ratings)
+or **Ignore**. It is a copy, not a live sync; the key has to be pasted again on the other device.
 
 Longer explanations sit behind a **?** button on each section (leaderboard, token page, profile, "Also burning"), so the page stays short. "How this is measured" is in the leaderboard's ? panel.
 
@@ -153,6 +179,10 @@ Project logos on the board and in the ranking come from the same CoinGecko marke
 tokens (one request for all tokens, via each token's `cg`/`gecko` id); they are kept in the browser between visits.
 
 ## Table features
+
+Status sits next to the token name. While data loads, a bar above the table counts the tokens ready, and rows still
+loading show grey placeholders and a turning ring instead of dashes; a token whose data failed says **Not loaded**.
+On a token page, HYPE's "Latest purchases by the fund" lists the latest 25 (other tokens: 50 burns).
 
 Every column header sorts the table (click again to reverse). The search box filters by token, project, chain,
 status, or "rev" / "on-chain". The # column always shows the rank by net burn per year.

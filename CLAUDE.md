@@ -5,8 +5,10 @@ ranked by **net burn per year as a % of circulating supply**. Owner: 0xhorizon (
 
 ## Hard constraints (decided with the owner — don't change without asking)
 
-- **Static site, no backend.** It must deploy to GitHub Pages as-is. Splitting into modules or adding a
-  build step is fine only if the output is still plain static files.
+- **Static site.** It must deploy to GitHub Pages as-is. Splitting into modules or adding a
+  build step is fine only if the output is still plain static files. One exception, decided by the owner on
+  2026-12-11: the small push helper in `worker/` (Cloudflare Worker + KV) that stores phone-reading subscriptions.
+  It holds no API keys and no personal data; the board must keep working without it. Nothing else server-side.
 - **Bring-your-own key.** Each visitor pastes their own free Alchemy API key; it is stored only in their
   browser (`localStorage`, key `furnacewatch.v1`; data saved under the old name `burnboard.v1` is still read). Never commit, hard-code or proxy any API key.
 - **Curated list first.** v1 is a curated leaderboard. "Check any token by contract" is the planned v2.
@@ -18,6 +20,9 @@ ranked by **net burn per year as a % of circulating supply**. Owner: 0xhorizon (
 - `index.html` — the whole app (HTML, CSS, JS in one file; Chart.js 4.4.1 from cdnjs).
 - `README.md` — user-facing: what it is, how to publish on GitHub Pages, methodology.
 - `tests/sim.test.js` — Node test with mocked network; run `node tests/sim.test.js` (Node 18+). Must pass before committing.
+- `tests/push.test.js`, `tests/serve.test.js` — push encryption/helper, and the preview server. Must pass too.
+- `sw.js`, `manifest.webmanifest`, `icons/` — notifications and Add to Home Screen.
+- `worker/` — push helper and its setup guide; `tools/daily.js` sends the readings, `tools/webpush.js` encrypts and signs.
 
 ## Architecture (all inside the `<script>` at the end of index.html)
 

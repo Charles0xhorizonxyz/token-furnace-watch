@@ -5,7 +5,7 @@ const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
 const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
 const code=scripts[scripts.length-1][1];
 const els={};
-const mk=id=>els[id]||(els[id]=(()=>{const e={id,innerHTML:'',textContent:'',value:'',className:'',dataset:{},disabled:false,open:false,h:{},attrs:{},scrollIntoView(){},focus(){e.focused=true;},
+const mk=id=>els[id]||(els[id]=(()=>{const e={id,innerHTML:'',textContent:'',value:'',className:'',dataset:{},disabled:false,open:false,h:{},attrs:{},style:{},scrollIntoView(){},focus(){e.focused=true;},
   setAttribute(a,v){this.attrs[a]=String(v)},getAttribute(a){return this.attrs[a]},removeAttribute(a){delete this.attrs[a]},
   tBodies:[{innerHTML:''}],tHead:{rows:[{cells:['rank','sym','chain','yr','trend','net30','b30','m30','n1y','gap','since','st'].map(k=>({dataset:{k},attrs:{},setAttribute(a,v){this.attrs[a]=v},removeAttribute(a){delete this.attrs[a]},querySelector(){return {focus(){}}}}))}]}};
   for(const ev of ['onclick','oninput','onkeydown'])Object.defineProperty(e,ev,{set(f){e.h[ev]=f},get(){return e.h[ev]}});return e;})());
@@ -52,7 +52,7 @@ global.fetch=async(u,o)=>{u=String(u);const b=o&&o.body?JSON.parse(o.body):{};
  if(b.method==='eth_getBalance')return {json:async()=>({result:wei(18.1e6)})};
  const d=b.params[0].data;let r='0x0';if(d==='0x313ce567')r='0x12';else if(d==='0x18160ddd')r='0x'+(10n**27n).toString(16);else if(d.startsWith('0x70a08231'))r='0x'+(10n**25n).toString(16);
  return {json:async()=>({result:r})};};
-eval(code.trim().replace(/^\{/,'').replace(/\}\s*$/,'')+';globalThis.__S=()=>S;globalThis.__refresh=refresh;globalThis.__an=analyse;globalThis.__T=TOKENS;globalThis.__check=checkNets;globalThis.__go=go;globalThis.__view=()=>view;globalThis.__step=step;globalThis.__order=rankOrder;globalThis.toggleHelp=toggleHelp;globalThis.__renderAll=renderAll;globalThis.toggleFav=toggleFav;globalThis.__reading=reading;globalThis.__rate=rate;globalThis.__bars=bars;globalThis.__push=pushMessage;globalThis.__gReset=()=>{geckoCache=null;};');
+eval(code.trim().replace(/^\{/,'').replace(/\}\s*$/,'')+';globalThis.__S=()=>S;globalThis.__refresh=refresh;globalThis.__an=analyse;globalThis.__T=TOKENS;globalThis.__check=checkNets;globalThis.__go=go;globalThis.__view=()=>view;globalThis.__step=step;globalThis.__order=rankOrder;globalThis.toggleHelp=toggleHelp;globalThis.__renderAll=renderAll;globalThis.toggleFav=toggleFav;globalThis.__reading=reading;globalThis.__rate=rate;globalThis.__bars=bars;globalThis.__notes=pushNotes;globalThis.__label=labelFor;globalThis.__syncLink=syncLink;globalThis.__setPending=ids=>{pending=ids==null?null:new Set(ids);};globalThis.__gReset=()=>{geckoCache=null;};');
 const rowsTxt=()=>els.lb.tBodies[0].innerHTML.split('</tr>').filter(x=>x.includes('<td')).map(r=>r.replace(/<button class="fav[^>]*>[^<]*<\/button>/g,'').replace(/<span class="src"[^>]*>rev<\/span>/,'[rev]').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim());
 let failures=0;const check=(name,fn)=>{try{fn();console.log('ok   ',name);}catch(e){failures++;console.log('FAIL ',name,'-',e.message);}};
 setTimeout(async()=>{
@@ -177,7 +177,7 @@ setTimeout(async()=>{
   check('readings: steady burners get a percentile against the previous 90 days',()=>{const R=__reading(T('HYPE'),__an(T('HYPE')));assert(R&&R.p>=0&&R.p<=100,JSON.stringify(R&&R.p));
     assert(['unusually high','unusually low','above usual','below usual','usual'].includes(R.label));assert(/previous \d+ days; a typical day (burns|adds)/.test(R.text));});
   check('readings: an occasional burner reports a burn day or how long since the last burn',()=>{const R=__reading(T('UNI'),__an(T('UNI')));assert(R,'no reading');assert(['burn day','no burn','overdue'].includes(R.label),R.label);});
-  check('readings from revenue estimates say so (site and phone)',()=>{const R=__reading(T('PUMP'),__an(T('PUMP')));assert(/Figures estimated from revenue\.$/.test(R.text),R.text);assert(/estimated from revenue/.test(__push(T('PUMP'),R,'https://x/').message));
+  check('readings from revenue estimates say so (site and phone)',()=>{const R=__reading(T('PUMP'),__an(T('PUMP')));assert(/Figures estimated from revenue\.$/.test(R.text),R.text);assert(/estimated from revenue/.test(__notes([{t:T('PUMP'),R,label:R.label}],'https://x/')[0].body));
     assert(/Figures partly estimated from revenue\.$/.test(__reading(T('HYPE'),__an(T('HYPE'))).text));assert(!/estimated/.test(__reading(T('ETH'),__an(T('ETH'))).text));});
   check('readings: no reading without history',()=>assert.strictEqual(__reading(T('HYPE'),{has:false}),null));
   check('rating a reading saves it with its percentile and marks the button',()=>{const R=__reading(T('HYPE'),__an(T('HYPE')));assert(__rate(R.key,'good',R.p));
@@ -187,12 +187,40 @@ setTimeout(async()=>{
     const b=__bars(T('HYPE'));assert(b.hi>86&&b.hi<=95,'hi '+b.hi);assert.strictEqual(b.n,3);assert.deepStrictEqual(__bars(T('UNI')).hi,b.hi,'other tokens use all ratings');__S().ratings={};assert.strictEqual(__bars(T('HYPE')).hi,75);});
   check('a rating link from a phone notification is saved and opens the token',()=>{const R=__reading(T('ETH'),__an(T('ETH')));__go('#rate=eth.'+R.day+'.bad');assert.strictEqual(__S().ratings['eth|'+R.day].r,'bad');assert.strictEqual(__view(),'token');
     __go('#rate=eth.2026-01-01.great');assert(!__S().ratings['eth|2026-01-01']);});
-  check('phone message: ntfy topic, title with the label, a link to the token and three rating buttons',()=>{const R=__reading(T('HYPE'),__an(T('HYPE'))),m=__push(T('HYPE'),R,'https://x.example/tfw/#board');
-    assert.strictEqual(m.topic,'tokenfurnacewatch-hype');assert(m.title.startsWith('HYPE · ')&&m.title.endsWith(R.label));assert.strictEqual(m.click,'https://x.example/tfw/#hype');assert.strictEqual(m.message,R.text);
-    assert.deepStrictEqual(m.actions.map(x=>x.url),['good','avg','bad'].map(r=>'https://x.example/tfw/#rate=hype.'+R.day+'.'+r));assert([3,4].includes(m.priority));});
-  check('Settings lists phone channels for keyless tokens only, favourites first',()=>{__go('#settings');const h=els.pushList.innerHTML;assert(h.indexOf('tokenfurnacewatch-hype')<h.indexOf('tokenfurnacewatch-pump'));assert(/tokenfurnacewatch-eth/.test(h));assert(!/tokenfurnacewatch-uni|tokenfurnacewatch-bnb/.test(h));});
+  check('phone notification: one per token for 1-2 favourites, with the label, the reading and a link to the token page',()=>{const R=__reading(T('HYPE'),__an(T('HYPE'))),E=__reading(T('ETH'),__an(T('ETH')));
+    const n=__notes([{t:T('HYPE'),R,label:R.label},{t:T('ETH'),R:E,label:E.label}],'https://x.example/tfw/#board');assert.strictEqual(n.length,2);
+    assert(n[0].title.startsWith('HYPE · ')&&n[0].title.endsWith(': '+R.label));assert.strictEqual(n[0].body,R.text);assert.strictEqual(n[0].url,'https://x.example/tfw/#hype');assert.strictEqual(n[1].tag,'eth');});
+  check('phone notification: three or more favourites arrive as one digest that opens the board',()=>{const l=['HYPE','ETH','PUMP'].map(s=>{const R=__reading(T(s),__an(T(s)));return {t:T(s),R,label:R.label};});
+    const n=__notes(l,'https://x.example/tfw/');assert.strictEqual(n.length,1);assert(/^Your 3 tokens · /.test(n[0].title));assert.strictEqual(n[0].url,'https://x.example/tfw/#');assert.strictEqual(n[0].body,l.map(x=>x.t.sym+' '+x.label).join(' · '));});
+  check('a device\'s own bars relabel steady readings; burn days, gaps and extremes stay as they are',()=>{const R=Object.assign({},__reading(T('HYPE'),__an(T('HYPE'))),{kind:'steady',p:85,label:'above usual'});
+    assert.strictEqual(__label(R,75,25),'above usual');assert.strictEqual(__label(R,90,25),'usual');assert.strictEqual(__label({...R,p:20},75,25),'below usual');assert.strictEqual(__label({...R,p:20},75,15),'usual');
+    assert.strictEqual(__label({...R,p:98,label:'unusually high'},99,25),'unusually high');assert.strictEqual(__label({...R,kind:'burn',label:'burn day'},99,1),'burn day');
+    assert(['steady','burn','gap'].includes(__reading(T('UNI'),__an(T('UNI'))).kind));assert.strictEqual(__reading(T('HYPE'),__an(T('HYPE'))).kind,'steady');});
+  check('Settings: the phone card points at the live helper; a browser without notifications is told so, with no buttons',()=>{assert(/const PUSH_HELPER='https:\/\/furnace-watch-push\.0xhorizon-tools\.workers\.dev';/.test(html));
+    __go('#settings');assert(/can't show notifications/.test(els.pushMsg.textContent),els.pushMsg.textContent);assert.strictEqual(els.pushCtl.hidden,true);
+    assert.strictEqual(els.pushSyms.textContent.split(', ').sort().join(','),'BONK,CAKE,ETH,HYPE,PUMP');assert.strictEqual(els.pushState.textContent,'Off');assert(!/ntfy/i.test(html.replace(/<script>[\s\S]*<\/script>/,'')),'no ntfy left on the page');});
   __S().favs=[];__S().ratings={};__renderAll();
   check('no favourites, no readings card',()=>assert.strictEqual(els.readings.hidden,true));__S().favs=keepFavs;}
+ check('Status sits right after Token, on the board header and in every row',()=>{assert(/data-k="sym">[\s\S]*?<\/th><th data-k="st">/.test(html));__go('#');__renderAll();
+   assert(els.lb.tBodies[0].innerHTML.split('</tr>').filter(x=>x.includes('<td')).every(r=>/<td class="tok">[\s\S]*?<\/td>\s*<td><span class="tag t-/.test(r)));});
+ {const g=__T.find(t=>t.sym==='GRVT'),c=__S().cache[g.id];delete __S().cache[g.id];
+  check('loading: a token still on its way shows grey placeholders and a turning ring, and the board counts what is ready',()=>{__setPending([g.id]);__go('#');__renderAll();const row=els.lb.tBodies[0].innerHTML.split('</tr>').find(r=>r.includes('data-id="'+g.id+'"'));
+    assert(/class="sk"/.test(row)&&/class="spin"/.test(row)&&/Loading…/.test(row),row.slice(0,300));assert.strictEqual(els.prog.hidden,false);assert(/: \d+ of \d+ tokens ready$/.test(els.progTxt.textContent),els.progTxt.textContent);
+    const other=els.lb.tBodies[0].innerHTML.split('</tr>').find(r=>r.includes('data-id="'+__T.find(t=>t.sym==='HYPE').id+'"'));assert(!/class="sk"|class="spin"/.test(other));});
+  check('loading: a token that failed to load says so instead of looking empty',()=>{__setPending([]);__renderAll();const row=els.lb.tBodies[0].innerHTML.split('</tr>').find(r=>r.includes('data-id="'+g.id+'"'));
+    assert(/Not loaded/.test(row)&&!/class="sk"/.test(row));assert.strictEqual(els.prog.hidden,true);});
+  check('loading: before the first refresh, tokens that need a key say so, without placeholders',()=>{const k=__S().key;__S().key='';__setPending(null);__renderAll();const row=els.lb.tBodies[0].innerHTML.split('</tr>').find(r=>r.includes('data-id="'+g.id+'"'));
+    assert(/Needs key/.test(row)&&!/class="sk"|class="spin"/.test(row),row.slice(0,300));__S().key=k;__setPending([]);});
+  __S().cache[g.id]=c;__renderAll();}
+ check('HYPE\'s fund purchases table shows the latest 25',()=>{__go('#hype');const d=els.detail.innerHTML,t=d.slice(d.indexOf('Latest purchases by the fund'));assert(/latest 25 shown/.test(t));assert.strictEqual((t.match(/<tr><td>\d{4}-/g)||[]).length,25);
+   __go('#uni');assert(/latest (\d+) shown/.test(els.detail.innerHTML)&&+/latest (\d+) shown/.exec(els.detail.innerHTML)[1]>25);});
+ {const S=__S(),keep={favs:S.favs,ratings:S.ratings,key:S.key};S.key='SECRET-key_123abc';S.favs=['hype','eth'];S.ratings={'hype|2026-12-01':{r:'good',p:80,at:2},'eth|2026-12-02':{r:'bad',p:null,at:1}};
+  check('one link moves favourites and ratings to another device, never the key',()=>{const l=__syncLink();assert(/#sync=f:hype,eth;r:hype\.2026-12-01\.g80,eth\.2026-12-02\.b$/.test(l),l);assert(!l.includes('SECRET'));
+    __go('#settings');assert.strictEqual(els.syncLink.value,l);S.favs=['uni'];S.ratings={'cake|2026-11-30':{r:'avg',p:50,at:3}};
+    __go(l.slice(l.indexOf('#')));assert.strictEqual(els.syncIn.hidden,false);assert(/HYPE, ETH and 2 ratings/.test(els.syncTxt.textContent),els.syncTxt.textContent);assert.deepStrictEqual(S.favs,['uni'],'nothing changes before choosing');
+    els.syncUse.onclick();assert.deepStrictEqual(S.favs,['hype','eth']);assert.deepStrictEqual(Object.keys(S.ratings).sort(),['cake|2026-11-30','eth|2026-12-02','hype|2026-12-01']);assert.strictEqual(S.ratings['hype|2026-12-01'].p,80);assert.strictEqual(els.syncIn.hidden,true);assert.strictEqual(S.key,'SECRET-key_123abc');
+    __go('#sync=f:zzz,uni;r:hype.bad-day.g,zzz.2026-01-01.g');assert.strictEqual(els.syncTxt.textContent.startsWith('favourites UNI.'),true,els.syncTxt.textContent);els.syncIgnore.onclick();assert.deepStrictEqual(S.favs,['hype','eth']);});
+  Object.assign(S,keep);__renderAll();}
  check('BNB page lists each Auto-Burn and shows the dead-address balance',()=>{__go('#bnb');const d=els.detail.innerHTML;assert.strictEqual((d.match(/<b>Auto-Burn<\/b>/g)||[]).length,4);assert(/In the dead address/.test(d)&&/18\.10M/.test(d));assert(/365-day average/.test(d));});
  {const n=ultraHits.length;await __refresh();check('ETH supply series is fetched at most every 6 hours',()=>assert.strictEqual(ultraHits.length,n));}
  check('ETH page shows the daily supply table and labels the address as the native coin',()=>{__go('#eth');assert(/Daily supply change/.test(els.detail.innerHTML));assert(/native coin/.test(els.detail.innerHTML));assert(/Net change is exact/.test(els.detail.innerHTML));});

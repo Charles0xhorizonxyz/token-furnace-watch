@@ -1,0 +1,14 @@
+# Cloudflare Worker for Token Furnace Watch's daily readings (see worker/README.md). Free plan is enough.
+name = "furnace-watch-push"
+main = "worker.mjs"
+compatibility_date = "2026-12-01"
+
+[vars]
+ORIGINS = "https://charles0xhorizonxyz.github.io"
+
+# Filled in by `npx wrangler kv namespace create SUBS` during setup (an id, not a secret).
+[[kv_namespaces]]
+binding = "SUBS"
+id = "5361370c7adb48df908127af40b4aa8e"
+
+# Secrets, set with `npx wrangler secret put …`, never written here: ADMIN_TOKEN, VAPID_PUBLIC
