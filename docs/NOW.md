@@ -21,24 +21,30 @@ Last updated: 2026-12-11 by the Token Furnace Watch session.
   - Board: Status next to the token; a progress bar and grey placeholders while data loads; "Not loaded" on failure.
   - HYPE's fund purchases table shows the latest 25.
   - Settings → "Your other devices": one link or QR code carrying favourites and ratings, never the key.
-- Tests: tests/sim.test.js 97 checks, tests/push.test.js 10 (encryption matches RFC 8291 Appendix A),
-  tests/serve.test.js 6. Key-pattern scan of the published tree: clean.
+- Fourth publish, 2026-12-11, on the founder's go: rating buttons removed (readings use fixed bars, above usual from
+  the 75th percentile, below usual from the 25th); the QR code moved into the favourites card; a monthly keep-alive
+  job so GitHub does not pause the daily schedule; CLAUDE.md brought up to date; plan for "check any token"
+  in docs/PLAN-check-any-token.md.
+- First real notification received on the founder's phone, 2026-12-11 (manual run of the workflow).
+- Tests: tests/sim.test.js, tests/push.test.js (encryption matches RFC 8291 Appendix A), tests/serve.test.js, all
+  passing. Key-pattern scan of the published tree: clean.
 
 ## Not checked
 
-- A notification arriving on a real device: needs a device to turn readings on after this publish, then a manual
-  run of the workflow (Actions → Daily readings → Run workflow).
+- The first scheduled (not manual) run, 07:15 UTC on 2026-12-12.
 - iPhone (home-screen app) notifications: not tried on a device yet.
 
 ## Waiting on the founder
 
-- Turning readings on from a phone, for the first real-device test.
-- Whether CLAUDE.md should point to docs/HANDSHAKE.md and docs/NOW.md, and be updated for ETH, BNB and readings.
+- Whether to store an Alchemy key in GitHub secrets so phone readings can include UNI, BNB and the other key tokens.
+- OK on docs/PLAN-check-any-token.md before any code.
+- A card on 0xhorizon.xyz, done from a session on the main laptop (Documents\0xHorizon).
+
 
 ## Next
 
-1. First real-device notification test.
-2. Plan for roadmap item 2, "check any token" by chain and contract, before any code.
+1. iPhone test (home-screen app).
+2. Build "check any token" once the plan is approved.
 3. Phone readings for the tokens that need a key (would need a key stored in GitHub secrets: the founder's decision).
 
 ## Moved to "To delete"

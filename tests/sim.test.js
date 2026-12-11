@@ -52,7 +52,7 @@ global.fetch=async(u,o)=>{u=String(u);const b=o&&o.body?JSON.parse(o.body):{};
  if(b.method==='eth_getBalance')return {json:async()=>({result:wei(18.1e6)})};
  const d=b.params[0].data;let r='0x0';if(d==='0x313ce567')r='0x12';else if(d==='0x18160ddd')r='0x'+(10n**27n).toString(16);else if(d.startsWith('0x70a08231'))r='0x'+(10n**25n).toString(16);
  return {json:async()=>({result:r})};};
-eval(code.trim().replace(/^\{/,'').replace(/\}\s*$/,'')+';globalThis.__S=()=>S;globalThis.__refresh=refresh;globalThis.__an=analyse;globalThis.__T=TOKENS;globalThis.__check=checkNets;globalThis.__go=go;globalThis.__view=()=>view;globalThis.__step=step;globalThis.__order=rankOrder;globalThis.toggleHelp=toggleHelp;globalThis.__renderAll=renderAll;globalThis.toggleFav=toggleFav;globalThis.__reading=reading;globalThis.__rate=rate;globalThis.__bars=bars;globalThis.__notes=pushNotes;globalThis.__label=labelFor;globalThis.__syncLink=syncLink;globalThis.__setPending=ids=>{pending=ids==null?null:new Set(ids);};globalThis.__gReset=()=>{geckoCache=null;};');
+eval(code.trim().replace(/^\{/,'').replace(/\}\s*$/,'')+';globalThis.__S=()=>S;globalThis.__refresh=refresh;globalThis.__an=analyse;globalThis.__T=TOKENS;globalThis.__check=checkNets;globalThis.__go=go;globalThis.__view=()=>view;globalThis.__step=step;globalThis.__order=rankOrder;globalThis.toggleHelp=toggleHelp;globalThis.__renderAll=renderAll;globalThis.toggleFav=toggleFav;globalThis.__reading=reading;globalThis.__notes=pushNotes;globalThis.__label=labelFor;globalThis.__setPending=ids=>{pending=ids==null?null:new Set(ids);};globalThis.__gReset=()=>{geckoCache=null;};');
 const rowsTxt=()=>els.lb.tBodies[0].innerHTML.split('</tr>').filter(x=>x.includes('<td')).map(r=>r.replace(/<button class="fav[^>]*>[^<]*<\/button>/g,'').replace(/<span class="src"[^>]*>rev<\/span>/,'[rev]').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim());
 let failures=0;const check=(name,fn)=>{try{fn();console.log('ok   ',name);}catch(e){failures++;console.log('FAIL ',name,'-',e.message);}};
 setTimeout(async()=>{
@@ -171,22 +171,17 @@ setTimeout(async()=>{
  check('a shared link offers its list without changing yours until asked; bad symbols are dropped',()=>{__go('#watch=hype,eth,zzz,hype');assert.strictEqual(__view(),'board');assert.strictEqual(els.shareIn.hidden,false);assert.strictEqual(els.shareList.innerHTML,'HYPE, ETH');assert.deepStrictEqual(__S().favs,['uni','bnb']);
    els.shareAdd.onclick();assert.deepStrictEqual(__S().favs,['uni','bnb','hype','eth']);assert.strictEqual(els.shareIn.hidden,true);
    __go('#watch=desu');els.shareReplace.onclick();assert.deepStrictEqual(__S().favs,['desu']);__go('#watch=gns');els.shareIgnore.onclick();assert.deepStrictEqual(__S().favs,['desu']);});
- {const T=s=>__T.find(t=>t.sym===s),keepFavs=__S().favs;__S().favs=['hype','uni','eth'];__S().ratings={};__renderAll();
-  check('readings: favourites get a card on the board with a label and rating buttons',()=>{assert.strictEqual(els.readings.hidden,false);const h=els.readings.innerHTML;
-    for(const s of ['HYPE','UNI','ETH'])assert(h.includes('href="#'+s.toLowerCase()+'"'),s);assert((h.match(/data-r="good"/g)||[]).length,3);assert(/class="tag t-/.test(h));assert(!/undefined|NaN/.test(h));});
+ {const T=s=>__T.find(t=>t.sym===s),keepFavs=__S().favs;__S().favs=['hype','uni','eth'];__renderAll();
+  check('readings: favourites get a card on the board with a label, and no rating buttons anywhere',()=>{assert.strictEqual(els.readings.hidden,false);const h=els.readings.innerHTML;
+    for(const s of ['HYPE','UNI','ETH'])assert(h.includes('href="#'+s.toLowerCase()+'"'),s);assert(!/data-rate|👍|😐|👎/.test(h));__go('#hype');assert(!/data-rate|👍/.test(els.detail.innerHTML));assert(!/👍|😐|👎|data-rate/.test(html));__go('#');assert(/class="tag t-/.test(h));assert(!/undefined|NaN/.test(h));});
   check('readings: steady burners get a percentile against the previous 90 days',()=>{const R=__reading(T('HYPE'),__an(T('HYPE')));assert(R&&R.p>=0&&R.p<=100,JSON.stringify(R&&R.p));
     assert(['unusually high','unusually low','above usual','below usual','usual'].includes(R.label));assert(/previous \d+ days; a typical day (burns|adds)/.test(R.text));});
   check('readings: an occasional burner reports a burn day or how long since the last burn',()=>{const R=__reading(T('UNI'),__an(T('UNI')));assert(R,'no reading');assert(['burn day','no burn','overdue'].includes(R.label),R.label);});
   check('readings from revenue estimates say so (site and phone)',()=>{const R=__reading(T('PUMP'),__an(T('PUMP')));assert(/Figures estimated from revenue\.$/.test(R.text),R.text);assert(/estimated from revenue/.test(__notes([{t:T('PUMP'),R,label:R.label}],'https://x/')[0].body));
     assert(/Figures partly estimated from revenue\.$/.test(__reading(T('HYPE'),__an(T('HYPE'))).text));assert(!/estimated/.test(__reading(T('ETH'),__an(T('ETH'))).text));});
   check('readings: no reading without history',()=>assert.strictEqual(__reading(T('HYPE'),{has:false}),null));
-  check('rating a reading saves it with its percentile and marks the button',()=>{const R=__reading(T('HYPE'),__an(T('HYPE')));assert(__rate(R.key,'good',R.p));
-    assert.deepStrictEqual([__S().ratings[R.key].r,__S().ratings[R.key].p],['good',R.p]);assert(new RegExp('data-rate="'+R.key+'" data-r="good" data-p="[0-9]*" aria-pressed="true"').test(els.readings.innerHTML));
-    assert(!__rate('hype|not-a-day','good'));assert(!__rate(R.key,'great'));assert(!__rate('zzz|2026-01-01','good'));});
-  check('ratings tune the bars: "average" days at the 80s push "above usual" higher',()=>{const r=__S().ratings={};r['hype|2026-01-01']={r:'avg',p:80};r['hype|2026-01-02']={r:'avg',p:86};r['hype|2026-01-03']={r:'good',p:95};
-    const b=__bars(T('HYPE'));assert(b.hi>86&&b.hi<=95,'hi '+b.hi);assert.strictEqual(b.n,3);assert.deepStrictEqual(__bars(T('UNI')).hi,b.hi,'other tokens use all ratings');__S().ratings={};assert.strictEqual(__bars(T('HYPE')).hi,75);});
-  check('a rating link from a phone notification is saved and opens the token',()=>{const R=__reading(T('ETH'),__an(T('ETH')));__go('#rate=eth.'+R.day+'.bad');assert.strictEqual(__S().ratings['eth|'+R.day].r,'bad');assert.strictEqual(__view(),'token');
-    __go('#rate=eth.2026-01-01.great');assert(!__S().ratings['eth|2026-01-01']);});
+  check('readings use fixed bars: above usual from the 75th percentile, below usual from the 25th',()=>{const R=__reading(T('HYPE'),__an(T('HYPE')));
+    assert.strictEqual(R.label,R.p>=97?'unusually high':R.p<=3?'unusually low':R.p>=75?'above usual':R.p<=25?'below usual':'usual');});
   check('phone notification: one per token for 1-2 favourites, with the label, the reading and a link to the token page',()=>{const R=__reading(T('HYPE'),__an(T('HYPE'))),E=__reading(T('ETH'),__an(T('ETH')));
     const n=__notes([{t:T('HYPE'),R,label:R.label},{t:T('ETH'),R:E,label:E.label}],'https://x.example/tfw/#board');assert.strictEqual(n.length,2);
     assert(n[0].title.startsWith('HYPE · ')&&n[0].title.endsWith(': '+R.label));assert.strictEqual(n[0].body,R.text);assert.strictEqual(n[0].url,'https://x.example/tfw/#hype');assert.strictEqual(n[1].tag,'eth');});
@@ -199,7 +194,7 @@ setTimeout(async()=>{
   check('Settings: the phone card points at the live helper; a browser without notifications is told so, with no buttons',()=>{assert(/const PUSH_HELPER='https:\/\/furnace-watch-push\.0xhorizon-tools\.workers\.dev';/.test(html));
     __go('#settings');assert(/can't show notifications/.test(els.pushMsg.textContent),els.pushMsg.textContent);assert.strictEqual(els.pushCtl.hidden,true);
     assert.strictEqual(els.pushSyms.textContent.split(', ').sort().join(','),'BONK,CAKE,ETH,HYPE,PUMP');assert.strictEqual(els.pushState.textContent,'Off');assert(!/ntfy/i.test(html.replace(/<script>[\s\S]*<\/script>/,'')),'no ntfy left on the page');});
-  __S().favs=[];__S().ratings={};__renderAll();
+  __S().favs=[];__renderAll();
   check('no favourites, no readings card',()=>assert.strictEqual(els.readings.hidden,true));__S().favs=keepFavs;}
  check('Status sits right after Token, on the board header and in every row',()=>{assert(/data-k="sym">[\s\S]*?<\/th><th data-k="st">/.test(html));__go('#');__renderAll();
    assert(els.lb.tBodies[0].innerHTML.split('</tr>').filter(x=>x.includes('<td')).every(r=>/<td class="tok">[\s\S]*?<\/td>\s*<td><span class="tag t-/.test(r)));});
@@ -214,12 +209,11 @@ setTimeout(async()=>{
   __S().cache[g.id]=c;__renderAll();}
  check('HYPE\'s fund purchases table shows the latest 25',()=>{__go('#hype');const d=els.detail.innerHTML,t=d.slice(d.indexOf('Latest purchases by the fund'));assert(/latest 25 shown/.test(t));assert.strictEqual((t.match(/<tr><td>\d{4}-/g)||[]).length,25);
    __go('#uni');assert(/latest (\d+) shown/.test(els.detail.innerHTML)&&+/latest (\d+) shown/.exec(els.detail.innerHTML)[1]>25);});
- {const S=__S(),keep={favs:S.favs,ratings:S.ratings,key:S.key};S.key='SECRET-key_123abc';S.favs=['hype','eth'];S.ratings={'hype|2026-12-01':{r:'good',p:80,at:2},'eth|2026-12-02':{r:'bad',p:null,at:1}};
-  check('one link moves favourites and ratings to another device, never the key',()=>{const l=__syncLink();assert(/#sync=f:hype,eth;r:hype\.2026-12-01\.g80,eth\.2026-12-02\.b$/.test(l),l);assert(!l.includes('SECRET'));
-    __go('#settings');assert.strictEqual(els.syncLink.value,l);S.favs=['uni'];S.ratings={'cake|2026-11-30':{r:'avg',p:50,at:3}};
-    __go(l.slice(l.indexOf('#')));assert.strictEqual(els.syncIn.hidden,false);assert(/HYPE, ETH and 2 ratings/.test(els.syncTxt.textContent),els.syncTxt.textContent);assert.deepStrictEqual(S.favs,['uni'],'nothing changes before choosing');
-    els.syncUse.onclick();assert.deepStrictEqual(S.favs,['hype','eth']);assert.deepStrictEqual(Object.keys(S.ratings).sort(),['cake|2026-11-30','eth|2026-12-02','hype|2026-12-01']);assert.strictEqual(S.ratings['hype|2026-12-01'].p,80);assert.strictEqual(els.syncIn.hidden,true);assert.strictEqual(S.key,'SECRET-key_123abc');
-    __go('#sync=f:zzz,uni;r:hype.bad-day.g,zzz.2026-01-01.g');assert.strictEqual(els.syncTxt.textContent.startsWith('favourites UNI.'),true,els.syncTxt.textContent);els.syncIgnore.onclick();assert.deepStrictEqual(S.favs,['hype','eth']);});
+ {const S=__S(),keep={favs:S.favs,key:S.key};S.key='SECRET-key_123abc';S.favs=['hype','eth'];
+  check('the favourites card offers a QR code of the share link (never the key) for moving the list to a phone',()=>{__go('#settings');assert(/#watch=hype,eth$/.test(els.favLink.value));assert(!els.favLink.value.includes('SECRET'));
+    assert(/id="favQr"/.test(html)&&!/id="syncCard"/.test(html));});
+  check('links from the earlier "other devices" card still bring their favourites, offered like a shared list',()=>{S.favs=['uni'];__go('#sync=f:hype,eth,zzz;r:hype.2026-12-01.g80');
+    assert.strictEqual(els.shareIn.hidden,false);assert.strictEqual(els.shareList.innerHTML,'HYPE, ETH');assert.deepStrictEqual(S.favs,['uni']);els.shareReplace.onclick();assert.deepStrictEqual(S.favs,['hype','eth']);assert.strictEqual(S.key,'SECRET-key_123abc');});
   Object.assign(S,keep);__renderAll();}
  check('BNB page lists each Auto-Burn and shows the dead-address balance',()=>{__go('#bnb');const d=els.detail.innerHTML;assert.strictEqual((d.match(/<b>Auto-Burn<\/b>/g)||[]).length,4);assert(/In the dead address/.test(d)&&/18\.10M/.test(d));assert(/365-day average/.test(d));});
  {const n=ultraHits.length;await __refresh();check('ETH supply series is fetched at most every 6 hours',()=>assert.strictEqual(ultraHits.length,n));}

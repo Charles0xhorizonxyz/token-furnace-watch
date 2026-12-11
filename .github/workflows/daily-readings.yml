@@ -25,3 +25,22 @@ jobs:
           PUSH_API: ${{ vars.PUSH_API }}
           PUSH_ADMIN_TOKEN: ${{ secrets.PUSH_ADMIN_TOKEN }}
           VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
+  # GitHub pauses scheduled workflows in public repos after 60 days without activity. On the 1st of each month this
+  # re-enables this one workflow through the API, which resets that clock. No commits; only this job can touch Actions.
+  keepalive:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      actions: write
+    steps:
+      - name: Keep the daily schedule enabled
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$(date -u +%d)" = "01" ]; then
+            gh api -X PUT "repos/${{ github.repository }}/actions/workflows/daily-readings.yml/enable"
+            echo "schedule kept enabled"
+          else
+            echo "not the 1st: nothing to do"
+          fi

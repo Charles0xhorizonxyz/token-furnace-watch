@@ -103,7 +103,7 @@ The token setting is `win:365`; it can be reused for other lumpy burners. The bo
 ranking, and BNB's figure is labelled "365-day average" on the board and its page. The Settings page warns that BNB's
 history uses more of the visitor's Alchemy allowance on first load.
 
-## Daily readings and ratings
+## Daily readings
 
 Each favourite gets a **reading** of its latest full day on the board ("Your favourites, latest day") and on its page:
 
@@ -113,8 +113,8 @@ Each favourite gets a **reading** of its latest full day on the board ("Your fav
 - **Occasional burners**: a *burn day* is compared with the token's other burns in the past year; otherwise the reading
   says *no burn* or *overdue* (more than twice the usual gap, minimum 3 days).
 - Revenue-based tokens and HYPE read their latest day with data (DefiLlama lags about a day).
-- 👍 good / 😐 average / 👎 bad ratings are saved in the browser (`ratings` in `furnacewatch.v1`). After three ratings,
-  the above / below bars move to the values that best match them (per token with three of its own, else across all).
+- The bars are fixed: above usual from the 75th percentile, below usual from the 25th. (Rating buttons that tuned
+  them were tried and removed on 2026-12-11; ratings saved earlier are dropped.)
 - "Since your last visit" lists notable days of favourites between the last visit and the latest reading (up to a week).
 
 ### Phone readings (the site's own notifications)
@@ -122,14 +122,13 @@ Each favourite gets a **reading** of its latest full day on the board ("Your fav
 In Settings, **Turn on** asks the browser for permission and subscribes it to the site's notifications (Web Push).
 Each morning the device gets the reading for each favourite that loads without a key (HYPE, ETH, PUMP, BONK, CAKE);
 three or more favourites arrive as one notification. The visitor chooses **Every day** or **Only unusual days**
-(notable readings). Their ratings tune the labels on the phone too: the page sends the device's above / below bars
-with its favourites. Tapping a notification opens the token page (or the board for a digest), where it can be rated.
+(notable readings). Tapping a notification opens the token page (or the board for a digest).
 Favourites that need an Alchemy key are named in the card and not included yet.
 
 How it works:
 - `sw.js` (service worker) shows the notifications and opens only pages of this site.
 - `worker/worker.mjs`, a small Cloudflare Worker, keeps the list of subscribed devices: an anonymous push address,
-  its keys, favourites, bars and mode. No names, emails, IPs or API keys. **Turn off** deletes the entry.
+  its keys, favourites and mode. No names, emails, IPs or API keys. **Turn off** deletes the entry.
 - `tools/daily.js` runs the page's own script in Node without a browser or key, reads a fixed day for every keyless
   token (HYPE and ETH: yesterday; PUMP, BONK, CAKE: the day before, because of DefiLlama's lag), then sends each device
   its notifications, encrypted for that browser (RFC 8291) and signed with the site's VAPID key (RFC 8292), which only
@@ -152,8 +151,7 @@ GitHub pauses scheduled workflows in public repositories after 60 days without c
   The ranking stays beside it: a list on wide screens, a swipeable dock at the bottom on phones that pulls up into
   the full ranking. Arrow keys (or a swipe on phones) move to the previous or next token in the ranking;
   Esc goes back to the board; `/` jumps to the filter.
-- **Settings** (`#settings`): the visitor's Alchemy key, their favourites with a share link, "Your other devices"
-  (one link or QR code that moves favourites and ratings), phone readings, and "Clear my data"
+- **Settings** (`#settings`): the visitor's Alchemy key, their favourites with a share link and QR code, phone readings, and "Clear my data"
   (two clicks) to remove everything this site saved in the browser, which also turns phone readings off.
 
 ## Favourites
@@ -164,11 +162,10 @@ with a divider after them. The ranking beside a token page lists favourites firs
 those symbols, never the key; opening it shows the shared list with **Use this list**, **Add to mine** or
 **Ignore**, and nothing changes until one is chosen. Unknown symbols in a link are dropped. No account or server.
 
-**Your other devices** (Settings) builds one link, `…/#sync=f:hype,eth;r:hype.2026-12-01.g80,…`, holding the
-favourites and the latest 40 ratings (symbol, day, good / avg / bad, percentile), never the key. A **Show QR code**
-button draws it for a phone camera; the QR library (qrcode-generator 1.4.4 from cdnjs) loads only then, pinned to its
-exact file with a SHA-384 hash. Opening the link offers **Use it on this device** (replaces favourites, adds ratings)
-or **Ignore**. It is a copy, not a live sync; the key has to be pasted again on the other device.
+**Show QR code** (favourites card) draws the share link for a phone camera, which is how to move the list to a phone.
+The QR library (qrcode-generator 1.4.4 from cdnjs) loads only then, pinned to its exact file with a SHA-384 hash.
+The key has to be pasted again on the other device. Links made by an earlier "Your other devices" card
+(`#sync=f:hype,eth;r:…`) still work: their favourites are offered like a shared list.
 
 Longer explanations sit behind a **?** button on each section (leaderboard, token page, profile, "Also burning"), so the page stays short. "How this is measured" is in the leaderboard's ? panel.
 

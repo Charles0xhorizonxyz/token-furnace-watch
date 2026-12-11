@@ -102,7 +102,7 @@ h2{font-size:18px;margin:0;font-weight:800}
 
 <main id="vBoard">
 <div id="invite" class="card invite" hidden><p><b><span class="nNeed">13</span> tokens need your free key.</b></p><a class="btnlink primary" href="#settings">Set up my key</a></div>
-<div id="syncIn" class="card invite" hidden><p><b>From your other device:</b> <span id="syncTxt"></span></p><div class="ctl"><button id="syncUse" class="primary small">Use it on this device</button><button id="syncIgnore" class="small">Ignore</button></div></div>
+
 <div id="shareIn" class="card invite" hidden><p><b>Shared favourites:</b> <span id="shareList"></span></p><div class="ctl"><button id="shareReplace" class="primary small">Use this list</button><button id="shareAdd" class="small">Add to mine</button><button id="shareIgnore" class="small">Ignore</button></div></div>
 <section class="hero">
   <h1>See what is burnt</h1>
@@ -128,14 +128,12 @@ th:nth-child(-n+3),td:nth-child(-n+3){text-align:left}th{color:var(--mute);font-
 .favs li a{display:inline-flex;align-items:center;gap:6px;color:var(--ink);text-decoration:none;font-weight:700}
 .favs .empty{border:0;padding:0;color:var(--mute);font-weight:400}
 .ri .fv{color:var(--warn);font-style:normal;font-size:11px;margin-left:3px}
-.rd{display:grid;grid-template-columns:minmax(120px,auto) 1fr auto;gap:6px 14px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.rd{display:grid;grid-template-columns:minmax(120px,auto) 1fr;gap:6px 14px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
 .rd:first-of-type{border-top:0}.rd .rh{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--ink);text-decoration:none}
 .rd .rt{color:var(--ink);font-size:14px}.rd .rt small{display:block;color:var(--mute);font-size:12px}
-.rate{display:inline-flex;gap:4px}.rate button{min-height:34px;min-width:38px;padding:2px 6px;font-size:16px;background:var(--bg)}
-.rate button[aria-pressed="true"]{border-color:var(--fire);background:rgba(255,138,61,.14)}
-.why .rate{margin-left:8px;vertical-align:middle}
+
 .rnote{color:var(--mute);font-size:13px;margin:8px 0 0}
-@media(max-width:640px){.rd{grid-template-columns:1fr auto}.rd .rt{grid-column:1/3;grid-row:2}}
+@media(max-width:640px){.rd{grid-template-columns:1fr}}
 .chan{font-family:ui-monospace,Consolas,monospace;font-size:13px}
 /* loading: a progress line over the board, grey placeholders in rows still loading, a turning ring in their status */
 .prog{display:flex;align-items:center;gap:10px;margin:0 0 8px;font-size:12.5px;color:var(--mute)}
@@ -315,32 +313,21 @@ th[aria-sort] {color:var(--ink)}
      </ul>
     </div>
     <ul class="favs" id="favList"></ul>
-    <div class="keyrow" id="favShare"><input id="favLink" readonly aria-label="Share link for your favourites"><button id="favCopy" class="primary">Copy link</button></div>
+    <div id="favShare"><div class="keyrow"><input id="favLink" readonly aria-label="Share link for your favourites"><button id="favCopy" class="primary">Copy link</button><button id="favQr" class="small">Show QR code</button></div>
+    <p class="note">To get your list on your phone, scan the QR code with its camera and choose "Use this list".</p>
+    <div id="qrBox" class="qr" hidden></div></div>
   </div>
 
-  <div class="card" id="syncCard">
-    <div class="hd"><h2>Your other devices</h2><div class="ctl"><button class="help" data-help="hSync" aria-controls="hSync" aria-expanded="false" aria-label="About moving to another device">?</button></div></div>
-    <div class="helpbox" id="hSync" hidden>
-     <ul>
-      <li>One link carries your favourites and your ratings to your phone or another computer. Open it there and choose "Use it on this device".</li>
-      <li>Your Alchemy key is never in the link: paste it again on the other device if you want the tokens that need it.</li>
-      <li>Nothing is stored anywhere else: the link itself holds the list, so it is a copy, not a live sync. Send a fresh one after big changes.</li>
-     </ul>
-    </div>
-    <p class="note" style="margin:0 0 10px">Move your favourites and ratings in one step: copy this link to your phone, or scan the code with its camera.</p>
-    <div class="keyrow"><input id="syncLink" readonly aria-label="Link to your favourites and ratings"><button id="syncCopy" class="primary">Copy link</button><button id="syncQr" class="small">Show QR code</button></div>
-    <div id="qrBox" class="qr" hidden></div>
-  </div>
 
   <div class="card" id="pushCard">
     <div class="hd"><h2>Daily reading on your phone</h2><div class="ctl"><span id="pushState" class="tag t-mute">Off</span><button class="help" data-help="hPush" aria-controls="hPush" aria-expanded="false" aria-label="About phone readings">?</button></div></div>
     <div class="helpbox" id="hPush" hidden>
      <ul>
-      <li>Every morning (about 07:15 UTC) you get the reading for each favourite: the day's burn set against that token's previous 90 days. Three or more favourites arrive together in one notification. Tap it to open the site and rate the reading.</li>
+      <li>Every morning (about 07:15 UTC) you get the reading for each favourite: the day's burn set against that token's previous 90 days. Three or more favourites arrive together in one notification. Tap it to open the token's page.</li>
       <li>Available for the tokens that load without a key: <span id="pushSyms"></span>. Revenue-based tokens report the day before yesterday, because DefiLlama's data lags a day.</li>
-      <li>Your ratings tune what counts as above or below usual, here and in your notifications.</li>
+
       <li>Notifications come from this site and are signed with a key only Token Furnace Watch holds, so nobody else can send them in its name.</li>
-      <li>To send them, the site's small helper keeps an anonymous notification address from this browser, your favourites, your bars and your choice of every day or unusual days only. No name, email or key. "Turn off" deletes it.</li>
+      <li>To send them, the site's small helper keeps an anonymous notification address from this browser, your favourites and your choice of every day or unusual days only. No name, email or key. "Turn off" deletes it.</li>
       <li>iPhone and iPad: add this site to your home screen first (Share → Add to Home Screen), then open it from there.</li>
      </ul>
     </div>
@@ -405,8 +392,8 @@ const short=a=>a?a.slice(0,6)+'…'+a.slice(-4):'';
 const noKey=m=>{m=String(m??'');if(S&&S.key)for(const k of [S.key,encodeURIComponent(S.key)])m=m.split(k).join('[your key]');return m;};
 const setStatus=(m,err)=>{$('status').textContent=noKey(m);$('status').className=err?'err':'';};
 
-const fresh=()=>({key:'',cache:{},sel:TOKENS[0].id,welcomed:false,profiles:{},logos:{},mkt:null,favs:[],ratings:{},visit:null,push:{on:false,mode:'daily'}});
-function load(){try{const s=JSON.parse(localStorage.getItem(KEY)||localStorage.getItem(OLD_KEY));if(s)return {key:s.key||'',cache:s.cache||{},sel:s.sel||TOKENS[0].id,welcomed:!!s.welcomed,profiles:s.profiles||{},logos:s.logos||{},mkt:s.mkt||null,ratings:s.ratings&&typeof s.ratings==='object'?s.ratings:{},visit:s.visit||null,push:{on:!!(s.push&&s.push.on),mode:s.push&&s.push.mode==='notable'?'notable':'daily'},favs:Array.isArray(s.favs)?s.favs.filter(f=>TOKENS.some(t=>t.sym.toLowerCase()===f)):[]};}catch(e){}return fresh();}
+const fresh=()=>({key:'',cache:{},sel:TOKENS[0].id,welcomed:false,profiles:{},logos:{},mkt:null,favs:[],visit:null,push:{on:false,mode:'daily'}});
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY)||localStorage.getItem(OLD_KEY));if(s)return {key:s.key||'',cache:s.cache||{},sel:s.sel||TOKENS[0].id,welcomed:!!s.welcomed,profiles:s.profiles||{},logos:s.logos||{},mkt:s.mkt||null,visit:s.visit||null,push:{on:!!(s.push&&s.push.on),mode:s.push&&s.push.mode==='notable'?'notable':'daily'},favs:Array.isArray(s.favs)?s.favs.filter(f=>TOKENS.some(t=>t.sym.toLowerCase()===f)):[]};}catch(e){}return fresh();}
 let S=load(), live={}, charts={}, period='w';
 let pending=null; // ids still loading in the current refresh; null = the first refresh hasn't started, so all are pending
 const isPending=t=>(keyless(t)||!!S.key)&&(pending?pending.has(t.id):true);
@@ -795,27 +782,19 @@ function whyHtml(t,a){
     else if(t.cont||a.gap<14)T+=` Gross burning ${a.b30/30>=bPrev/90?'rose':'fell'} to ${fm(a.b30/30)} a day, from ${fm(bPrev/90)}${t.src==='llama'||t.chain==='hl'?', following revenue and price':''}.`;
   }
   const R=reading(t,a);
-  return `<div class="why"><p><span class="whyk">Level</span>${L}</p><p><span class="whyk">Trend</span>${T}</p>${R?`<p><span class="whyk">${esc(tick(Date.parse(R.day+'T12:00:00Z')).replace(/ \d\d$/,''))}</span><span class="tag ${R.cls}">${esc(R.label)}</span> ${esc(R.text)}${rateBtns(R)}</p>`:''}</div>`;
+  return `<div class="why"><p><span class="whyk">Level</span>${L}</p><p><span class="whyk">Trend</span>${T}</p>${R?`<p><span class="whyk">${esc(tick(Date.parse(R.day+'T12:00:00Z')).replace(/ \d\d$/,''))}</span><span class="tag ${R.cls}">${esc(R.label)}</span> ${esc(R.text)}</p>`:''}</div>`;
 }
 /* ---- daily readings: one day set against the token's own previous 90 days ---- */
 // Steady burners (most days have a burn): where the day's net burn sits among the previous 90 days, as a percentile.
 // Occasional burners: a burn day is an event, compared with the token's other burns this year; between burns the
-// reading says whether the next one is on schedule or overdue. Ratings (good / average / bad) tune the bars.
-const RATE={good:'👍',avg:'😐',bad:'👎'},RATE_TXT={good:'good',avg:'average',bad:'bad'};
+// reading says whether the next one is on schedule or overdue.
 function readingDay(t,a){
   const today=dkey(Date.now());
   if(t.src==='llama'||t.chain==='hl'){const ks=Object.keys(a.D).filter(k=>k<today).sort();return ks[ks.length-1]||null;} // their data lags
   return dkey(Date.now()-DAY);
 }
-// the user's bars: from their ratings of this token (3 or more), else of all tokens, else 75th / 25th percentile
-function bars(t){
-  const all=Object.entries(S.ratings||{}).filter(([,v])=>v.p!=null),own=all.filter(([k])=>k.split('|')[0]===slug(t)),rs=(own.length>=3?own:all.length>=3?all:[]).map(([,v])=>v);
-  if(!rs.length)return {hi:75,lo:25,n:0};
-  const best=(lo,hi,want,score)=>{let b=want,bs=-1;for(let x=lo;x<=hi;x++){const s=score(x);if(s>bs||(s===bs&&Math.abs(x-want)<Math.abs(b-want))){bs=s;b=x;}}return b;};
-  return {n:rs.length,
-    hi:best(50,97,75,h=>rs.filter(r=>r.r==='good'?r.p>=h:r.p<h).length),
-    lo:best(3,50,25,l=>rs.filter(r=>r.r==='bad'?r.p<=l:r.p>l).length)};
-}
+// above / below usual: the top and bottom quarter of the previous 90 days
+const BARS={hi:75,lo:25};
 function reading(t,a,day){
   if(!a||!a.has)return null;day=day||readingDay(t,a);if(!day)return null;
   const T=Date.parse(day+'T00:00:00Z'),cover=dkey(a.cover);if(day<cover)return null;
@@ -824,7 +803,7 @@ function reading(t,a,day){
   const d=get(day),net=d[0]-d[1],sym=t.sym,mint=t.src==='supply'?'issued':'minted',val=v=>a.price?' ('+usd(v*a.price)+')':'';
   const pace=a.trend!=null?' 30-day pace '+trendTxt(a.trend)+'.':'';
   const steady=t.cont||t.src==='supply'||t.src==='deadbal'||prev.filter(x=>x[0]>0||x[1]>0).length>=prev.length/2;
-  const B=bars(t);let p=null,label,cls,notable=false,text;
+  const B=BARS;let p=null,label,cls,notable=false,text;
   if(steady){
     const nets=prev.map(x=>x[0]-x[1]).sort((x,y)=>x-y),below=nets.filter(x=>x<net).length,same=nets.filter(x=>x===net).length;
     p=Math.round(100*(below+same/2)/nets.length);const mid=nets[nets.length>>1];
@@ -847,25 +826,19 @@ function reading(t,a,day){
   return {t,day,p,label,cls,notable,text,net,kind:steady?'steady':d[0]>0?'burn':'gap',key:slug(t)+'|'+day};
 
 }
-const rateBtns=R=>{const cur=(S.ratings||{})[R.key];return `<span class="rate" role="group" aria-label="Rate this reading">${Object.keys(RATE).map(r=>`<button class="small" data-rate="${esc(R.key)}" data-r="${r}" data-p="${R.p??''}" aria-pressed="${!!cur&&cur.r===r}" title="${RATE_TXT[r]} reading">${RATE[r]}</button>`).join('')}</span>`;};
-function rate(key,r,p){
-  const [s,day]=String(key).split('|'),t=TOKENS.find(x=>slug(x)===s);if(!t||!/^\d{4}-\d\d-\d\d$/.test(day||'')||!RATE[r])return false;
-  if(p==null||p===''){const R=reading(t,analyse(t),day);p=R?R.p:null;}
-  S.ratings=S.ratings||{};S.ratings[key]={r,p:p===''||p==null?null:+p,at:Date.now()};save();renderAll();pushSync();return true;
-}
+
 // the board's card: today's reading for each favourite, then unusual days since the last visit
 function renderReadings(){
   const box=$('readings'),favs=TOKENS.filter(isFav);if(!favs.length){box.hidden=true;return;}
   const rows=[],missed=[];
   for(const t of favs){const a=analyse(t),R=reading(t,a);
-    rows.push(`<div class="rd"><a class="rh" href="#${slug(t)}">${logo(t)}${esc(t.sym)}${R?' <span class="tag '+R.cls+'">'+esc(R.label)+'</span>':''}</a><div class="rt">${R?esc(R.text)+'<small>'+esc(tick(Date.parse(R.day+'T12:00:00Z')))+'</small>':'<small>'+(keyless(t)||S.key?'Loading…':'Needs your key')+'</small>'}</div>${R?rateBtns(R):'<span></span>'}</div>`);
+    rows.push(`<div class="rd"><a class="rh" href="#${slug(t)}">${logo(t)}${esc(t.sym)}${R?' <span class="tag '+R.cls+'">'+esc(R.label)+'</span>':''}</a><div class="rt">${R?esc(R.text)+'<small>'+esc(tick(Date.parse(R.day+'T12:00:00Z')))+'</small>':'<small>'+(keyless(t)||S.key?'Loading…':'Needs your key')+'</small>'}</div></div>`);
     if(R&&prevVisit){for(let d=Date.parse(R.day+'T00:00:00Z')-DAY;d>prevVisit-DAY&&d>Date.parse(R.day+'T00:00:00Z')-8*DAY;d-=DAY){const X=reading(t,a,dkey(d));if(X&&X.notable)missed.push(X);}}}
-  const b=bars(favs[0]);
   box.hidden=false;box.innerHTML=`<div class="hd"><h2>Your favourites, latest day</h2>${helpBtn('hRead','How readings work')}</div>
    <div class="helpbox" id="hRead"${helpOpen.has('hRead')?'':' hidden'}><ul>
     <li>Each reading sets one day against the same token's previous 90 days. <b>Above usual</b> and <b>below usual</b> start at the top and bottom quarter of those days; the top and bottom 3% are <b>unusual</b>.</li>
     <li>Tokens that burn now and then get a <b>burn day</b> reading, compared with their other burns this year, or a note that the next burn is <b>overdue</b>.</li>
-    <li>Rate a reading 👍 good, 😐 average or 👎 bad. After three ratings the bars follow your ratings instead${b.n?' (now '+b.n+' ratings)':''}.</li>
+
     <li>Readings can come to your phone every morning: see <a href="#settings">Settings</a>.</li>
    </ul></div>
    ${rows.join('')}
@@ -891,8 +864,8 @@ const isIos=()=>typeof navigator!=='undefined'&&(/iPad|iPhone|iPod/.test(navigat
 const standalone=()=>!!(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||(typeof navigator!=='undefined'&&navigator.standalone===true);
 const b64uBytes=s=>{const b=atob(s.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-s.length%4)%4));return Uint8Array.from(b,c=>c.charCodeAt(0));};
 const pushJson=(p,body)=>fetch(PUSH_API+p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-async function pushSend(sub){const bs={};for(const s of S.favs){const B=bars(TOKENS.find(x=>slug(x)===s));if(B.n)bs[s]=[B.hi,B.lo];}
-  const r=await pushJson('/sub',{sub:sub.toJSON?sub.toJSON():sub,favs:S.favs.slice(),bars:bs,mode:S.push.mode});if(!r.ok)throw new Error('the helper refused ('+r.status+')');}
+async function pushSend(sub){
+  const r=await pushJson('/sub',{sub:sub.toJSON?sub.toJSON():sub,favs:S.favs.slice(),mode:S.push.mode});if(!r.ok)throw new Error('the helper refused ('+r.status+')');}
 async function pushOn(){const b=$('pushOn');b.disabled=true;
   try{const perm=await Notification.requestPermission();if(perm!=='granted')throw new Error(perm==='denied'?'notifications are blocked for this site':'notifications were not allowed');
     const reg=await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;
@@ -905,7 +878,7 @@ async function pushOff(quiet){
   try{const reg=await navigator.serviceWorker.getRegistration(),sub=reg&&await reg.pushManager.getSubscription();
     if(sub){await pushJson('/unsub',{endpoint:sub.endpoint}).catch(()=>{});await sub.unsubscribe();}}catch(e){}
   S.push={on:false,mode:S.push.mode||'daily'};save();renderPush();if(!quiet)setStatus('Daily readings are off; this device was removed from the helper.');}
-// favourites, ratings and the mode reach the helper a moment after they change (and on each visit, in case the browser renewed the address)
+// favourites and the mode reach the helper a moment after they change (and on each visit, in case the browser renewed the address)
 let pushT=null;
 function pushSync(){if(!PUSH_API||!S.push.on||!pushSupport())return;clearTimeout(pushT);
   pushT=setTimeout(async()=>{try{const reg=await navigator.serviceWorker.getRegistration(),sub=reg&&await reg.pushManager.getSubscription();
@@ -978,28 +951,15 @@ const shareLink=()=>(typeof location!=='undefined'?location.href.split('#')[0]:'
 const parseWatch=h=>h.slice(6).split(',').map(x=>x.trim()).filter((x,i,a)=>x&&a.indexOf(x)===i&&TOKENS.some(t=>slug(t)===x));
 function renderShare(){$('shareIn').hidden=!shared;if(shared)$('shareList').innerHTML=shared.map(s=>esc(TOKENS.find(t=>slug(t)===s).sym)).join(', ');}
 function takeShare(mode){if(shared&&mode!=='ignore'){S.favs=mode==='replace'?shared.slice():[...new Set([...S.favs,...shared])];save();pushSync();}shared=null;go('#');renderAll();}
-/* ---- one link to another device: favourites and ratings, never the key (#sync=f:uni,bnb;r:hype.2026-12-01.g80,…) ---- */
-let incoming=null;
-const RC={good:'g',avg:'a',bad:'b'},CR={g:'good',a:'avg',b:'bad'};
-function syncLink(){const rs=Object.entries(S.ratings||{}).filter(([,v])=>RC[v.r]).sort((x,y)=>(y[1].at||0)-(x[1].at||0)).slice(0,40).map(([k,v])=>k.replace('|','.')+'.'+RC[v.r]+(v.p==null?'':v.p));
-  return (typeof location!=='undefined'?location.href.split('#')[0]:'')+'#sync=f:'+S.favs.join(',')+(rs.length?';r:'+rs.join(','):'');}
-function parseSync(h){const out={favs:[],ratings:{}},known=s=>TOKENS.some(t=>slug(t)===s);
-  for(const part of h.slice(5).split(';')){const i=part.indexOf(':'),k=part.slice(0,i),v=part.slice(i+1);
-    if(k==='f')out.favs=v.split(',').filter((x,j,a)=>x&&a.indexOf(x)===j&&known(x));
-    if(k==='r')for(const x of v.split(',')){const m=/^([a-z0-9]+)\.(\d{4}-\d\d-\d\d)\.([gab])(\d{1,3})?$/.exec(x);if(m&&known(m[1]))out.ratings[m[1]+'|'+m[2]]={r:CR[m[3]],p:m[4]==null?null:Math.min(100,+m[4]),at:Date.now()};}}
-  return out.favs.length||Object.keys(out.ratings).length?out:null;}
-function takeSync(use){if(incoming&&use){S.favs=incoming.favs.slice();S.ratings=Object.assign({},S.ratings||{},incoming.ratings);save();pushSync();setStatus('Your favourites and ratings are now on this device.');}incoming=null;go('#');renderAll();}
-function renderSync(){$('syncIn').hidden=!incoming;
-  if(incoming){const n=Object.keys(incoming.ratings).length;$('syncTxt').textContent=(incoming.favs.length?'favourites '+incoming.favs.map(s=>s.toUpperCase()).join(', '):'no favourites')+(n?' and '+n+' rating'+(n>1?'s':''):'')+'. Your favourites here will be replaced; ratings are added. Your key is not included.';}
-  const has=S.favs.length||Object.keys(S.ratings||{}).length,l=has?syncLink():'';$('syncLink').value=l;$('syncCopy').disabled=$('syncQr').disabled=!has;
-  if(!has||($('qrBox').dataset.l&&$('qrBox').dataset.l!==l)){$('qrBox').hidden=true;$('qrBox').dataset.l='';}}
+// links made by the earlier "Your other devices" card (#sync=f:uni,bnb;r:…) still bring their favourites, like #watch=
+const parseSync=h=>{const m=/(?:^|[=;])f:([^;]*)/.exec(h.slice(5));return m?parseWatch('watch='+m[1]):[];};
 // the QR library loads only when asked for, pinned to its exact file
 const QR_SRC='https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js',QR_SRI='sha384-mZT2gIty7ZDdOGkxfP6joZcYdMW1Jvj9dRlfpTmaJAKKXTqzygtB22k7FLe+KZC1';
 let qrLib=null;
 const loadQr=()=>qrLib||(qrLib=new Promise((ok,no)=>{if(window.qrcode)return ok(window.qrcode);const s=document.createElement('script');s.src=QR_SRC;s.integrity=QR_SRI;s.crossOrigin='anonymous';s.referrerPolicy='no-referrer';
   s.onload=()=>window.qrcode?ok(window.qrcode):no(new Error('QR code unavailable'));s.onerror=()=>{qrLib=null;no(new Error('QR code unavailable'));};document.head.appendChild(s);}));
-async function showQr(){const box=$('qrBox');if(!box.hidden){box.hidden=true;$('syncQr').textContent='Show QR code';return;}
-  try{const q=(await loadQr())(0,'L'),l=syncLink();q.addData(l);q.make();box.innerHTML=q.createSvgTag(4,2);box.dataset.l=l;box.hidden=false;$('syncQr').textContent='Hide QR code';}
+async function showQr(){const box=$('qrBox');if(!box.hidden){box.hidden=true;$('favQr').textContent='Show QR code';return;}
+  try{const q=(await loadQr())(0,'L'),l=shareLink();q.addData(l);q.make();box.innerHTML=q.createSvgTag(4,2);box.dataset.l=l;box.hidden=false;$('favQr').textContent='Hide QR code';}
   catch(e){setStatus('Could not draw the QR code; copy the link instead.',true);}}
 const keyless=t=>t.chain==='hl'||t.src==='llama'||t.src==='supply';
 let view='board', railQ='', railIsOpen=false, centred=null;
@@ -1007,9 +967,8 @@ function route(h){
   h=String(h||'').replace(/^#/,'').toLowerCase();
   const t=TOKENS.find(x=>slug(x)===h);
   if(h.startsWith('watch=')){const l=parseWatch(h);shared=l.length?l:null;}
-  if(h.startsWith('sync='))incoming=parseSync(h);
-  // a rating link: #rate=hype.2026-12-09.good (sent by the earlier ntfy readings; still honoured)
-  if(h.startsWith('rate=')){const [s,day,r]=h.slice(5).split('.');if(rate(s+'|'+day,r,null)){go('#'+s);setStatus('Saved: '+s.toUpperCase()+' '+day+' rated '+RATE_TXT[r]+'.');return;}}
+  if(h.startsWith('sync=')){const l=parseSync(h);shared=l.length?l:null;}
+
   view=h==='settings'||h==='profile'?'settings':t?'token':'board';
   if(t&&S.sel!==t.id){S.sel=t.id;save();}
   $('vBoard').hidden=view!=='board';$('vToken').hidden=view!=='token';$('vSettings').hidden=view!=='settings';
@@ -1040,7 +999,8 @@ function renderSettings(){
   const n=S.favs.length;$('favCount').textContent=n?n+' token'+(n>1?'s':''):'None yet';
   $('favList').innerHTML=n?S.favs.map(s=>{const t=TOKENS.find(x=>slug(x)===s);return `<li><a href="#${s}">${logo(t)}${esc(t.sym)}</a><button class="fav faved" data-fav="${s}" aria-label="Remove ${esc(t.sym)} from favourites" title="Remove">✕</button></li>`;}).join(''):'<li class="empty">Tap ☆ next to any token to add it here.</li>';
   $('favShare').hidden=!n;$('favLink').value=n?shareLink():'';
-  renderShare();renderSync();
+  renderShare();
+  if($('qrBox').dataset.l&&$('qrBox').dataset.l!==(n?shareLink():'')){$('qrBox').hidden=true;$('qrBox').dataset.l='';$('favQr').textContent='Show QR code';}
   $('profDot').className='dot'+(has?' ok':'');
   $('keyState').textContent=has?'Saved in this browser':'Not set';$('keyState').className='tag '+(has?'t-ok':'t-warn');
   $('invite').hidden=has;
@@ -1153,8 +1113,7 @@ $('lb').onclick=e=>{
 $('shareReplace').onclick=()=>takeShare('replace');$('shareAdd').onclick=()=>takeShare('add');$('shareIgnore').onclick=()=>takeShare('ignore');
 $('pushOn').onclick=pushOn;$('pushOff').onclick=()=>pushOff();
 $('pushMode').onclick=e=>{const b=e.target.closest('button[data-m]');if(!b)return;S.push.mode=b.dataset.m;save();renderPush();pushSync();};
-$('syncUse').onclick=()=>takeSync(true);$('syncIgnore').onclick=()=>takeSync(false);$('syncQr').onclick=showQr;
-$('syncCopy').onclick=async()=>{const b=$('syncCopy');try{await navigator.clipboard.writeText(syncLink());b.textContent='Copied ✓';}catch(e){$('syncLink').select&&$('syncLink').select();b.textContent='Select and copy';}setTimeout(()=>b.textContent='Copy link',2500);};
+$('favQr').onclick=showQr;
 $('favCopy').onclick=async()=>{const b=$('favCopy');try{await navigator.clipboard.writeText(shareLink());b.textContent='Copied ✓';}catch(e){$('favLink').select&&$('favLink').select();b.textContent='Select and copy';}setTimeout(()=>b.textContent='Copy link',2500);};
 // two clicks, so one stray tap doesn't wipe the key
 let wipeArmed=0;
@@ -1185,12 +1144,12 @@ const tm=$('tokenMain');
 if(tm.addEventListener){let sx=null,sy=0;
   tm.addEventListener('touchstart',e=>{sx=e.target.closest('.scroll,.fig')?null:e.touches[0].clientX;sy=e.touches[0].clientY;},{passive:true});
   tm.addEventListener('touchend',e=>{if(sx==null)return;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;sx=null;if(Math.abs(dx)>70&&Math.abs(dx)>2*Math.abs(dy))step(dx<0?1:-1);},{passive:true});}
-if(document.addEventListener)document.addEventListener('click',e=>{const t=e.target;if(!t||!t.closest)return;const f=t.closest('[data-fav]');if(f){toggleFav(f.dataset.fav);return;}const rb=t.closest('[data-rate]');if(rb){rate(rb.dataset.rate,rb.dataset.r,rb.dataset.p);return;}const b=t.closest('[data-help]');if(b){toggleHelp(b);return;}if(!t.closest('.helpbox'))closeHelp();});
+if(document.addEventListener)document.addEventListener('click',e=>{const t=e.target;if(!t||!t.closest)return;const f=t.closest('[data-fav]');if(f){toggleFav(f.dataset.fav);return;}const b=t.closest('[data-help]');if(b){toggleHelp(b);return;}if(!t.closest('.helpbox'))closeHelp();});
 if(document.addEventListener)document.addEventListener('scroll',e=>{if(e.target&&e.target.classList&&e.target.classList.contains('scroll'))moreHints();},true);
 if(window.addEventListener)window.addEventListener('resize',moreHints);
 if(window.addEventListener)window.addEventListener('hashchange',()=>{const run=()=>route(location.hash);if(document.startViewTransition)document.startViewTransition(run);else run();});
 route(typeof location!=='undefined'?location.hash:'');
-if(!S.key&&!S.welcomed&&view!=='settings'&&!shared&&!incoming){$('welcome').hidden=false;$('welcomeGo').focus();}
+if(!S.key&&!S.welcomed&&view!=='settings'&&!shared){$('welcome').hidden=false;$('welcomeGo').focus();}
 refresh();
 pushSync(); // keeps the helper's copy current, and notices if the browser dropped the subscription
 }

@@ -26,7 +26,7 @@ ranked by **net burn per year as a % of circulating supply**. Owner: 0xhorizon (
 
 ## Architecture (all inside the `<script>` at the end of index.html)
 
-`TOKENS` array = the curated list. Each token has one of three data adapters:
+`TOKENS` array = the curated list (19 tokens). Each token has one of these data adapters (plus ETH and BNB, below):
 
 1. **On-chain EVM** (default): `alchemy_getAssetTransfers` with the visitor's key.
    - Burned = ERC-20 transfers **to** `0x…dEaD` or `0x0`. Minted = transfers **from** `0x0`.
@@ -45,6 +45,14 @@ ranked by **net burn per year as a % of circulating supply**. Owner: 0xhorizon (
    × `share` ÷ price from `coins.llama.fi/chart/{chain}:{addr}`. Circulating supply from CoinGecko
    `coins/markets` (one batched call, cached 60s). With Solana enabled in the key, `getTokenSupply` reads total supply on-chain.
    Used for PUMP, BONK and CAKE.
+4. **ETH** (`src:'supply'`): no key. Daily net supply change from ultrasound.money (burned vs issued).
+5. **BNB** (`src:'deadbal'`, `win:365`): growth of the dead-address balance, read through the visitor's key
+   (archive `eth_getBalance` in batches); averaged over 365 days because the Auto-Burn is quarterly.
+
+**Daily readings** (`reading()`): one day's net burn against the token's previous 90 days, fixed bars
+(above usual ≥ 75th percentile, below ≤ 25th, unusual ≥ 97th / ≤ 3rd); occasional burners get "burn day" / "overdue".
+Rating buttons were tried and removed (2026-12-11). **Phone readings**: Web Push; `tools/daily.js` (GitHub Actions,
+07:15 UTC) sends each subscribed device its favourites' readings, keyless tokens only. Setup: `worker/README.md`.
 
 ## Metric definitions (keep README + page methodology in sync if you change these)
 
@@ -62,6 +70,7 @@ On-chain: UNI (eth, Firepit fee-switch burns), VVV (base), GNS (arb, also mints 
 FLIP (eth, also mints), ASTER (bsc), RSR (eth), DESU (bsc, Dexsport, every ~7 weeks), BGB (eth, quarterly),
 USUAL (eth, ~daily), TREE (eth, many senders — some may be user burns), GEOD (polygon), GRVT (eth, new: 2 burns in Nov 2026).
 HYPE (hl). Revenue-based: PUMP (sol, share 1), BONK (sol, BONK.fun, share 50/58), CAKE (bsc, share 1).
+Native coins: ETH (supply), BNB (dead-address balance).
 
 Decisions worth knowing:
 - **CAKE is revenue-based on purpose**: on-chain it mints ~60M/week and burns ~60M back; the real burn is ~0.4M/week.
@@ -69,7 +78,7 @@ Decisions worth knowing:
 - **Excluded**: ORE (bought-back ORE is "buried" and re-mintable, plus constant mining emissions), Aethir ATH on Arbitrum
   (900M "burned" from 116 senders = bridge withdrawals), SSV / TORN / O (inactive), OKB (burns ended 2025),
   KCS / GT (burn on their own chains), LEO (rarely on Ethereum), SHIB (community donations, not revenue).
-- Native-coin burns (ETH base fee, BNB Auto-Burn, TRX) are listed on the page under "Also burning, not on the board yet".
+- Other native-coin burns (e.g. TRX) are listed on the page under "Also burning, not on the board yet".
 
 To find new candidates: `https://api.llama.fi/overview/fees?dataType=dailyHoldersRevenue` → filter protocols whose
 `methodology.HoldersRevenue` mentions "burn" and total30d ≥ $20K; map to token addresses via `https://api.llama.fi/protocols`
@@ -89,12 +98,14 @@ To find new candidates: `https://api.llama.fi/overview/fees?dataType=dailyHolder
 ## Status
 
 - Tested: logic with mocked data (`tests/sim.test.js`), each data source live individually.
-- **Not yet tested end-to-end with a real key in a real browser.** First job: open `index.html`, paste a key, confirm
-  all 17 tokens load, CAKE shows single-digit %, no console errors, layout OK at 360px width.
+- Live since 2026-12-09 at https://charles0xhorizonxyz.github.io/token-furnace-watch/ (publish = one squashed
+  commit on `main`, founder's typed go; work on `dev`). Checked with a real key in a real browser: all 19 tokens load,
+  no console errors, 360px layout OK. Phone notification confirmed on the founder's phone 2026-12-11; an iPhone (home-screen app) not yet.
+- Current state and next steps: `docs/NOW.md`.
 
 ## Roadmap (owner's priorities, in order)
 
-1. Publish on GitHub Pages (repo `token-furnace-watch`), optional custom domain e.g. `furnace.0xhorizon.xyz`.
+1. ~~Publish on GitHub Pages~~ (done). Optional: custom domain e.g. `furnace.0xhorizon.xyz`; a card on 0xhorizon.xyz.
 2. v2: "Check any token" input (chain + contract → same EVM adapter, not ranked unless curated).
-3. More coverage: Solana on-chain burns, native-coin burns (ETH/BNB), more DefiLlama candidates.
-4. Nice to have: aligned windows for lumpy burners (DESU, BGB), shareable per-token URLs (`#cake`), CSV export.
+3. More coverage: Solana on-chain burns, more DefiLlama candidates (ETH and BNB done).
+4. Nice to have: aligned windows for lumpy burners (DESU, BGB), CSV export (per-token URLs `#cake` done).
