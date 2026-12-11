@@ -135,6 +135,10 @@ th:nth-child(-n+3),td:nth-child(-n+3){text-align:left}th{color:var(--mute);font-
 .rnote{color:var(--mute);font-size:13px;margin:8px 0 0}
 @media(max-width:640px){.rd{grid-template-columns:1fr}}
 .chan{font-family:ui-monospace,Consolas,monospace;font-size:13px}
+select{font:600 14px Figtree,sans-serif;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:44px}
+#ckAddr{font-family:ui-monospace,Consolas,monospace;font-size:13px}
+.adhoc{border-color:#5a4520;background:rgba(255,192,77,.07);border-radius:10px;border:1px solid #5a4520;padding:10px 14px;margin:0 0 14px;font-size:14px}
+.adhoc ul{margin:6px 0 0;padding-left:18px}
 /* loading: a progress line over the board, grey placeholders in rows still loading, a turning ring in their status */
 .prog{display:flex;align-items:center;gap:10px;margin:0 0 8px;font-size:12.5px;color:var(--mute)}
 .prog .pbar{flex:1;height:4px;border-radius:2px;background:var(--line);overflow:hidden}.prog .pbar i{display:block;height:100%;background:linear-gradient(90deg,var(--fire2),var(--fire));transition:width .3s}
@@ -213,6 +217,18 @@ th[aria-sort] {color:var(--ink)}
 .stale{color:var(--warn,#f5b041)}
 .why p{margin:4px 0}.whyk{display:inline-block;min-width:52px;color:var(--mute);font-size:12px;text-transform:uppercase;letter-spacing:.04em;margin-right:6px}
 </style>
+
+<div class="card" id="checkCard">
+  <div class="hd"><h2>Check any token</h2><button class="help" data-help="hCheck" aria-controls="hCheck" aria-expanded="false" aria-label="About checking a token">?</button></div>
+  <div class="helpbox" id="hCheck" hidden><ul>
+   <li>Paste an ERC-20 contract address and pick its chain. The site reads the token's transfers to the dead and zero addresses, and its mints, over the last year, through your Alchemy key, with the same method as the board.</li>
+   <li>A checked token is <b>not ranked</b> and its figures are <b>unchecked</b>: "burned" here only means sent to the dead or zero address, which may be users burning, a bridge, or a one-off.</li>
+   <li>Kept in this browser (up to 10) and shareable by its link. Native coins and Solana tokens are not supported here yet.</li>
+  </ul></div>
+  <div class="keyrow"><select id="ckChain" aria-label="Chain"></select><input id="ckAddr" placeholder="Token contract address (0x…)" aria-label="Token contract address" autocomplete="off" spellcheck="false"><button id="ckGo" class="primary">Check</button></div>
+  <p class="note" id="ckMsg" role="status"></p>
+  <ul class="favs" id="ckList"></ul>
+</div>
 
 <div class="card">
   <div class="hd"><h2>Also burning, not on the board yet</h2><button class="help" data-help="hAlso" aria-controls="hAlso" aria-expanded="false" aria-label="Why these aren't ranked">?</button></div>
@@ -381,6 +397,12 @@ const TOKENS=[
   {chain:'bsc',addr:'native',sym:'BNB',name:'BNB',src:'deadbal',cg:'binancecoin',win:365,cont:true,label:'native coin · dead address',link:'https://bscscan.com/address/0x000000000000000000000000000000000000dead',note:'Two burns, both landing in the dead address: the quarterly Auto-Burn (about 1.6M BNB, set by a formula from BNB\'s price and the blocks produced) and part of every transaction fee (BEP-95). Net burn is the growth of the dead address\'s BNB balance, read day by day through your key. No new BNB is issued, so nothing is subtracted. The Auto-Burn comes once a quarter, so BNB\'s yearly figure uses the last 365 days instead of 90.'},
   {chain:'eth',addr:'0x54d2252757e1672eead234d27b1270728ff90581',sym:'BGB',name:'Bitget',cg:'bitget-token',site:'https://www.bitget.com/',note:'Quarterly burn funded by exchange profits.'}
 ].map(t=>({...t,id:t.chain+':'+t.addr}));
+/* ---- "check any token": an ERC-20 by chain and contract, read like the curated on-chain tokens, never ranked ---- */
+const CHECK_CHAINS=['eth','base','arb','bsc','polygon'], CHECK_MAX=10;
+const ckTok=c=>({chain:c.chain,addr:c.addr,sym:c.sym,name:c.name,adhoc:true,id:'chk:'+c.chain+':'+c.addr,
+  note:'Not on the curated board. These figures are unchecked: they count every transfer to the dead or zero address as burned.'});
+const checkedToks=()=>(S.checked||[]).map(ckTok);
+const tokById=id=>TOKENS.find(x=>x.id===id)||checkedToks().find(x=>x.id===id)||null;
 
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -392,11 +414,12 @@ const short=a=>a?a.slice(0,6)+'…'+a.slice(-4):'';
 const noKey=m=>{m=String(m??'');if(S&&S.key)for(const k of [S.key,encodeURIComponent(S.key)])m=m.split(k).join('[your key]');return m;};
 const setStatus=(m,err)=>{$('status').textContent=noKey(m);$('status').className=err?'err':'';};
 
-const fresh=()=>({key:'',cache:{},sel:TOKENS[0].id,welcomed:false,profiles:{},logos:{},mkt:null,favs:[],visit:null,push:{on:false,mode:'daily'}});
-function load(){try{const s=JSON.parse(localStorage.getItem(KEY)||localStorage.getItem(OLD_KEY));if(s)return {key:s.key||'',cache:s.cache||{},sel:s.sel||TOKENS[0].id,welcomed:!!s.welcomed,profiles:s.profiles||{},logos:s.logos||{},mkt:s.mkt||null,visit:s.visit||null,push:{on:!!(s.push&&s.push.on),mode:s.push&&s.push.mode==='notable'?'notable':'daily'},favs:Array.isArray(s.favs)?s.favs.filter(f=>TOKENS.some(t=>t.sym.toLowerCase()===f)):[]};}catch(e){}return fresh();}
+const fresh=()=>({key:'',cache:{},sel:TOKENS[0].id,welcomed:false,profiles:{},logos:{},mkt:null,favs:[],visit:null,push:{on:false,mode:'daily'},checked:[]});
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY)||localStorage.getItem(OLD_KEY));if(s)return {key:s.key||'',cache:s.cache||{},sel:s.sel||TOKENS[0].id,welcomed:!!s.welcomed,profiles:s.profiles||{},logos:s.logos||{},mkt:s.mkt||null,checked:Array.isArray(s.checked)?s.checked.filter(c=>c&&CHECK_CHAINS.includes(c.chain)&&/^0x[0-9a-f]{40}$/.test(c.addr)&&typeof c.sym==='string').slice(0,CHECK_MAX):[],visit:s.visit||null,push:{on:!!(s.push&&s.push.on),mode:s.push&&s.push.mode==='notable'?'notable':'daily'},favs:Array.isArray(s.favs)?s.favs.filter(f=>TOKENS.some(t=>t.sym.toLowerCase()===f)):[]};}catch(e){}return fresh();}
 let S=load(), live={}, charts={}, period='w';
 let pending=null; // ids still loading in the current refresh; null = the first refresh hasn't started, so all are pending
-const isPending=t=>(keyless(t)||!!S.key)&&(pending?pending.has(t.id):true);
+const ckLoading=new Set(); // checked tokens being read right now
+const isPending=t=>t.adhoc?ckLoading.has(t.id):(keyless(t)||!!S.key)&&(pending?pending.has(t.id):true);
 const prevVisit=S.visit;S.visit=Date.now(); // "since your last visit" looks back to here
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){/* storage full or blocked: keep working in memory */}}
 
@@ -702,10 +725,10 @@ const opts=()=>({responsive:true,maintainAspectRatio:false,animation:false,inter
   scales:{x:{ticks:{color:'#b8a69b',maxRotation:0,autoSkipPadding:14},grid:{color:'#2f231c'}},y:{ticks:{color:'#b8a69b',callback:v=>fm(v)},grid:{color:'#2f231c'}}}});
 function chart(id,cfg){if(charts[id])charts[id].destroy();const el=$(id);if(el&&window.Chart)charts[id]=new Chart(el,cfg);}
 function renderDetail(){
-  const t=TOKENS.find(x=>x.id===S.sel)||TOKENS[0], a=analyse(t), ch=CHAINS[t.chain], L=live[t.id];
+  const t=tokById(S.sel)||TOKENS[0], a=analyse(t), ch=CHAINS[t.chain], L=live[t.id];
   const pct=v=>a.circ?fmt(v/a.circ*100,3)+'%':'';
   $('detail').innerHTML=`<div class="card">
-   <div class="hd"><div><h2 class="tokh">${esc(t.sym)} <span>${esc(t.name)}</span> ${favBtn(t)}</h2><p class="note" style="margin:4px 0 0">${t.name===ch.name?'':esc(ch.name)+' · '}<a href="${t.link||ch.ex+'/token/'+esc(t.addr)}" target="_blank" rel="noopener noreferrer">${t.label?esc(t.label):short(t.addr)}</a></p></div><div class="ctl"><span class="tag ${a.st[1]}">${a.st[0]}</span>${helpBtn('hTok','How to read these figures')}</div></div>
+   <div class="hd"><div><h2 class="tokh">${esc(t.sym)} <span>${esc(t.name)}</span> ${t.adhoc?'':favBtn(t)}</h2><p class="note" style="margin:4px 0 0">${t.name===ch.name?'':esc(ch.name)+' · '}<a href="${t.link||ch.ex+'/token/'+esc(t.addr)}" target="_blank" rel="noopener noreferrer">${t.label?esc(t.label):short(t.addr)}</a></p></div><div class="ctl"><span class="tag ${a.st[1]}">${a.st[0]}</span>${helpBtn('hTok','How to read these figures')}</div></div>
    <div class="helpbox" id="hTok"${helpOpen.has('hTok')?'':' hidden'}><ul>
     <li><b>Net burn per year</b>: burned minus minted over the last ${t.win||90} days, annualised, as a share of circulating supply.</li>
     <li><b>Trend</b>: ${t.win?'not shown: a quarterly burn makes a 30-day comparison meaningless.':'the last 30 days\' daily pace against the 90 days before. Noisy for tokens that burn in big, occasional batches.'}</li>
@@ -713,6 +736,7 @@ function renderDetail(){
     <li><b>Cumulative net burn</b> adds every day's burned minus minted since the data starts; the right axis shows it as a share of circulating supply.</li>
     ${estTxt(t)?'<li><span class="est">'+estTxt(t)+'</span>: these figures are worked out from revenue, not counted from transfers.</li>':''}
    </ul></div>
+   ${t.adhoc?adhocHtml(t,a):''}
    ${profileHtml(t,ch)}
    <p class="note" style="margin:0 0 4px"><b style="color:var(--ink)">Burn programme:</b> ${esc(t.note)}</p>
    <p class="note" style="margin:0 0 12px"><b style="color:var(--ink)">Data source:</b> ${srcTxt(t)}</p>
@@ -965,7 +989,13 @@ const keyless=t=>t.chain==='hl'||t.src==='llama'||t.src==='supply';
 let view='board', railQ='', railIsOpen=false, centred=null;
 function route(h){
   h=String(h||'').replace(/^#/,'').toLowerCase();
-  const t=TOKENS.find(x=>slug(x)===h);
+  let t=TOKENS.find(x=>slug(x)===h);
+  // #check=eth:0x…: a checked token (or the curated page, if it is on the board)
+  if(h.startsWith('check=')){const m=/^check=([a-z]+):(0x[0-9a-f]{40})$/.exec(h);
+    if(m&&CHECK_CHAINS.includes(m[1])){const cur=TOKENS.find(x=>x.chain===m[1]&&x.addr.toLowerCase()===m[2]);
+      if(cur){go('#'+slug(cur));return;}
+      t=checkedToks().find(x=>x.chain===m[1]&&x.addr===m[2]);
+      if(!t){view='board';$('ckChain').value=m[1];$('ckAddr').value=m[2];route('');checkToken(m[1],m[2]);return;}}}
   if(h.startsWith('watch=')){const l=parseWatch(h);shared=l.length?l:null;}
   if(h.startsWith('sync=')){const l=parseSync(h);shared=l.length?l:null;}
 
@@ -975,6 +1005,7 @@ function route(h){
   document.title=view==='token'?t.sym+' · '+t.name+' · Token Furnace Watch':view==='settings'?'Settings · Token Furnace Watch':'Token Furnace Watch';
   railOpen(false);closeHelp();renderAll();
   if(view==='token')loadProfile(t);
+  if(view==='token'&&t.adhoc)loadChecked(t);
   if(view==='settings'&&S.key&&!Object.keys(netState).length)checkNets(); // step 3 ticks itself off
   if(typeof window.scrollTo==='function')window.scrollTo(0,0);
 }
@@ -1060,7 +1091,7 @@ function profileHtml(t,ch){
     ${ok&&P.cats.length?`<div class="cats">${P.cats.map(c=>`<span class="tag t-mute">${esc(c)}</span>`).join('')}</div>`:''}
     <div class="plinks">${links.map(([n,u])=>`<a class="btnlink small" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(n)} ↗</a>`).join('')}</div></div></div>`;
 }
-function renderAll(){renderProg();renderBoard();renderReadings();renderSettings();renderPush();if(view==='token'){renderRail();renderDetail();}moreHints();helpOpen.forEach(placeHelp);}
+function renderAll(){renderProg();renderBoard();renderCheck();renderReadings();renderSettings();renderPush();if(view==='token'){renderRail();renderDetail();}moreHints();helpOpen.forEach(placeHelp);}
 
 /* ---- network checklist for the visitor's key ---- */
 let netState={};
@@ -1086,6 +1117,63 @@ function refresh(){return busy||(busy=doRefresh().finally(()=>{busy=null;}));}
 // tokens whose data is still on its way: they show grey placeholders, not dashes, so nothing looks missing
 function renderProg(){const all=TOKENS.filter(t=>keyless(t)||S.key),n=pending?all.filter(t=>pending.has(t.id)).length:all.length;
   $('prog').hidden=!n;if(n){$('progTxt').textContent='Loading burn history: '+(all.length-n)+' of '+all.length+' tokens ready';$('progBar').style.width=Math.round(100*(all.length-n)/Math.max(1,all.length))+'%';}}
+// the checked-tokens box: chain choices, the saved list, and the check itself
+function renderCheck(){
+  const sel=$('ckChain');if(sel.innerHTML==='')sel.innerHTML=CHECK_CHAINS.map(c=>`<option value="${c}">${esc(CHAINS[c].name)}</option>`).join('');
+  const l=checkedToks();$('ckList').innerHTML=l.map(t=>`<li><a href="${ckLink(t)}">${esc(t.sym)} <span class="note" style="margin:0;font-weight:400">${esc(CHAINS[t.chain].name)}</span></a><button class="fav faved" data-unck="${esc(t.id)}" aria-label="Remove ${esc(t.sym)} from checked tokens" title="Remove">✕</button></li>`).join('');
+}
+const ckLink=t=>'#check='+t.chain+':'+t.addr;
+const ckMsg=(m,err)=>{$('ckMsg').textContent=noKey(m);$('ckMsg').className='note'+(err?' stale':'');};
+// an ABI string (or an old-style bytes32) from eth_call, cleaned for display
+function abiStr(hex){hex=String(hex||'').replace(/^0x/,'');let b='';
+  if(hex.length>=128){const n=parseInt(hex.slice(64,128),16);if(n>0&&n<=256)b=hex.slice(128,128+2*n);}
+  if(!b)b=hex.slice(0,64).replace(/(00)+$/,'');
+  let s='';for(let i=0;i+1<b.length;i+=2){const c=parseInt(b.slice(i,i+2),16);if(c>=32&&c<127)s+=String.fromCharCode(c);}
+  return s.trim();}
+async function checkToken(chain,addr){
+  addr=String(addr||'').trim().toLowerCase();
+  if(!CHECK_CHAINS.includes(chain))return ckMsg('Pick a chain.',true);
+  if(!/^0x[0-9a-f]{40}$/.test(addr))return ckMsg('That isn\'t a contract address: it should be 0x followed by 40 letters and digits.',true);
+  const cur=TOKENS.find(x=>x.chain===chain&&x.addr.toLowerCase()===addr);if(cur){ckMsg('');go('#'+slug(cur));return;}
+  if(!S.key)return ckMsg('Checking a token reads its transfers through your Alchemy key: add it in Settings first.',true);
+  const done=checkedToks().find(x=>x.chain===chain&&x.addr===addr);if(done){ckMsg('');go(ckLink(done));return;}
+  $('ckGo').disabled=true;ckMsg('Checking the contract on '+CHAINS[chain].name+'…');
+  try{
+    const rpc=async(method,params)=>{const r=await fetch(CHAINS[chain].rpc,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})});const j=await r.json();if(j.error)throw new Error(j.error.message||'RPC error');return j.result;};
+    const code=await rpc('eth_getCode',[addr,'latest']);
+    if(!code||code==='0x')return ckMsg('No contract at this address on '+CHAINS[chain].name+'. Is it the right chain?',true);
+    let dec;try{dec=parseInt(await ethCall(chain,addr,'0x313ce567'),16);}catch(e){dec=NaN;}
+    if(!(dec>=0&&dec<=36))return ckMsg('This contract doesn\'t look like an ERC-20 token (it has no decimals).',true);
+    const sym=(abiStr(await ethCall(chain,addr,'0x95d89b41').catch(()=>''))||'?').slice(0,16),name=(abiStr(await ethCall(chain,addr,'0x06fdde03').catch(()=>''))||sym).slice(0,40);
+    S.checked=[{chain,addr,sym,name},...(S.checked||[])];
+    for(const old of S.checked.slice(CHECK_MAX)){const id='chk:'+old.chain+':'+old.addr;delete S.cache[id];delete S.profiles[id];}
+    S.checked=S.checked.slice(0,CHECK_MAX);save();ckMsg('');$('ckAddr').value='';renderCheck();go(ckLink(ckTok({chain,addr,sym,name})));
+  }catch(e){ckMsg('Could not read the contract: '+e.message,true);}
+  finally{$('ckGo').disabled=false;}
+}
+function uncheck(id){const t=checkedToks().find(x=>x.id===id);if(!t)return;S.checked=S.checked.filter(c=>'chk:'+c.chain+':'+c.addr!==id);delete S.cache[id];delete (S.profiles||{})[id];delete live[id];save();
+  if(S.sel===id){S.sel=TOKENS[0].id;go('#');}renderAll();}
+// a checked token's page loads (and refreshes) its own data when opened
+async function loadChecked(t){
+  if(ckLoading.has(t.id))return;ckLoading.add(t.id);renderDetail();
+  let dec=18;
+  try{live[t.id]=await readToken(t);dec=live[t.id].dec;}catch(e){live[t.id]=null;} // null = tried and failed; the burns still load
+  renderDetail();
+  try{if(S.key){await sync(t,dec);setStatus('Updated '+t.sym+' '+new Date().toLocaleString());}}
+  catch(e){setStatus(t.sym+': '+e.message,true);}
+  finally{ckLoading.delete(t.id);if(view==='token'&&S.sel===t.id)renderDetail();}
+}
+// warnings for a checked token, from its own data
+function adhocHtml(t,a){
+  const w=[],senders=new Map();for(const x of a.txs)senders.set(x.from,(senders.get(x.from)||0)+1);
+  const top=Math.max(0,...senders.values());
+  if(a.has&&a.txs.length>=10&&senders.size>=10&&top<a.txs.length/2)w.push('Burns come from '+senders.size+' different senders among the latest '+a.txs.length+': they may be users burning, not a buyback programme.');
+  if(a.has&&a.n1y<3)w.push(a.n1y?'Only '+a.n1y+' burn'+(a.n1y>1?'s':'')+' in the past year: a one-off is not a programme.':'No burns in the past year.');
+  if(a.fragile)w.push('Large mints nearly cancel the burns: the net figure depends on timing.');
+  if(live[t.id]===null)w.push('The supply could not be read, so the share of supply is missing.');
+  if(!S.key)w.push('Add your Alchemy key in Settings to load this token\'s burns.');
+  return `<div class="adhoc"><b>Checked token, not on the board.</b> Unranked, and its figures are unchecked: every transfer to the dead or zero address counts as burned.${isPending(t)?' <span class="tag t-mute"><i class="spin" aria-hidden="true"></i>Loading…</span>':''} <button class="small" data-unck="${esc(t.id)}">Remove</button>${w.length?'<ul>'+w.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':''}</div>`;
+}
 async function doRefresh(){
   const errs=[];pending=new Set(TOKENS.filter(t=>keyless(t)||S.key).map(t=>t.id));renderProg();
   await Promise.all(TOKENS.map(async t=>{try{live[t.id]=t.chain==='hl'?await readHype():t.src==='llama'?await readLlama(t):t.src==='supply'||t.src==='deadbal'?await readEth(t):await readToken(t);}catch(e){errs.push(t.sym+': supply read failed');}}));
@@ -1114,6 +1202,8 @@ $('shareReplace').onclick=()=>takeShare('replace');$('shareAdd').onclick=()=>tak
 $('pushOn').onclick=pushOn;$('pushOff').onclick=()=>pushOff();
 $('pushMode').onclick=e=>{const b=e.target.closest('button[data-m]');if(!b)return;S.push.mode=b.dataset.m;save();renderPush();pushSync();};
 $('favQr').onclick=showQr;
+$('ckGo').onclick=()=>checkToken($('ckChain').value,$('ckAddr').value);
+$('ckAddr').onkeydown=e=>{if(e.key==='Enter')checkToken($('ckChain').value,$('ckAddr').value);};
 $('favCopy').onclick=async()=>{const b=$('favCopy');try{await navigator.clipboard.writeText(shareLink());b.textContent='Copied ✓';}catch(e){$('favLink').select&&$('favLink').select();b.textContent='Select and copy';}setTimeout(()=>b.textContent='Copy link',2500);};
 // two clicks, so one stray tap doesn't wipe the key
 let wipeArmed=0;
@@ -1144,7 +1234,7 @@ const tm=$('tokenMain');
 if(tm.addEventListener){let sx=null,sy=0;
   tm.addEventListener('touchstart',e=>{sx=e.target.closest('.scroll,.fig')?null:e.touches[0].clientX;sy=e.touches[0].clientY;},{passive:true});
   tm.addEventListener('touchend',e=>{if(sx==null)return;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;sx=null;if(Math.abs(dx)>70&&Math.abs(dx)>2*Math.abs(dy))step(dx<0?1:-1);},{passive:true});}
-if(document.addEventListener)document.addEventListener('click',e=>{const t=e.target;if(!t||!t.closest)return;const f=t.closest('[data-fav]');if(f){toggleFav(f.dataset.fav);return;}const b=t.closest('[data-help]');if(b){toggleHelp(b);return;}if(!t.closest('.helpbox'))closeHelp();});
+if(document.addEventListener)document.addEventListener('click',e=>{const t=e.target;if(!t||!t.closest)return;const f=t.closest('[data-fav]');if(f){toggleFav(f.dataset.fav);return;}const u=t.closest('[data-unck]');if(u){uncheck(u.dataset.unck);return;}const b=t.closest('[data-help]');if(b){toggleHelp(b);return;}if(!t.closest('.helpbox'))closeHelp();});
 if(document.addEventListener)document.addEventListener('scroll',e=>{if(e.target&&e.target.classList&&e.target.classList.contains('scroll'))moreHints();},true);
 if(window.addEventListener)window.addEventListener('resize',moreHints);
 if(window.addEventListener)window.addEventListener('hashchange',()=>{const run=()=>route(location.hash);if(document.startViewTransition)document.startViewTransition(run);else run();});

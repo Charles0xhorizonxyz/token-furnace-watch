@@ -106,6 +106,6 @@ To find new candidates: `https://api.llama.fi/overview/fees?dataType=dailyHolder
 ## Roadmap (owner's priorities, in order)
 
 1. ~~Publish on GitHub Pages~~ (done). Optional: custom domain e.g. `furnace.0xhorizon.xyz`; a card on 0xhorizon.xyz.
-2. v2: "Check any token" input (chain + contract → same EVM adapter, not ranked unless curated).
+2. ~~v2: "Check any token"~~ (built 2026-12-11: `#check=<chain>:<address>`, EVM only, never ranked; see README).
 3. More coverage: Solana on-chain burns, more DefiLlama candidates (ETH and BNB done).
 4. Nice to have: aligned windows for lumpy burners (DESU, BGB), CSV export (per-token URLs `#cake` done).

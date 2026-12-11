@@ -25,7 +25,11 @@ Last updated: 2026-12-11 by the Token Furnace Watch session.
   the 75th percentile, below usual from the 25th); the QR code moved into the favourites card; a monthly keep-alive
   job so GitHub does not pause the daily schedule; CLAUDE.md brought up to date; plan for "check any token"
   in docs/PLAN-check-any-token.md.
+- Fifth publish, 2026-12-11, on the founder's go: **Check any token** (chain + ERC-20 contract, read through the
+  visitor's key like the curated on-chain tokens; never ranked; warnings from its own data; up to 10 kept; link
+  `#check=<chain>:<address>`).
 - First real notification received on the founder's phone, 2026-12-11 (manual run of the workflow).
+- Card on 0xhorizon.xyz linking here, live 2026-12-11 (done from the 0xHorizon session).
 - Tests: tests/sim.test.js, tests/push.test.js (encryption matches RFC 8291 Appendix A), tests/serve.test.js, all
   passing. Key-pattern scan of the published tree: clean.
 
@@ -37,14 +41,13 @@ Last updated: 2026-12-11 by the Token Furnace Watch session.
 ## Waiting on the founder
 
 - Whether to store an Alchemy key in GitHub secrets so phone readings can include UNI, BNB and the other key tokens.
-- OK on docs/PLAN-check-any-token.md before any code.
-- A card on 0xhorizon.xyz, done from a session on the main laptop (Documents\0xHorizon).
+
 
 
 ## Next
 
 1. iPhone test (home-screen app).
-2. Build "check any token" once the plan is approved.
+2. Check a few real tokens with "Check any token" on the live site, with the founder's key.
 3. Phone readings for the tokens that need a key (would need a key stored in GitHub secrets: the founder's decision).
 
 ## Moved to "To delete"

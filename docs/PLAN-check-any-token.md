@@ -1,6 +1,6 @@
 # Plan: "Check any token" (roadmap item 2)
 
-Status: proposal, not built. Needs the founder's OK before any code.
+Status: approved and built on 2026-12-11. Differences from this plan: checked tokens have no star (favourites stay curated tokens only).
 
 ## What the visitor gets
 

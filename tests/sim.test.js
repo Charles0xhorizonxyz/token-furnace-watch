@@ -50,9 +50,15 @@ global.fetch=async(u,o)=>{u=String(u);const b=o&&o.body?JSON.parse(o.body):{};
   return {ok:true,status:200,json:async()=>({result:{transfers:tr}})};}
  if(u.includes('dexscreener'))return {ok:true,json:async()=>([])};
  if(b.method==='eth_getBalance')return {json:async()=>({result:wei(18.1e6)})};
+ // "check any token": 0x…aa has no contract, 0x…bb is a contract without decimals, others are a token "TST" / "Test Token"
+ if(b.method==='eth_getCode')return {json:async()=>({result:b.params[0]==='0x00000000000000000000000000000000000000aa'?'0x':'0x6080604052'})};
+ if(b.method==='eth_call'&&b.params[0].to==='0x00000000000000000000000000000000000000bb')return {json:async()=>({error:{message:'execution reverted'}})};
+ {const abi=s=>'0x'+(32).toString(16).padStart(64,'0')+s.length.toString(16).padStart(64,'0')+Buffer.from(s).toString('hex').padEnd(64,'0');
+  if(b.method==='eth_call'&&b.params[0].data==='0x95d89b41')return {json:async()=>({result:abi('TST')})};
+  if(b.method==='eth_call'&&b.params[0].data==='0x06fdde03')return {json:async()=>({result:abi('Test <b>Token</b>')})};}
  const d=b.params[0].data;let r='0x0';if(d==='0x313ce567')r='0x12';else if(d==='0x18160ddd')r='0x'+(10n**27n).toString(16);else if(d.startsWith('0x70a08231'))r='0x'+(10n**25n).toString(16);
  return {json:async()=>({result:r})};};
-eval(code.trim().replace(/^\{/,'').replace(/\}\s*$/,'')+';globalThis.__S=()=>S;globalThis.__refresh=refresh;globalThis.__an=analyse;globalThis.__T=TOKENS;globalThis.__check=checkNets;globalThis.__go=go;globalThis.__view=()=>view;globalThis.__step=step;globalThis.__order=rankOrder;globalThis.toggleHelp=toggleHelp;globalThis.__renderAll=renderAll;globalThis.toggleFav=toggleFav;globalThis.__reading=reading;globalThis.__notes=pushNotes;globalThis.__label=labelFor;globalThis.__setPending=ids=>{pending=ids==null?null:new Set(ids);};globalThis.__gReset=()=>{geckoCache=null;};');
+eval(code.trim().replace(/^\{/,'').replace(/\}\s*$/,'')+';globalThis.__S=()=>S;globalThis.__refresh=refresh;globalThis.__an=analyse;globalThis.__T=TOKENS;globalThis.__check=checkNets;globalThis.__go=go;globalThis.__view=()=>view;globalThis.__step=step;globalThis.__order=rankOrder;globalThis.toggleHelp=toggleHelp;globalThis.__renderAll=renderAll;globalThis.toggleFav=toggleFav;globalThis.__reading=reading;globalThis.__notes=pushNotes;globalThis.__label=labelFor;globalThis.__ckCheck=checkToken;globalThis.__ckIdle=()=>new Promise(ok=>{const w=()=>ckLoading.size?setTimeout(w,5):ok();w();});globalThis.__uncheck=uncheck;globalThis.__abiStr=abiStr;globalThis.__setPending=ids=>{pending=ids==null?null:new Set(ids);};globalThis.__gReset=()=>{geckoCache=null;};');
 const rowsTxt=()=>els.lb.tBodies[0].innerHTML.split('</tr>').filter(x=>x.includes('<td')).map(r=>r.replace(/<button class="fav[^>]*>[^<]*<\/button>/g,'').replace(/<span class="src"[^>]*>rev<\/span>/,'[rev]').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim());
 let failures=0;const check=(name,fn)=>{try{fn();console.log('ok   ',name);}catch(e){failures++;console.log('FAIL ',name,'-',e.message);}};
 setTimeout(async()=>{
@@ -218,6 +224,27 @@ setTimeout(async()=>{
  check('BNB page lists each Auto-Burn and shows the dead-address balance',()=>{__go('#bnb');const d=els.detail.innerHTML;assert.strictEqual((d.match(/<b>Auto-Burn<\/b>/g)||[]).length,4);assert(/In the dead address/.test(d)&&/18\.10M/.test(d));assert(/365-day average/.test(d));});
  {const n=ultraHits.length;await __refresh();check('ETH supply series is fetched at most every 6 hours',()=>assert.strictEqual(ultraHits.length,n));}
  check('ETH page shows the daily supply table and labels the address as the native coin',()=>{__go('#eth');assert(/Daily supply change/.test(els.detail.innerHTML));assert(/native coin/.test(els.detail.innerHTML));assert(/Net change is exact/.test(els.detail.innerHTML));});
+ {const S=__S(),keepKey=S.key,A='0x00000000000000000000000000000000000000cc',id='chk:eth:'+A;S.key='SECRET-key_123abc';
+  await __ckCheck('eth','0x123');const m1=els.ckMsg.textContent;await __ckCheck('eth','0x00000000000000000000000000000000000000aa');const m2=els.ckMsg.textContent;
+  await __ckCheck('eth','0x00000000000000000000000000000000000000BB');const m3=els.ckMsg.textContent;
+  check('check any token: a bad address, an empty address and a non-token each get a plain message, and nothing is saved',()=>{assert(/isn't a contract address/.test(m1),m1);assert(/No contract at this address on Ethereum/.test(m2),m2);assert(/doesn't look like an ERC-20/.test(m3),m3);assert.deepStrictEqual(S.checked,[]);});
+  await __ckCheck('eth','0x1f9840a85d5af5bf1d1762f925bdaddc4201f984');
+  check('check any token: a curated token\'s address opens its board page instead',()=>{assert.strictEqual(__view(),'token');assert.strictEqual(S.sel,__T.find(t=>t.sym==='UNI').id);assert.deepStrictEqual(S.checked,[]);});
+  await __ckCheck('eth','  '+A.toUpperCase().replace('0X','0x')+' ');await __ckIdle();
+  check('check any token: a token is read on-chain, saved, and gets its own page with its burns',()=>{assert.deepStrictEqual(S.checked[0],{chain:'eth',addr:A,sym:'TST',name:'Test <b>Token</b>'});assert.strictEqual(S.sel,id);assert.strictEqual(__view(),'token');
+    const d=els.detail.innerHTML;assert(/Checked token, not on the board/.test(d));assert(/TST <span>Test &lt;b&gt;Token&lt;\/b&gt;<\/span>/.test(d),'name escaped');assert(/Latest burns/.test(d)&&/burn transfers in the last year/.test(d));assert(!/data-fav=/.test(d.split('</h2>')[0]),'no star');
+    assert(S.cache[id]&&Object.keys(S.cache[id].days).length>10);assert(/href="#check=eth:0x0{38}cc"/.test(els.ckList.innerHTML));});
+  check('check any token: never ranked, never on the board or in the ranking beside a page',()=>{__go('#');__renderAll();assert(!rowsTxt().some(r=>/ TST /.test(r)));assert.strictEqual(__order().length,__T.length);__go('#check=eth:'+A);assert(!/TST/.test(els.railList.innerHTML));});
+  check('check any token: the share link reopens it; an unknown link checks it first',()=>{__go('#uni');__go('#check=eth:'+A);assert.strictEqual(S.sel,id);assert.strictEqual(__view(),'token');});
+  check('check any token: an old-style bytes32 name is read too',()=>{assert.strictEqual(__abiStr('0x'+Buffer.from('MKR').toString('hex').padEnd(64,'0')),'MKR');assert.strictEqual(__abiStr('0x'),'');});
+  await __ckCheck('polygon','0x00000000000000000000000000000000000000dd');await __ckIdle();const pt=S.checked.find(c=>c.chain==='polygon');
+  check('check any token: a network the key doesn\'t cover says so, without showing the key',()=>{const s=els.status.textContent;assert(/TST/.test(s)&&/Polygon|enable|network/i.test(s),s);assert(!s.includes('SECRET-key_123abc'));});
+  check('check any token: Remove forgets it and its saved data',()=>{__uncheck(id);assert(!S.checked.some(c=>c.addr===A));assert(!S.cache[id]);assert(!/0x0{38}cc/.test(els.ckList.innerHTML));__uncheck('chk:polygon:'+pt.addr);assert.deepStrictEqual(S.checked,[]);});
+  for(let i=0;i<12;i++){await __ckCheck('base','0x'+String(i+1).padStart(40,'e'));await __ckIdle();}
+  check('check any token: at most 10 kept, the oldest dropped with its data',()=>{assert.strictEqual(S.checked.length,10);assert.strictEqual(S.checked[0].addr,'0x'+'12'.padStart(40,'e'));assert(!S.checked.some(c=>c.addr==='0x'+'1'.padStart(40,'e')));});
+  S.key='';await __ckCheck('base','0x'+'ff'.padStart(40,'0'));
+  check('check any token: without a key it asks for one',()=>assert(/add it in Settings/.test(els.ckMsg.textContent)));
+  for(const c of S.checked.slice())__uncheck('chk:'+c.chain+':'+c.addr);S.key=keepKey;__go('#');}
  check('storage stays small',()=>assert(localStorage._s['furnacewatch.v1'].length<500000,'bytes='+localStorage._s['furnacewatch.v1'].length));
  check('"Clear my data" needs two clicks and then removes key, favourites and saved data',()=>{const k=__S().key;els.wipe.onclick();assert.deepStrictEqual(__S().favs,['desu']);assert(/Click again/.test(els.wipe.textContent));
    els.wipe.onclick();assert.deepStrictEqual(__S().favs,[]);assert.strictEqual(__S().key,'');assert(!localStorage._s['furnacewatch.v1']||!JSON.parse(localStorage._s['furnacewatch.v1']).key);});

@@ -175,6 +175,22 @@ for 7 days in the visitor's browser. Data loads every time the page is opened or
 Project logos on the board and in the ranking come from the same CoinGecko markets call that prices the revenue-based
 tokens (one request for all tokens, via each token's `cg`/`gecko` id); they are kept in the browser between visits.
 
+## Check any token
+
+Under the leaderboard, **Check any token** takes a chain (Ethereum, Base, Arbitrum, BNB Chain, Polygon) and an ERC-20
+contract address. With the visitor's Alchemy key it reads the token the same way as the curated on-chain tokens
+(transfers to the dead and zero addresses as burned, from the zero address as minted, last 365 days; supply from a
+public RPC, price from DexScreener) and opens a page for it at `#check=<chain>:<address>`, which can be shared.
+
+- Checked tokens are **never ranked** and never appear on the board or in the ranking beside a token page.
+- The page says the figures are unchecked, and warns from the data: burns from many different senders (may be users
+  burning, not a programme), fewer than 3 burns in a year, large mints that nearly cancel the burns (⚠ fragile), a
+  supply that could not be read.
+- Before saving, the address is checked: 0x + 40 hex characters, a contract on that chain, with `decimals()`.
+  A curated token's address opens its board page instead. Symbol and name come from the contract.
+- Up to 10 checked tokens are kept in the browser (`checked` in `furnacewatch.v1`), with their daily totals;
+  **Remove** forgets one and its data. They have no star and are not in phone readings.
+
 ## Table features
 
 Status sits next to the token name. While data loads, a bar above the table counts the tokens ready, and rows still
