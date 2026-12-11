@@ -1,6 +1,6 @@
 # Plan: "Check any token" (roadmap item 2)
 
-Status: approved and built on 2026-12-11. Differences from this plan: checked tokens have no star (favourites stay curated tokens only).
+Status: approved and built on 2026-12-11. Differences from this plan: checked tokens got their star later the same day (with name search and "Ask for a review"); the favourites share link carries board tokens only.
 
 ## What the visitor gets
 

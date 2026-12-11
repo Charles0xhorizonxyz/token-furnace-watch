@@ -18,6 +18,10 @@ const bnbOne=x=>{if(x.method==='eth_getBlockByNumber'){const b=x.params[0]==='la
   if(x.method==='eth_getBalance')return wei(deadBal(bTs(parseInt(x.params[1],16))));};
 const fillsArr=[];for(let t=now-14*DAY;t<now;t+=30*60e3)fillsArr.push({coin:'@107',side:'B',sz:'200',px:'60',time:t,hash:'0x'+t.toString(16)});
 global.fetch=async(u,o)=>{u=String(u);const b=o&&o.body?JSON.parse(o.body):{};
+ // "check any token" search: CoinGecko search and a coin's contracts
+ if(u.includes('/api/v3/search?query=')){const q=decodeURIComponent(u.split('query=')[1]);return {ok:true,json:async()=>({coins:q==='zzzz'?[]:[{id:'dai',symbol:'DAI',name:'Dai',thumb:'https://img.example/dai.png'},{id:'multi',symbol:'MLT',name:'Multi <i>chain</i>',thumb:'javascript:alert(1)'},{id:'native-only',symbol:'NAT',name:'Native'}]})};}
+ if(/\/api\/v3\/coins\/(dai|multi|native-only)\?/.test(u)){const id=/coins\/([a-z-]+)\?/.exec(u)[1];
+   return {ok:true,json:async()=>({id,name:{dai:'Dai',multi:'Multi',['native-only']:'Native'}[id],platforms:id==='dai'?{ethereum:'0x00000000000000000000000000000000000000CC'}:id==='multi'?{ethereum:'0x'+'1'.padStart(40,'a'),base:'0x'+'2'.padStart(40,'a'),solana:'So1aNa',unknownchain:'0x'+'3'.padStart(40,'a')}:{'':''}})};}
  if(u.includes('coingecko')&&(u.includes('0x320623b8')||u.includes('/coins/reserve-rights-token'))){cgHits.push(u);return {ok:false,status:429,json:async()=>({status:{error_code:429,error_message:'rate limit'}})};}
  if(u.includes('coingecko')&&!u.includes('/coins/markets')){cgHits.push(u);return {ok:true,json:async()=>({id:'mock-coin',image:{small:'https://img.example/x.png'},
    description:{en:'What is Mock? <a href="https://evil.example">Mock</a> is a token. It does things for its users every day. '+'More words here. '.repeat(40)},
@@ -58,7 +62,7 @@ global.fetch=async(u,o)=>{u=String(u);const b=o&&o.body?JSON.parse(o.body):{};
   if(b.method==='eth_call'&&b.params[0].data==='0x06fdde03')return {json:async()=>({result:abi('Test <b>Token</b>')})};}
  const d=b.params[0].data;let r='0x0';if(d==='0x313ce567')r='0x12';else if(d==='0x18160ddd')r='0x'+(10n**27n).toString(16);else if(d.startsWith('0x70a08231'))r='0x'+(10n**25n).toString(16);
  return {json:async()=>({result:r})};};
-eval(code.trim().replace(/^\{/,'').replace(/\}\s*$/,'')+';globalThis.__S=()=>S;globalThis.__refresh=refresh;globalThis.__an=analyse;globalThis.__T=TOKENS;globalThis.__check=checkNets;globalThis.__go=go;globalThis.__view=()=>view;globalThis.__step=step;globalThis.__order=rankOrder;globalThis.toggleHelp=toggleHelp;globalThis.__renderAll=renderAll;globalThis.toggleFav=toggleFav;globalThis.__reading=reading;globalThis.__notes=pushNotes;globalThis.__label=labelFor;globalThis.__ckCheck=checkToken;globalThis.__ckIdle=()=>new Promise(ok=>{const w=()=>ckLoading.size?setTimeout(w,5):ok();w();});globalThis.__uncheck=uncheck;globalThis.__abiStr=abiStr;globalThis.__setPending=ids=>{pending=ids==null?null:new Set(ids);};globalThis.__gReset=()=>{geckoCache=null;};');
+eval(code.trim().replace(/^\{/,'').replace(/\}\s*$/,'')+';globalThis.__S=()=>S;globalThis.__refresh=refresh;globalThis.__an=analyse;globalThis.__T=TOKENS;globalThis.__check=checkNets;globalThis.__go=go;globalThis.__view=()=>view;globalThis.__step=step;globalThis.__order=rankOrder;globalThis.toggleHelp=toggleHelp;globalThis.__renderAll=renderAll;globalThis.toggleFav=toggleFav;globalThis.__reading=reading;globalThis.__notes=pushNotes;globalThis.__label=labelFor;globalThis.__ckSubmit=ckSubmit;globalThis.__ckPick=pickCoin;globalThis.__reviewUrl=reviewUrl;globalThis.__ckCheck=checkToken;globalThis.__ckIdle=()=>new Promise(ok=>{const w=()=>ckLoading.size?setTimeout(w,5):ok();w();});globalThis.__uncheck=uncheck;globalThis.__abiStr=abiStr;globalThis.__setPending=ids=>{pending=ids==null?null:new Set(ids);};globalThis.__gReset=()=>{geckoCache=null;};');
 const rowsTxt=()=>els.lb.tBodies[0].innerHTML.split('</tr>').filter(x=>x.includes('<td')).map(r=>r.replace(/<button class="fav[^>]*>[^<]*<\/button>/g,'').replace(/<span class="src"[^>]*>rev<\/span>/,'[rev]').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim());
 let failures=0;const check=(name,fn)=>{try{fn();console.log('ok   ',name);}catch(e){failures++;console.log('FAIL ',name,'-',e.message);}};
 setTimeout(async()=>{
@@ -232,16 +236,33 @@ setTimeout(async()=>{
   check('check any token: a curated token\'s address opens its board page instead',()=>{assert.strictEqual(__view(),'token');assert.strictEqual(S.sel,__T.find(t=>t.sym==='UNI').id);assert.deepStrictEqual(S.checked,[]);});
   await __ckCheck('eth','  '+A.toUpperCase().replace('0X','0x')+' ');await __ckIdle();
   check('check any token: a token is read on-chain, saved, and gets its own page with its burns',()=>{assert.deepStrictEqual(S.checked[0],{chain:'eth',addr:A,sym:'TST',name:'Test <b>Token</b>'});assert.strictEqual(S.sel,id);assert.strictEqual(__view(),'token');
-    const d=els.detail.innerHTML;assert(/Checked token, not on the board/.test(d));assert(/TST <span>Test &lt;b&gt;Token&lt;\/b&gt;<\/span>/.test(d),'name escaped');assert(/Latest burns/.test(d)&&/burn transfers in the last year/.test(d));assert(!/data-fav=/.test(d.split('</h2>')[0]),'no star');
+    const d=els.detail.innerHTML;assert(/Checked token, not on the board/.test(d));assert(/TST <span>Test &lt;b&gt;Token&lt;\/b&gt;<\/span>/.test(d),'name escaped');assert(/Latest burns/.test(d)&&/burn transfers in the last year/.test(d));assert(/data-fav="eth:0x0{38}cc"/.test(d.split('</h2>')[0]),'star');
     assert(S.cache[id]&&Object.keys(S.cache[id].days).length>10);assert(/href="#check=eth:0x0{38}cc"/.test(els.ckList.innerHTML));});
   check('check any token: never ranked, never on the board or in the ranking beside a page',()=>{__go('#');__renderAll();assert(!rowsTxt().some(r=>/ TST /.test(r)));assert.strictEqual(__order().length,__T.length);__go('#check=eth:'+A);assert(!/TST/.test(els.railList.innerHTML));});
   check('check any token: the share link reopens it; an unknown link checks it first',()=>{__go('#uni');__go('#check=eth:'+A);assert.strictEqual(S.sel,id);assert.strictEqual(__view(),'token');});
+  {const keepF=S.favs.slice();S.favs=['uni'];toggleFav('eth:'+A);
+   check('check any token: ☆ adds a checked token to favourites and its reading card, but not to the share link',()=>{assert(S.favs.includes('eth:'+A));__go('#');__renderAll();assert(/href="#check=eth:0x0{38}cc"/.test(els.readings.innerHTML));
+     __go('#settings');assert(/href="#check=eth:0x0{38}cc"/.test(els.favList.innerHTML));assert(/#watch=uni$/.test(els.favLink.value),els.favLink.value);assert(!rowsTxt().some(r=>/ TST /.test(r)),'still not on the board');});
+   check('check any token: "Ask for a review" opens a prefilled GitHub request with public figures only',()=>{__go('#check=eth:'+A);const m=/href="(https:\/\/github\.com\/Charles0xhorizonxyz\/token-furnace-watch\/issues\/new\?[^"]+)"/.exec(els.detail.innerHTML);assert(m,'no review link');
+     const url=m[1].replace(/&amp;/g,'&'),q=new URL(url).searchParams;assert.strictEqual(q.get('title'),'Review request: TST on Ethereum');const body=q.get('body');
+     for(const x of ['Contract: '+A,'Chain: Ethereum','#check=eth:'+A,'Net burn / yr (unchecked):','Burn transfers in the last year:'])assert(body.includes(x),x);assert(!url.includes('SECRET'),'no key');});
+   S.favs=keepF;}
   check('check any token: an old-style bytes32 name is read too',()=>{assert.strictEqual(__abiStr('0x'+Buffer.from('MKR').toString('hex').padEnd(64,'0')),'MKR');assert.strictEqual(__abiStr('0x'),'');});
   await __ckCheck('polygon','0x00000000000000000000000000000000000000dd');await __ckIdle();const pt=S.checked.find(c=>c.chain==='polygon');
   check('check any token: a network the key doesn\'t cover says so, without showing the key',()=>{const s=els.status.textContent;assert(/TST/.test(s)&&/Polygon|enable|network/i.test(s),s);assert(!s.includes('SECRET-key_123abc'));});
-  check('check any token: Remove forgets it and its saved data',()=>{__uncheck(id);assert(!S.checked.some(c=>c.addr===A));assert(!S.cache[id]);assert(!/0x0{38}cc/.test(els.ckList.innerHTML));__uncheck('chk:polygon:'+pt.addr);assert.deepStrictEqual(S.checked,[]);});
+  check('check any token: Remove forgets it, its saved data and its ☆',()=>{S.favs.push('eth:'+A);__uncheck(id);assert(!S.favs.includes('eth:'+A));assert(!S.checked.some(c=>c.addr===A));assert(!S.cache[id]);assert(!/0x0{38}cc/.test(els.ckList.innerHTML));__uncheck('chk:polygon:'+pt.addr);assert.deepStrictEqual(S.checked,[]);});
   for(let i=0;i<12;i++){await __ckCheck('base','0x'+String(i+1).padStart(40,'e'));await __ckIdle();}
   check('check any token: at most 10 kept, the oldest dropped with its data',()=>{assert.strictEqual(S.checked.length,10);assert.strictEqual(S.checked[0].addr,'0x'+'12'.padStart(40,'e'));assert(!S.checked.some(c=>c.addr==='0x'+'1'.padStart(40,'e')));});
+  for(const c of S.checked.slice())__uncheck('chk:'+c.chain+':'+c.addr);
+  els.ckAddr.value='zzzz';await __ckSubmit();const s0=els.ckMsg.textContent;els.ckAddr.value='dai';await __ckSubmit();const r1=els.ckRes.innerHTML;
+  check('check any token: a name finds candidates through CoinGecko (unsafe pictures dropped, names escaped); nothing found says so',()=>{assert(/Nothing found for "zzzz"/.test(s0),s0);
+    assert(/data-ckcoin="dai"/.test(r1)&&/data-ckcoin="multi"/.test(r1));assert(!/javascript:/.test(r1));assert(/Multi &lt;i&gt;chain&lt;\/i&gt;/.test(r1));});
+  await __ckPick('multi');const r2=els.ckRes.innerHTML,pm2=els.ckMsg.textContent;await __ckPick('native-only');const pm3=els.ckMsg.textContent;
+  check('check any token: a token on several chains offers the supported ones; one with no contract here says so',()=>{assert(/several chains/.test(pm2),pm2);assert(/data-ckchain="eth"/.test(r2)&&/data-ckchain="base"/.test(r2));assert(!/solana|unknownchain|So1aNa/.test(r2));
+    assert(/no token contract on Ethereum, Base, Arbitrum, BNB Chain or Polygon/.test(pm3),pm3);});
+  await __ckPick('dai');await __ckIdle();
+  check('check any token: picking a token on one chain checks it straight away',()=>{assert(S.checked.some(c=>c.addr===A&&c.chain==='eth'));assert.strictEqual(S.sel,id);});
+  for(const c of S.checked.slice())__uncheck('chk:'+c.chain+':'+c.addr);
   S.key='';await __ckCheck('base','0x'+'ff'.padStart(40,'0'));
   check('check any token: without a key it asks for one',()=>assert(/add it in Settings/.test(els.ckMsg.textContent)));
   for(const c of S.checked.slice())__uncheck('chk:'+c.chain+':'+c.addr);S.key=keepKey;__go('#');}

@@ -177,8 +177,10 @@ tokens (one request for all tokens, via each token's `cg`/`gecko` id); they are 
 
 ## Check any token
 
-Under the leaderboard, **Check any token** takes a chain (Ethereum, Base, Arbitrum, BNB Chain, Polygon) and an ERC-20
-contract address. With the visitor's Alchemy key it reads the token the same way as the curated on-chain tokens
+Under the leaderboard, **Check any token** takes a token's name or symbol, or a chain (Ethereum, Base, Arbitrum, BNB Chain,
+Polygon) and an ERC-20 contract address. A name or symbol is looked up on CoinGecko (search, then the coin's contract
+addresses); a token on one supported chain is checked straight away, one on several offers a button per chain.
+With the visitor's Alchemy key it reads the token the same way as the curated on-chain tokens
 (transfers to the dead and zero addresses as burned, from the zero address as minted, last 365 days; supply from a
 public RPC, price from DexScreener) and opens a page for it at `#check=<chain>:<address>`, which can be shared.
 
@@ -189,7 +191,13 @@ public RPC, price from DexScreener) and opens a page for it at `#check=<chain>:<
 - Before saving, the address is checked: 0x + 40 hex characters, a contract on that chain, with `decimals()`.
   A curated token's address opens its board page instead. Symbol and name come from the contract.
 - Up to 10 checked tokens are kept in the browser (`checked` in `furnacewatch.v1`), with their daily totals;
-  **Remove** forgets one and its data. They have no star and are not in phone readings.
+  **Remove** forgets one and its data.
+- A checked token can be starred (☆): it then shows in "Your favourites" and its daily reading on the site, with a
+  `#check=` link. It is not in phone readings (those need no key) or in the favourites share link (board tokens only).
+- **Ask for a review ↗** opens a prefilled GitHub issue (title "Review request: SYMBOL on Chain", body with the
+  contract, chain, link and the page's public figures; never the key). It needs a GitHub account. A checked token
+  never joins the board by itself: the team checks that the burns are a recurring, revenue-funded programme, adds it
+  to the curated list and publishes; from then on its figures update automatically.
 
 ## Table features
 

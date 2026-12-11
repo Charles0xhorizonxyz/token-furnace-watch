@@ -221,12 +221,14 @@ th[aria-sort] {color:var(--ink)}
 <div class="card" id="checkCard">
   <div class="hd"><h2>Check any token</h2><button class="help" data-help="hCheck" aria-controls="hCheck" aria-expanded="false" aria-label="About checking a token">?</button></div>
   <div class="helpbox" id="hCheck" hidden><ul>
-   <li>Paste an ERC-20 contract address and pick its chain. The site reads the token's transfers to the dead and zero addresses, and its mints, over the last year, through your Alchemy key, with the same method as the board.</li>
+   <li>Type a token's name or symbol (found through CoinGecko), or paste its ERC-20 contract address and pick its chain. The site reads the token's transfers to the dead and zero addresses, and its mints, over the last year, through your Alchemy key, with the same method as the board.</li>
    <li>A checked token is <b>not ranked</b> and its figures are <b>unchecked</b>: "burned" here only means sent to the dead or zero address, which may be users burning, a bridge, or a one-off.</li>
-   <li>Kept in this browser (up to 10) and shareable by its link. Native coins and Solana tokens are not supported here yet.</li>
+   <li>Kept in this browser (up to 10) and shareable by its link; ☆ adds it to your favourites. Native coins and Solana tokens are not supported here yet.</li>
+   <li>Think it belongs on the board? "Ask for a review" on its page opens a request to the team on GitHub. Tokens join the board only after a check that the burns are a real, recurring programme.</li>
   </ul></div>
-  <div class="keyrow"><select id="ckChain" aria-label="Chain"></select><input id="ckAddr" placeholder="Token contract address (0x…)" aria-label="Token contract address" autocomplete="off" spellcheck="false"><button id="ckGo" class="primary">Check</button></div>
+  <div class="keyrow"><input id="ckAddr" placeholder="Name, symbol or contract address" aria-label="Token name, symbol or contract address" autocomplete="off" spellcheck="false"><select id="ckChain" aria-label="Chain, for a pasted address"></select><button id="ckGo" class="primary">Check</button></div>
   <p class="note" id="ckMsg" role="status"></p>
+  <ul class="favs" id="ckRes"></ul>
   <ul class="favs" id="ckList"></ul>
 </div>
 
@@ -415,7 +417,7 @@ const noKey=m=>{m=String(m??'');if(S&&S.key)for(const k of [S.key,encodeURICompo
 const setStatus=(m,err)=>{$('status').textContent=noKey(m);$('status').className=err?'err':'';};
 
 const fresh=()=>({key:'',cache:{},sel:TOKENS[0].id,welcomed:false,profiles:{},logos:{},mkt:null,favs:[],visit:null,push:{on:false,mode:'daily'},checked:[]});
-function load(){try{const s=JSON.parse(localStorage.getItem(KEY)||localStorage.getItem(OLD_KEY));if(s)return {key:s.key||'',cache:s.cache||{},sel:s.sel||TOKENS[0].id,welcomed:!!s.welcomed,profiles:s.profiles||{},logos:s.logos||{},mkt:s.mkt||null,checked:Array.isArray(s.checked)?s.checked.filter(c=>c&&CHECK_CHAINS.includes(c.chain)&&/^0x[0-9a-f]{40}$/.test(c.addr)&&typeof c.sym==='string').slice(0,CHECK_MAX):[],visit:s.visit||null,push:{on:!!(s.push&&s.push.on),mode:s.push&&s.push.mode==='notable'?'notable':'daily'},favs:Array.isArray(s.favs)?s.favs.filter(f=>TOKENS.some(t=>t.sym.toLowerCase()===f)):[]};}catch(e){}return fresh();}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY)||localStorage.getItem(OLD_KEY));if(s)return {key:s.key||'',cache:s.cache||{},sel:s.sel||TOKENS[0].id,welcomed:!!s.welcomed,profiles:s.profiles||{},logos:s.logos||{},mkt:s.mkt||null,checked:Array.isArray(s.checked)?s.checked.filter(c=>c&&CHECK_CHAINS.includes(c.chain)&&/^0x[0-9a-f]{40}$/.test(c.addr)&&typeof c.sym==='string').slice(0,CHECK_MAX):[],visit:s.visit||null,push:{on:!!(s.push&&s.push.on),mode:s.push&&s.push.mode==='notable'?'notable':'daily'},favs:Array.isArray(s.favs)?s.favs.filter(f=>TOKENS.some(t=>t.sym.toLowerCase()===f)||/^[a-z]+:0x[0-9a-f]{40}$/.test(f)):[]};}catch(e){}return fresh();}
 let S=load(), live={}, charts={}, period='w';
 let pending=null; // ids still loading in the current refresh; null = the first refresh hasn't started, so all are pending
 const ckLoading=new Set(); // checked tokens being read right now
@@ -728,7 +730,7 @@ function renderDetail(){
   const t=tokById(S.sel)||TOKENS[0], a=analyse(t), ch=CHAINS[t.chain], L=live[t.id];
   const pct=v=>a.circ?fmt(v/a.circ*100,3)+'%':'';
   $('detail').innerHTML=`<div class="card">
-   <div class="hd"><div><h2 class="tokh">${esc(t.sym)} <span>${esc(t.name)}</span> ${t.adhoc?'':favBtn(t)}</h2><p class="note" style="margin:4px 0 0">${t.name===ch.name?'':esc(ch.name)+' · '}<a href="${t.link||ch.ex+'/token/'+esc(t.addr)}" target="_blank" rel="noopener noreferrer">${t.label?esc(t.label):short(t.addr)}</a></p></div><div class="ctl"><span class="tag ${a.st[1]}">${a.st[0]}</span>${helpBtn('hTok','How to read these figures')}</div></div>
+   <div class="hd"><div><h2 class="tokh">${esc(t.sym)} <span>${esc(t.name)}</span> ${favBtn(t)}</h2><p class="note" style="margin:4px 0 0">${t.name===ch.name?'':esc(ch.name)+' · '}<a href="${t.link||ch.ex+'/token/'+esc(t.addr)}" target="_blank" rel="noopener noreferrer">${t.label?esc(t.label):short(t.addr)}</a></p></div><div class="ctl"><span class="tag ${a.st[1]}">${a.st[0]}</span>${helpBtn('hTok','How to read these figures')}</div></div>
    <div class="helpbox" id="hTok"${helpOpen.has('hTok')?'':' hidden'}><ul>
     <li><b>Net burn per year</b>: burned minus minted over the last ${t.win||90} days, annualised, as a share of circulating supply.</li>
     <li><b>Trend</b>: ${t.win?'not shown: a quarterly burn makes a 30-day comparison meaningless.':'the last 30 days\' daily pace against the 90 days before. Noisy for tokens that burn in big, occasional batches.'}</li>
@@ -853,10 +855,10 @@ function reading(t,a,day){
 
 // the board's card: today's reading for each favourite, then unusual days since the last visit
 function renderReadings(){
-  const box=$('readings'),favs=TOKENS.filter(isFav);if(!favs.length){box.hidden=true;return;}
+  const box=$('readings'),favs=favToks();if(!favs.length){box.hidden=true;return;}
   const rows=[],missed=[];
   for(const t of favs){const a=analyse(t),R=reading(t,a);
-    rows.push(`<div class="rd"><a class="rh" href="#${slug(t)}">${logo(t)}${esc(t.sym)}${R?' <span class="tag '+R.cls+'">'+esc(R.label)+'</span>':''}</a><div class="rt">${R?esc(R.text)+'<small>'+esc(tick(Date.parse(R.day+'T12:00:00Z')))+'</small>':'<small>'+(keyless(t)||S.key?'Loading…':'Needs your key')+'</small>'}</div></div>`);
+    rows.push(`<div class="rd"><a class="rh" href="${tokLink(t)}">${logo(t)}${esc(t.sym)}${R?' <span class="tag '+R.cls+'">'+esc(R.label)+'</span>':''}</a><div class="rt">${R?esc(R.text)+'<small>'+esc(tick(Date.parse(R.day+'T12:00:00Z')))+'</small>':'<small>'+(keyless(t)||S.key?'Loading…':'Needs your key')+'</small>'}</div></div>`);
     if(R&&prevVisit){for(let d=Date.parse(R.day+'T00:00:00Z')-DAY;d>prevVisit-DAY&&d>Date.parse(R.day+'T00:00:00Z')-8*DAY;d-=DAY){const X=reading(t,a,dkey(d));if(X&&X.notable)missed.push(X);}}}
   box.hidden=false;box.innerHTML=`<div class="hd"><h2>Your favourites, latest day</h2>${helpBtn('hRead','How readings work')}</div>
    <div class="helpbox" id="hRead"${helpOpen.has('hRead')?'':' hidden'}><ul>
@@ -866,7 +868,7 @@ function renderReadings(){
     <li>Readings can come to your phone every morning: see <a href="#settings">Settings</a>.</li>
    </ul></div>
    ${rows.join('')}
-   ${missed.length?'<p class="rnote"><b style="color:var(--ink)">Since your last visit:</b> '+missed.slice(0,6).map(X=>`<a href="#${slug(X.t)}">${esc(X.t.sym)}</a> ${esc(tick(Date.parse(X.day+'T12:00:00Z')).replace(/ \d\d$/,''))}: ${esc(X.label)}`).join(' · ')+'</p>':''}`;
+   ${missed.length?'<p class="rnote"><b style="color:var(--ink)">Since your last visit:</b> '+missed.slice(0,6).map(X=>`<a href="${tokLink(X.t)}">${esc(X.t.sym)}</a> ${esc(tick(Date.parse(X.day+'T12:00:00Z')).replace(/ \d\d$/,''))}: ${esc(X.label)}`).join(' · ')+'</p>':''}`;
 }
 /* ---- phone readings: the site's own notifications (Web Push), sent each morning by tools/daily.js with the code below ---- */
 // The helper (worker/worker.mjs) keeps each device's anonymous push address, favourites, bars and mode. Empty = not set up.
@@ -968,10 +970,16 @@ function drawPer(t,a){
 const slug=t=>t.sym.toLowerCase();
 /* ---- favourites: token symbols kept in this browser; a link (#watch=uni,bnb) carries them to another device or person ---- */
 let shared=null;
-const isFav=t=>S.favs.includes(slug(t));
-const favBtn=t=>{const on=isFav(t);return `<button class="fav${on?' faved':''}" data-fav="${slug(t)}" aria-pressed="${on}" aria-label="${on?'Remove':'Add'} ${esc(t.sym)} ${on?'from':'to'} favourites" title="${on?'Remove from':'Add to'} favourites">${on?'★':'☆'}</button>`;};
-function toggleFav(s){if(!TOKENS.some(t=>slug(t)===s))return;const i=S.favs.indexOf(s);if(i<0)S.favs.push(s);else S.favs.splice(i,1);save();renderAll();pushSync();}
-const shareLink=()=>(typeof location!=='undefined'?location.href.split('#')[0]:'')+'#watch='+S.favs.join(',');
+// a favourite is a board token's symbol (uni) or a checked token's chain:address (eth:0x…)
+const favKey=t=>t.adhoc?t.chain+':'+t.addr:slug(t);
+const favTok=s=>TOKENS.find(t=>slug(t)===s)||checkedToks().find(t=>favKey(t)===s)||null;
+const tokLink=t=>t.adhoc?ckLink(t):'#'+slug(t);
+const isFav=t=>S.favs.includes(favKey(t));
+const favToks=()=>[...TOKENS.filter(isFav),...checkedToks().filter(isFav)];
+const favBtn=t=>{const on=isFav(t);return `<button class="fav${on?' faved':''}" data-fav="${esc(favKey(t))}" aria-pressed="${on}" aria-label="${on?'Remove':'Add'} ${esc(t.sym)} ${on?'from':'to'} favourites" title="${on?'Remove from':'Add to'} favourites">${on?'★':'☆'}</button>`;};
+function toggleFav(s){if(!favTok(s))return;const i=S.favs.indexOf(s);if(i<0)S.favs.push(s);else S.favs.splice(i,1);save();renderAll();pushSync();}
+// the share link carries board tokens only: a checked token is personal and unchecked
+const shareLink=()=>(typeof location!=='undefined'?location.href.split('#')[0]:'')+'#watch='+S.favs.filter(s=>TOKENS.some(t=>slug(t)===s)).join(',');
 const parseWatch=h=>h.slice(6).split(',').map(x=>x.trim()).filter((x,i,a)=>x&&a.indexOf(x)===i&&TOKENS.some(t=>slug(t)===x));
 function renderShare(){$('shareIn').hidden=!shared;if(shared)$('shareList').innerHTML=shared.map(s=>esc(TOKENS.find(t=>slug(t)===s).sym)).join(', ');}
 function takeShare(mode){if(shared&&mode!=='ignore'){S.favs=mode==='replace'?shared.slice():[...new Set([...S.favs,...shared])];save();pushSync();}shared=null;go('#');renderAll();}
@@ -1028,8 +1036,8 @@ function renderRail(){
 function renderSettings(){
   const has=!!S.key;
   const n=S.favs.length;$('favCount').textContent=n?n+' token'+(n>1?'s':''):'None yet';
-  $('favList').innerHTML=n?S.favs.map(s=>{const t=TOKENS.find(x=>slug(x)===s);return `<li><a href="#${s}">${logo(t)}${esc(t.sym)}</a><button class="fav faved" data-fav="${s}" aria-label="Remove ${esc(t.sym)} from favourites" title="Remove">✕</button></li>`;}).join(''):'<li class="empty">Tap ☆ next to any token to add it here.</li>';
-  $('favShare').hidden=!n;$('favLink').value=n?shareLink():'';
+  $('favList').innerHTML=n?S.favs.map(s=>{const t=favTok(s);if(!t)return '';return `<li><a href="${tokLink(t)}">${logo(t)}${esc(t.sym)}</a><button class="fav faved" data-fav="${esc(s)}" aria-label="Remove ${esc(t.sym)} from favourites" title="Remove">✕</button></li>`;}).join(''):'<li class="empty">Tap ☆ next to any token to add it here.</li>';
+  const nb=S.favs.filter(s=>TOKENS.some(t=>slug(t)===s)).length;$('favShare').hidden=!nb;$('favLink').value=nb?shareLink():'';
   renderShare();
   if($('qrBox').dataset.l&&$('qrBox').dataset.l!==(n?shareLink():'')){$('qrBox').hidden=true;$('qrBox').dataset.l='';$('favQr').textContent='Show QR code';}
   $('profDot').className='dot'+(has?' ok':'');
@@ -1137,7 +1145,7 @@ async function checkToken(chain,addr){
   const cur=TOKENS.find(x=>x.chain===chain&&x.addr.toLowerCase()===addr);if(cur){ckMsg('');go('#'+slug(cur));return;}
   if(!S.key)return ckMsg('Checking a token reads its transfers through your Alchemy key: add it in Settings first.',true);
   const done=checkedToks().find(x=>x.chain===chain&&x.addr===addr);if(done){ckMsg('');go(ckLink(done));return;}
-  $('ckGo').disabled=true;ckMsg('Checking the contract on '+CHAINS[chain].name+'…');
+  $('ckGo').disabled=true;$('ckRes').innerHTML='';ckMsg('Checking the contract on '+CHAINS[chain].name+'…');
   try{
     const rpc=async(method,params)=>{const r=await fetch(CHAINS[chain].rpc,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})});const j=await r.json();if(j.error)throw new Error(j.error.message||'RPC error');return j.result;};
     const code=await rpc('eth_getCode',[addr,'latest']);
@@ -1151,7 +1159,7 @@ async function checkToken(chain,addr){
   }catch(e){ckMsg('Could not read the contract: '+e.message,true);}
   finally{$('ckGo').disabled=false;}
 }
-function uncheck(id){const t=checkedToks().find(x=>x.id===id);if(!t)return;S.checked=S.checked.filter(c=>'chk:'+c.chain+':'+c.addr!==id);delete S.cache[id];delete (S.profiles||{})[id];delete live[id];save();
+function uncheck(id){const t=checkedToks().find(x=>x.id===id);if(!t)return;S.favs=S.favs.filter(f=>f!==favKey(t));S.checked=S.checked.filter(c=>'chk:'+c.chain+':'+c.addr!==id);delete S.cache[id];delete (S.profiles||{})[id];delete live[id];save();
   if(S.sel===id){S.sel=TOKENS[0].id;go('#');}renderAll();}
 // a checked token's page loads (and refreshes) its own data when opened
 async function loadChecked(t){
@@ -1163,6 +1171,40 @@ async function loadChecked(t){
   catch(e){setStatus(t.sym+': '+e.message,true);}
   finally{ckLoading.delete(t.id);if(view==='token'&&S.sel===t.id)renderDetail();}
 }
+// a prefilled request on the project's GitHub, with the token's public figures (never the key)
+function reviewUrl(t,a){
+  const page=(typeof location!=='undefined'?location.href.split('#')[0]:'')+ckLink(t);
+  const body=['Please review this token for the board.','','- Token: '+t.name+' ('+t.sym+')','- Chain: '+CHAINS[t.chain].name,'- Contract: '+t.addr,'- Checked page: '+page,
+    '- Net burn / yr (unchecked): '+(a.yr==null?'not available':fmt(a.yr,2)+'%'),'- Burn transfers in the last year: '+(a.has?fmt(a.n1y):'not loaded'),'',
+    'What funds the burns, and where is it announced? (optional)',''].join('\n');
+  return 'https://github.com/Charles0xhorizonxyz/token-furnace-watch/issues/new?title='+encodeURIComponent('Review request: '+t.sym+' on '+CHAINS[t.chain].name)+'&body='+encodeURIComponent(body);
+}
+// find a token by name or symbol: CoinGecko search, then the coin's contracts on the chains supported here
+const CG_TO_CHAIN={ethereum:'eth',base:'base','arbitrum-one':'arb','binance-smart-chain':'bsc','polygon-pos':'polygon'};
+let ckSeq=0;
+async function searchToken(q){
+  const n=++ckSeq;ckMsg('Searching for "'+q+'"…');$('ckRes').innerHTML='';
+  try{const r=await fetch('https://api.coingecko.com/api/v3/search?query='+encodeURIComponent(q));if(!r.ok)throw new Error('CoinGecko '+r.status);
+    const coins=((await r.json()).coins||[]).slice(0,6);if(n!==ckSeq)return;
+    if(!coins.length)return ckMsg('Nothing found for "'+q+'". Try the symbol, or paste the contract address.',true);
+    ckMsg('Which one?');
+    $('ckRes').innerHTML=coins.map(c=>{const u=safeUrl(c.thumb);return `<li><button class="small" data-ckcoin="${esc(c.id)}">${u?`<img src="${esc(u)}" width="18" height="18" alt="" referrerpolicy="no-referrer"> `:''}<b>${esc(c.symbol)}</b>&nbsp;${esc(c.name)}</button></li>`;}).join('');
+  }catch(e){if(n===ckSeq)ckMsg('Search is unavailable right now ('+e.message+'). Paste the contract address instead.',true);}
+}
+async function pickCoin(id){
+  const n=++ckSeq;ckMsg('Finding its contract…');$('ckRes').innerHTML='';
+  try{const r=await fetch('https://api.coingecko.com/api/v3/coins/'+encodeURIComponent(id)+'?localization=false&tickers=false&market_data=false&community_data=false&developer_data=false&sparkline=false');if(!r.ok)throw new Error('CoinGecko '+r.status);
+    const j=await r.json();if(n!==ckSeq)return;
+    const pl=Object.entries(j.platforms||{}).map(([p,a])=>[CG_TO_CHAIN[p],String(a||'').trim().toLowerCase()]).filter(([c,a])=>c&&/^0x[0-9a-f]{40}$/.test(a));
+    if(!pl.length)return ckMsg(String(j.name||id)+' has no token contract on Ethereum, Base, Arbitrum, BNB Chain or Polygon, so it can\'t be checked here.',true);
+    if(pl.length===1)return checkToken(pl[0][0],pl[0][1]);
+    ckMsg(String(j.name||id)+' is on several chains. Which one?');
+    $('ckRes').innerHTML=pl.map(([c,a])=>`<li><button class="small" data-ckchain="${c}" data-ckaddr="${a}">${esc(CHAINS[c].name)}</button></li>`).join('');
+  }catch(e){if(n===ckSeq)ckMsg('Could not look up its contract ('+e.message+'). Paste the contract address instead.',true);}
+}
+// the Check button: an address is checked on the chosen chain; anything else is searched by name
+function ckSubmit(){const v=$('ckAddr').value.trim();if(!v)return ckMsg('Type a name, a symbol or a contract address.',true);
+  if(/^0x/i.test(v))return checkToken($('ckChain').value,v);if(v.length<2)return ckMsg('Type at least two letters.',true);return searchToken(v);}
 // warnings for a checked token, from its own data
 function adhocHtml(t,a){
   const w=[],senders=new Map();for(const x of a.txs)senders.set(x.from,(senders.get(x.from)||0)+1);
@@ -1172,7 +1214,7 @@ function adhocHtml(t,a){
   if(a.fragile)w.push('Large mints nearly cancel the burns: the net figure depends on timing.');
   if(live[t.id]===null)w.push('The supply could not be read, so the share of supply is missing.');
   if(!S.key)w.push('Add your Alchemy key in Settings to load this token\'s burns.');
-  return `<div class="adhoc"><b>Checked token, not on the board.</b> Unranked, and its figures are unchecked: every transfer to the dead or zero address counts as burned.${isPending(t)?' <span class="tag t-mute"><i class="spin" aria-hidden="true"></i>Loading…</span>':''} <button class="small" data-unck="${esc(t.id)}">Remove</button>${w.length?'<ul>'+w.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':''}</div>`;
+  return `<div class="adhoc"><b>Checked token, not on the board.</b> Unranked, and its figures are unchecked: every transfer to the dead or zero address counts as burned.${isPending(t)?' <span class="tag t-mute"><i class="spin" aria-hidden="true"></i>Loading…</span>':''} <span class="ctl" style="margin-top:8px"><a class="btnlink small" href="${esc(reviewUrl(t,a))}" target="_blank" rel="noopener noreferrer">Ask for a review ↗</a><button class="small" data-unck="${esc(t.id)}">Remove</button></span><span class="note" style="display:block;margin:4px 0 0">A review request opens on GitHub (free account needed); tokens join the board only after the team checks the burns are a real, recurring programme.</span>${w.length?'<ul>'+w.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':''}</div>`;
 }
 async function doRefresh(){
   const errs=[];pending=new Set(TOKENS.filter(t=>keyless(t)||S.key).map(t=>t.id));renderProg();
@@ -1202,8 +1244,8 @@ $('shareReplace').onclick=()=>takeShare('replace');$('shareAdd').onclick=()=>tak
 $('pushOn').onclick=pushOn;$('pushOff').onclick=()=>pushOff();
 $('pushMode').onclick=e=>{const b=e.target.closest('button[data-m]');if(!b)return;S.push.mode=b.dataset.m;save();renderPush();pushSync();};
 $('favQr').onclick=showQr;
-$('ckGo').onclick=()=>checkToken($('ckChain').value,$('ckAddr').value);
-$('ckAddr').onkeydown=e=>{if(e.key==='Enter')checkToken($('ckChain').value,$('ckAddr').value);};
+$('ckGo').onclick=ckSubmit;
+$('ckAddr').onkeydown=e=>{if(e.key==='Enter')ckSubmit();};
 $('favCopy').onclick=async()=>{const b=$('favCopy');try{await navigator.clipboard.writeText(shareLink());b.textContent='Copied ✓';}catch(e){$('favLink').select&&$('favLink').select();b.textContent='Select and copy';}setTimeout(()=>b.textContent='Copy link',2500);};
 // two clicks, so one stray tap doesn't wipe the key
 let wipeArmed=0;
@@ -1234,7 +1276,7 @@ const tm=$('tokenMain');
 if(tm.addEventListener){let sx=null,sy=0;
   tm.addEventListener('touchstart',e=>{sx=e.target.closest('.scroll,.fig')?null:e.touches[0].clientX;sy=e.touches[0].clientY;},{passive:true});
   tm.addEventListener('touchend',e=>{if(sx==null)return;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;sx=null;if(Math.abs(dx)>70&&Math.abs(dx)>2*Math.abs(dy))step(dx<0?1:-1);},{passive:true});}
-if(document.addEventListener)document.addEventListener('click',e=>{const t=e.target;if(!t||!t.closest)return;const f=t.closest('[data-fav]');if(f){toggleFav(f.dataset.fav);return;}const u=t.closest('[data-unck]');if(u){uncheck(u.dataset.unck);return;}const b=t.closest('[data-help]');if(b){toggleHelp(b);return;}if(!t.closest('.helpbox'))closeHelp();});
+if(document.addEventListener)document.addEventListener('click',e=>{const t=e.target;if(!t||!t.closest)return;const f=t.closest('[data-fav]');if(f){toggleFav(f.dataset.fav);return;}const u=t.closest('[data-unck]');if(u){uncheck(u.dataset.unck);return;}const cc=t.closest('[data-ckcoin]');if(cc){pickCoin(cc.dataset.ckcoin);return;}const cn=t.closest('[data-ckchain]');if(cn){checkToken(cn.dataset.ckchain,cn.dataset.ckaddr);return;}const b=t.closest('[data-help]');if(b){toggleHelp(b);return;}if(!t.closest('.helpbox'))closeHelp();});
 if(document.addEventListener)document.addEventListener('scroll',e=>{if(e.target&&e.target.classList&&e.target.classList.contains('scroll'))moreHints();},true);
 if(window.addEventListener)window.addEventListener('resize',moreHints);
 if(window.addEventListener)window.addEventListener('hashchange',()=>{const run=()=>route(location.hash);if(document.startViewTransition)document.startViewTransition(run);else run();});
