@@ -69,7 +69,7 @@ export const CHAINS = [
       ['PYUSD', '0x46850aD61C2B7d64d08c9C754F45254596696984', 6, 'stable'],
     ] },
   { id: 'polygon', dx: 'Polygon', name: 'Polygon', explorer: 'https://polygonscan.com/address/',
-    rpc: ['https://polygon.drpc.org'], batch: 10,
+    rpc: ['https://polygon.drpc.org'], batch: 10, pace: 400,
     pools: ['0xb032b2a2e4d3d8e7340a667e24de723a7e4db716', A6],
     tokens: [
       ['POL', null, 18, 'pol'],
@@ -86,7 +86,7 @@ export const CHAINS = [
       ['PONKE', '0x4A0c64af541439898448659AEdcEC8E8e819FC53', 18, 'base:0x4a0c64af541439898448659aedcec8e8e819fc53'],
     ] },
   { id: 'avax', dx: 'Avalanche', name: 'Avalanche', explorer: 'https://snowtrace.io/address/',
-    rpc: ['https://api.avax.network/ext/bc/C/rpc'], batch: 40,
+    rpc: ['https://api.avax.network/ext/bc/C/rpc'], batch: 20, pace: 200,
     pools: ['0x5168d14786a852edbfcce3173c32cfca3577135f', A6],
     tokens: [
       ['AVAX', null, 18, 'coingecko:avalanche-2'],
@@ -112,7 +112,7 @@ export const CHAINS = [
       ['USDC', '0x176211869cA2b568f2A7D4EE941E073a821EE1ff', 6, 'stable'],
     ] },
   { id: 'chiliz', dx: 'Chiliz Chain', name: 'Chiliz', explorer: 'https://chiliscan.com/address/',
-    rpc: ['https://rpc.chiliz.com'], batch: 10,
+    rpc: ['https://rpc.chiliz.com'], batch: 10, pace: 200,
     pools: ['0x6ca5b30beecbf6b3ae906e5fc34590a38bfc9a67'],
     tokens: [
       ['CHZ', null, 18, 'coingecko:chiliz'],
@@ -131,7 +131,7 @@ export const CHAINS = [
       ['ARG', '0x4394886B1eec08Fe88681462914702dC99D97Eb7', 18, 'coingecko:argentine-football-association-fan-token'],
     ] },
   { id: 'boba', dx: 'Boba', name: 'Boba', explorer: 'https://bobascan.com/address/',
-    rpc: ['https://mainnet.boba.network'], batch: 10,
+    rpc: ['https://mainnet.boba.network'], batch: 10, pace: 200,
     pools: [A6],
     tokens: [['USDT', '0x5DE1677344D3Cb0D7D465c10b72A8f60699C062d', 6, 'stable']] },
   { id: 'metis', dx: 'Metis', name: 'Metis', explorer: 'https://andromeda-explorer.metis.io/address/',
@@ -155,27 +155,28 @@ export const CHAINS = [
 
 // ---------- JSON-RPC ----------
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function rpcPost(url, part) {
+  const res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(part.map(([m, p], id) => ({ jsonrpc: '2.0', id, method: m, params: p }))) });
+  const j = await res.json();
+  const r = new Array(part.length).fill(null);
+  if (Array.isArray(j)) for (const x of j) if (x && 'result' in x) r[x.id] = x.result;
+  return r;
+}
+// Public nodes rate-limit: pace the batches, back off on failure, and retry only the calls that came back empty.
 async function rpcBatch(chain, reqs) {
   const out = new Array(reqs.length).fill(null);
   for (let i = 0; i < reqs.length; i += chain.batch) {
-    const part = reqs.slice(i, i + chain.batch);
-    let got = null;
-    for (let a = 0; a < 5 && !got; a++) {
+    const idx = []; for (let k = i; k < Math.min(i + chain.batch, reqs.length); k++) idx.push(k);
+    let todo = idx;
+    for (let a = 0; a < 9 && todo.length; a++) {
       const url = chain.rpc[a % chain.rpc.length];
-      try {
-        const res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' },
-          body: JSON.stringify(part.map(([m, p], id) => ({ jsonrpc: '2.0', id, method: m, params: p }))) });
-        const j = await res.json();
-        if (Array.isArray(j)) {
-          const r = new Array(part.length).fill(null);
-          for (const x of j) if (x && 'result' in x) r[x.id] = x.result;
-          if (r.every(v => v != null)) got = r;
-        }
-      } catch {}
-      if (!got) await sleep(1500 * (a + 1));
+      try { const r = await rpcPost(url, todo.map(k => reqs[k])); todo.forEach((k, n) => { if (r[n] != null) out[k] = r[n]; }); } catch {}
+      todo = todo.filter(k => out[k] == null);
+      if (todo.length) await sleep(Math.min(30000, 1000 * 2 ** a));
     }
-    if (!got) throw new Error(`${chain.name}: RPC kept failing`);
-    got.forEach((v, k) => { out[i + k] = v; });
+    if (todo.length) throw new Error(`${chain.name}: RPC kept failing`);
+    if (chain.pace) await sleep(chain.pace);
   }
   return out;
 }
@@ -277,8 +278,8 @@ async function main() {
 
   const nowTs = Math.floor(Date.now() / 1000);
   const lastMonday = Math.floor((nowTs - MONDAY) / WEEK) * WEEK + MONDAY;
-  const chains = [];
-  for (const chain of CHAINS) {
+  const chains = [], failed = [];
+  for (const chain of CHAINS) try {
     const head = parseInt(await one(chain, 'eth_blockNumber', []), 16);
     const [headTs] = await blockTs(chain, [head]);
     const entry = { id: chain.id, name: chain.name, explorer: chain.explorer, pools: chain.pools,
@@ -315,7 +316,13 @@ async function main() {
     Object.assign(entry, { created, weeks, blocks, amounts });
     chains.push(entry);
     console.log(chain.name, weeks.length, 'points');
+  } catch (e) {
+    // One chain failing doesn't stop the others: keep its last data, if any, and say so in the log.
+    failed.push(chain.name); console.error('FAILED', chain.name, e.message);
+    const old = prev?.chains?.find(c => c.id === chain.id);
+    if (old) chains.push(old);
   }
+  if (!chains.length || failed.length > CHAINS.length / 2) throw new Error('too many chains failed: ' + failed.join(', '));
 
   // prices
   const ids = [...new Set(CHAINS.flatMap(c => c.tokens.map(t => t[3])).filter(p => p !== 'stable'))];
@@ -358,7 +365,7 @@ async function main() {
   const nowPrices = Object.fromEntries(ids.map(i => [i, now[i] ?? null]));
   const out = { generated: new Date().toISOString(), operator: OPERATOR,
     note: 'Weekly (Monday 00:00 UTC) balances of Dexsport deposit pools, plus a final point at generation time. USD from DefiLlama weekly prices; stablecoins at $1.',
-    nowPrices, chains };
+    nowPrices, failed, chains };
   await mkdir(new URL('../data/', import.meta.url), { recursive: true });
   await writeFile(OUT, JSON.stringify(out));
   console.log('wrote', OUT.pathname);

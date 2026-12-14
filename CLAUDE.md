@@ -23,6 +23,9 @@ ranked by **net burn per year as a % of circulating supply**. Owner: 0xhorizon (
 - `tests/push.test.js`, `tests/serve.test.js` — push encryption/helper, and the preview server. Must pass too.
 - `sw.js`, `manifest.webmanifest`, `icons/` — notifications and Add to Home Screen.
 - `worker/` — push helper and its setup guide; `tools/daily.js` sends the readings, `tools/webpush.js` encrypts and signs.
+- `tools/dexsport-pools.mjs` + `.github/workflows/dexsport-pools.yml` — weekly `data/dexsport-pools.json` for the
+  Dexsport deposit pools card on DESU's page (`dexCard()`/`dexDraw()` in index.html). Public archive nodes + DefiLlama,
+  no keys. Pools and tokens are listed in the script; see README "Dexsport deposit pools".
 
 ## Architecture (all inside the `<script>` at the end of index.html)
 

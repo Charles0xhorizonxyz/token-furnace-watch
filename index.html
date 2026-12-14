@@ -856,7 +856,7 @@ function dexCard(){
    <div class="scroll"><table><thead><tr><th>Chain</th><th>Pool contract</th><th>Held now${dex.desu?'':' (without DESU)'}</th></tr></thead><tbody>
    ${d.chains.flatMap(c=>c.pools.map((p,i)=>`<tr><td style="text-align:left">${i?'':esc(c.name)}</td><td style="text-align:left"><a href="${esc(c.explorer+p)}" target="_blank" rel="noopener noreferrer">${short(p)}</a></td><td>${i?'':usd((M.chain[c.id]||[])[n-1]||0)}</td></tr>`)).join('')}
    </tbody></table></div>
-   <p class="note">${esc(dex.liveNote||'Reading today\'s balances…')} History updated ${esc(tick(Date.parse(d.generated)))}.</p></div>`;
+   <p class="note">${esc(dex.liveNote||'Reading today\'s balances…')} History updated ${esc(tick(Date.parse(d.generated)))}${(d.failed||[]).length?'; '+esc(d.failed.join(', '))+' could not be refreshed that day and show earlier data':''}.</p></div>`;
 }
 function dexDraw(){
   if(dex.state!=='ok'||!$('cDex'))return;
