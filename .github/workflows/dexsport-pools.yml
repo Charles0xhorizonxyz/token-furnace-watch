@@ -3,9 +3,6 @@
 name: Dexsport pools data
 
 on:
-  push:                    # TEMPORARY: builds the first data file on the review branch; remove before merging
-    branches: [dexsport-pools]
-    paths: [tools/dexsport-pools.mjs, .github/workflows/dexsport-pools.yml]
   schedule:
     - cron: '17 3 * * 1'   # Mondays 03:17 UTC, after the weekly point closes
   workflow_dispatch:

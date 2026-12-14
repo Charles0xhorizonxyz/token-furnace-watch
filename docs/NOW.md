@@ -2,7 +2,7 @@
 
 Rewrite this file at the end of every session.
 
-Last updated: 2026-12-11 by the Token Furnace Watch session.
+Last updated: 2026-12-15 by the Dexsport pools session.
 
 ## Done
 
@@ -33,12 +33,20 @@ Last updated: 2026-12-11 by the Token Furnace Watch session.
 - Tests: tests/sim.test.js, tests/push.test.js (encryption matches RFC 8291 Appendix A), tests/serve.test.js, all
   passing. Key-pattern scan of the published tree: clean.
 
+- **Dexsport deposit pools** card on DESU's page, on branch `dexsport-pools` (pull request, not published):
+  what Dexsport holds in its deposit pools on 13 EVM chains, weekly since launch, by token and by chain, today's
+  balances live. Data file built by the new "Dexsport pools data" workflow (first full build ran on the branch, about
+  an hour; weekly updates about 2 minutes). Its numbers matched an independent collection in the browser exactly.
+
 ## Not checked
+- The Dexsport card at 360px on a phone (checked on desktop only); its first scheduled Monday run after merging.
 
 - The first scheduled (not manual) run, 07:15 UTC on 2026-12-12.
 - iPhone (home-screen app) notifications: not tried on a device yet.
 
 ## Waiting on the founder
+- Dexsport pools: review and merge the `dexsport-pools` pull request (squash, as usual). After merging, the workflow
+  commits `data/dexsport-pools.json` to `main` every Monday: say if you'd rather it went elsewhere.
 
 - Whether to store an Alchemy key in GitHub secrets so phone readings can include UNI, BNB and the other key tokens.
 
