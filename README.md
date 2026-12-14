@@ -210,7 +210,7 @@ wallets and pay out winnings, on 13 EVM chains. It is context for DESU, not part
 - **History**: `data/dexsport-pools.json`, a point every Monday 00:00 UTC since each pool opened, plus the time of the
   last run. Built by `tools/dexsport-pools.mjs` from public archive nodes (`eth_getBalance` / `balanceOf` at each
   week's block) and DefiLlama weekly prices; stablecoins count as $1. The **Dexsport pools data** workflow adds the new
-  week every Monday; "Run workflow" with *full* rebuilds it all (about 20 minutes). No keys or secrets.
+  week every Monday; "Run workflow" with *full* rebuilds it all (about an hour). No keys or secrets.
 - **Today**: read live when the page opens, through the visitor's key on the chains Alchemy covers and enabled on the
   key, otherwise through the public node named in the file; valued at the token's latest weekly price.
 - **Left out**: Bitcoin, TRON, Solana, TON and other non-EVM networks (Dexsport routes them through a payment processor's

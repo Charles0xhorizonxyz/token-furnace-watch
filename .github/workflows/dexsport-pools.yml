@@ -1,5 +1,5 @@
 # Rebuilds data/dexsport-pools.json (Dexsport deposit pools, shown on the DESU page) from public nodes and DefiLlama.
-# No secrets needed. Mondays it adds the new week; "Run workflow" with "full" rebuilds everything (about 20 minutes).
+# No secrets needed. Mondays it adds the new week; "Run workflow" with "full" rebuilds everything (about an hour).
 name: Dexsport pools data
 
 on:
@@ -21,7 +21,7 @@ permissions:
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 150   # a full rebuild takes about an hour; weekly updates a few minutes
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

@@ -94,7 +94,7 @@ export const CHAINS = [
       ['USDT', '0x9702230A8Ea53601f5cD2dc00fDBc13d4dF4A8c7', 6, 'stable'],
     ] },
   { id: 'op', dx: 'Optimism', name: 'Optimism', explorer: 'https://optimistic.etherscan.io/address/',
-    rpc: ['https://mainnet.optimism.io', 'https://optimism.drpc.org'], batch: 40,
+    rpc: ['https://optimism.drpc.org', 'https://mainnet.optimism.io'], batch: 10, pace: 300,
     pools: [A6],
     tokens: [
       ['ETH', null, 18, 'coingecko:ethereum'],
