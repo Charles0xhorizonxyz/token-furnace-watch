@@ -1,0 +1,43 @@
+# Rebuilds data/dexsport-pools.json (Dexsport deposit pools, shown on the DESU page) from public nodes and DefiLlama.
+# No secrets needed. Mondays it adds the new week; "Run workflow" with "full" rebuilds everything (about 20 minutes).
+name: Dexsport pools data
+
+on:
+  push:                    # TEMPORARY: builds the first data file on the review branch; remove before merging
+    branches: [dexsport-pools]
+    paths: [tools/dexsport-pools.mjs, .github/workflows/dexsport-pools.yml]
+  schedule:
+    - cron: '17 3 * * 1'   # Mondays 03:17 UTC, after the weekly point closes
+  workflow_dispatch:
+    inputs:
+      full:
+        description: 'Rebuild the whole history (slow) instead of adding new weeks'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Collect pool balances
+        run: |
+          if [ "${{ inputs.full }}" = "true" ] || [ ! -f data/dexsport-pools.json ]; then
+            node tools/dexsport-pools.mjs
+          else
+            node tools/dexsport-pools.mjs --update
+          fi
+      - name: Commit if changed
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
+          git add data/dexsport-pools.json
+          git diff --cached --quiet || git commit -m 'Update Dexsport pools data'
+          git push
