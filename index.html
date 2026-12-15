@@ -37,7 +37,7 @@ button{cursor:pointer}button:hover{border-color:var(--fire2)}button:disabled{opa
 button:focus-visible,input:focus-visible,tr:focus-visible{outline:2px solid var(--fire);outline-offset:2px}
 .primary,.on{background:var(--fire)!important;color:#2a1206!important;border-color:var(--fire)!important}
 .small{padding:5px 10px;min-height:34px;font-size:13px}
-#status{color:var(--mute);font-size:12.5px;text-align:right;min-height:18px;margin:-4px 0 6px}#status.err{color:var(--warn)}
+#status{color:var(--mute);font-size:12.5px;text-align:right;min-height:18px;margin:0 0 8px}#status.err{color:var(--warn)}
 .card{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
 .hd{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:12px}
 h2{font-size:18px;margin:0;font-weight:800}
@@ -87,6 +87,8 @@ a.tag.keytag{text-decoration:none;cursor:pointer;border:1px dashed #6a4a2a}a.tag
 .foot{text-align:center;margin-top:8px}
 /* horizontal scrollbars stay hidden: tables still scroll by swipe, trackpad or shift + wheel */
 .scroll{overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none}.scroll::-webkit-scrollbar{display:none}
+/* on a phone the tables don't fit: a thin bar shows they move sideways (the vertical one stays hidden) */
+@media(max-width:640px){.hd>h2:first-child{flex:1 1 0;min-width:0}.scroll::-webkit-scrollbar-button{display:none}.scroll{scrollbar-width:thin;scrollbar-color:#6a4a2a transparent;padding-bottom:3px}.scroll::-webkit-scrollbar{display:block;height:4px;width:0}.scroll::-webkit-scrollbar-thumb{background:#6a4a2a;border-radius:2px}.scroll.short{scrollbar-width:none}}
 /* with the scrollbar hidden, a soft fade on the right edge shows there is more to scroll to */
 .scroll.short{max-height:340px;overflow-y:auto}.scroll.short thead th{position:sticky;top:0;z-index:1;background:var(--panel)}
 .scroll.more{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 56px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 56px),transparent)}
@@ -110,7 +112,7 @@ a.tag.keytag{text-decoration:none;cursor:pointer;border:1px dashed #6a4a2a}a.tag
 
 <style>
 table{width:100%;border-collapse:collapse;font-size:14px}
-table.known td,table.known th{white-space:normal}table.known td:nth-child(-n+2){white-space:nowrap}
+table.known td,table.known th{white-space:normal}table.known td:nth-child(-n+2),table.known th:nth-child(-n+2){white-space:nowrap;text-align:left}table.known{min-width:640px}table.known th:nth-child(3){width:34%}table.known th:nth-child(4){width:42%}
 th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
 th:nth-child(-n+3),td:nth-child(-n+3){text-align:left}th{color:var(--mute);font-weight:600;font-size:12.5px}
 .scroll{overflow-x:auto}
@@ -121,6 +123,7 @@ th:nth-child(-n+3),td:nth-child(-n+3){text-align:left}th{color:var(--mute);font-
 .fav{background:none!important;border:0!important;min-height:32px;min-width:28px;padding:2px 4px;font-size:17px;line-height:1;color:var(--mute);border-radius:6px}
 .fav:hover{color:var(--warn)}.fav.faved{color:var(--warn)}
 #lb tbody tr.lastfav td{border-bottom:2px solid var(--line)}
+@media(max-width:640px){#lb th,#lb td{padding:9px 7px}#lb td.rank{width:auto;padding:9px 4px}#lb .tokc{gap:7px}}
 .favs{list-style:none;margin:0 0 12px;padding:0;display:flex;flex-wrap:wrap;gap:8px}
 .favs li{display:inline-flex;align-items:center;gap:2px;border:1px solid var(--line);border-radius:999px;padding:2px 4px 2px 10px}
 .favs li a{display:inline-flex;align-items:center;gap:6px;color:var(--ink);text-decoration:none;font-weight:700}
@@ -138,8 +141,9 @@ select{font:600 14px Figtree,sans-serif;background:var(--panel);color:var(--ink)
 .adhoc{border-color:#5a4520;background:rgba(255,192,77,.07);border-radius:10px;border:1px solid #5a4520;padding:10px 14px;margin:0 0 14px;font-size:14px}
 .adhoc ul{margin:6px 0 0;padding-left:18px}
 /* loading: a progress line over the board, grey placeholders in rows still loading, a turning ring in their status */
-.prog{display:flex;align-items:center;gap:10px;margin:0 0 8px;font-size:12.5px;color:var(--mute)}
-.prog .pbar{flex:1;height:4px;border-radius:2px;background:var(--line);overflow:hidden}.prog .pbar i{display:block;height:100%;background:linear-gradient(90deg,var(--fire2),var(--fire));transition:width .3s}
+.prog{display:flex;align-items:center;gap:10px;margin:8px 0 4px;font-size:12.5px;color:var(--mute)}
+.prog .pbar{flex:1;height:6px;border-radius:3px;background:#4a372c;overflow:hidden}
+@media(max-width:640px){.prog{flex-wrap:wrap;gap:6px}.prog #progTxt{flex:1 1 100%}.prog .pbar{flex:1 1 100%}#status{text-align:left}}.prog .pbar i{display:block;height:100%;background:linear-gradient(90deg,var(--fire2),var(--fire));transition:width .3s}
 .sk{display:inline-block;width:46px;height:10px;border-radius:5px;background:linear-gradient(90deg,#2c201a 0,#3d2c24 50%,#2c201a 100%);background-size:200% 100%;animation:sk 1.2s linear infinite;vertical-align:middle}
 @keyframes sk{from{background-position:200% 0}to{background-position:0 0}}
 .spin{display:inline-block;width:9px;height:9px;margin-right:5px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite;vertical-align:-1px}
@@ -158,7 +162,8 @@ i.tlogo{display:grid;place-items:center;font-style:normal;font-weight:800;font-s
 .t-ok{background:#1f3a28;color:var(--ok)}.t-warn{background:#3d2f12;color:var(--warn)}.t-bad{background:#3d1a1a;color:var(--bad)}.t-mute{background:#30241d;color:var(--mute)}
 .neg-txt{color:var(--mint)}
 .up{color:var(--ok)}.down{color:var(--bad)}
-.search{display:flex;flex-wrap:wrap;gap:10px;align-items:center;flex:1;justify-content:flex-end}.search input{width:min(380px,100%)}
+.lbhd{flex-wrap:nowrap}.lbhd #q{flex:0 1 380px;min-width:0;margin-left:auto}.lbmeta{display:flex;align-items:center;gap:10px;flex:none}
+@media(max-width:640px){.lbhd{flex-wrap:wrap}.lbhd h2{flex:1}.lbhd #q{order:3;flex:1 1 100%;margin:0}}
 th button.sort{all:unset;cursor:pointer;display:inline-block;position:relative;padding:2px 14px 2px 0;color:inherit;font:inherit}
 th button.sort:focus-visible{outline:2px solid var(--fire);outline-offset:2px;border-radius:3px}
 /* the arrow sits on the title's line, even when a sub-line follows */
@@ -170,13 +175,14 @@ th[aria-sort] {color:var(--ink)}
 .src{display:inline-block;margin-left:4px;font-size:10.5px;color:var(--warn);border:1px solid #5a4520;border-radius:4px;padding:0 4px;vertical-align:1px}
 </style>
 <div class="card">
-  <div class="hd"><h2>Leaderboard</h2><div class="search"><input id="q" type="search" placeholder="Filter, or find any token by name or address" aria-label="Filter the leaderboard, or find any token by name, symbol or contract address" autocomplete="off" spellcheck="false"><span id="count" class="note" style="margin:0"></span><button class="help" data-help="hLb" aria-controls="hLb" aria-expanded="false" aria-label="How to read the leaderboard">?</button></div></div>
+  <div class="hd lbhd"><h2>Leaderboard</h2><input id="q" type="search" placeholder="Filter, or find any token by name or address" aria-label="Filter the leaderboard, or find any token by name, symbol or contract address" autocomplete="off" spellcheck="false"><span class="lbmeta"><span id="count" class="note" style="margin:0"></span><button class="help" data-help="hLb" aria-controls="hLb" aria-expanded="false" aria-label="How to read the leaderboard">?</button></span></div>
   <div class="helpbox" id="hLb" hidden>
    <ul>
     <li><b>Net burn / yr</b>: the last 90 days of net burning, annualised, divided by circulating supply (total supply minus tokens in dead addresses). BNB uses the last 365 days, because its main burn comes once a quarter. A very active token whose history is still short uses the days loaded so far, and says how many.</li>
     <li><b>Trend</b> compares the daily net-burn pace of the last 30 days with the 90 days before (▲ accelerating, ▼ slowing); it is noisy for tokens that burn in large, occasional batches.</li>
     <li><b>Status</b> is <b>Regular</b> with at least 3 burns in the last year and the latest one not overdue (under twice the usual gap).</li>
-    <li>Click a row to open the token's page. Click a column title to sort; token amounts sort by dollar value.</li>
+    <li><b>Time window</b>: most tokens use 90 days; BNB uses 365 because it burns quarterly.</li>
+    <li>Click a row to open the token's page. Click a column title to sort; token amounts sort by dollar value. On a phone, swipe the table sideways to see all the columns.</li>
    </ul>
    <h3>Any other token</h3>
    <ul>
@@ -202,9 +208,8 @@ th[aria-sort] {color:var(--ink)}
    </ul>
   </div>
   <div id="ckBox" class="ckbox" hidden><p class="note" id="ckHint" style="margin:0"></p><button id="ckGo" class="small primary" hidden>Search all tokens</button><p class="note" id="ckMsg" role="status" style="margin:0"></p><ul class="favs" id="ckRes"></ul></div>
-  <p class="note" id="winNote" style="margin:0 0 4px">Most tokens use 90 days; BNB uses 365 because it burns quarterly.</p>
-  <div id="status">Loading on-chain supply and prices…</div>
   <div id="prog" class="prog" hidden><span id="progTxt"></span><span class="pbar"><i id="progBar" style="width:0"></i></span></div>
+  <div id="status">Loading on-chain supply and prices…</div>
   <div class="scroll"><table id="lb"><thead><tr>
     <th data-k="rank"><button class="sort">#</button></th><th data-k="sym"><button class="sort">Token</button></th><th data-k="st"><button class="sort">Status</button></th><th data-k="chain"><button class="sort">Chain</button></th><th data-k="yr"><button class="sort">Net burn / yr<span class="sub">% of supply</span></button></th><th data-k="trend"><button class="sort">Trend<span class="sub">30d vs prior 90d</span></button></th><th data-k="net30"><button class="sort">Net burned 30d<span class="sub">sorted by $</span></button></th><th data-k="b30"><button class="sort">Burned 30d<span class="sub">sorted by $</span></button></th><th data-k="m30"><button class="sort">Minted 30d<span class="sub">sorted by $</span></button></th><th data-k="n1y"><button class="sort">Burns 1y</button></th><th data-k="gap"><button class="sort">Rhythm</button></th><th data-k="since"><button class="sort">Last burn</button></th>
   </tr></thead><tbody></tbody></table></div>
@@ -229,7 +234,7 @@ th[aria-sort] {color:var(--ink)}
 
 <div class="card">
   <div class="hd"><h2>Also burning, not on the board yet</h2><button class="help" data-help="hAlso" aria-controls="hAlso" aria-expanded="false" aria-label="Why these aren't ranked">?</button></div>
-  <div class="helpbox" id="hAlso" hidden>Programmes we know of that need a different data source or don't fit a like-for-like comparison yet.</div>
+  <div class="helpbox" id="hAlso" hidden>Programmes we know of that need a different data source or don't fit a like-for-like comparison yet. On a phone, swipe the table sideways to read it all.</div>
   <div class="scroll"><table class="known"><thead><tr><th>Token</th><th>Chain</th><th style="text-align:left">How it burns</th><th style="text-align:left">Why it isn't ranked yet</th></tr></thead><tbody>
 
 

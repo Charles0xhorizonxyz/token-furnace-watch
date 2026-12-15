@@ -2,7 +2,7 @@
 
 Rewrite this file at the end of every session.
 
-Last updated: 2026-12-15 by the Token Furnace session (after the fifteenth publish).
+Last updated: 2026-12-15 by the Token Furnace session (after the sixteenth publish).
 
 ## Done
 
@@ -108,19 +108,27 @@ Last updated: 2026-12-15 by the Token Furnace session (after the fifteenth publi
   post", $5 credits (+$5 free until 15 Mar 2027). Test post 20:08 UTC: Telegram posted; X refresh and save worked, the
   post got 403: the console's Access Token → Generate gave DM scopes without tweet.write.
 
+- Sixteenth publish (2026-12-15, 748893a): each token as a hashtag in the daily post (inline on X, a tag line on
+  Telegram); the X token's scopes in the log; bot-secrets.ps1 choice 1 signs the bot in through X's Authorize page
+  (PKCE: tweet.read tweet.write users.read offline.access), with clipboard retries. Test post (run 49639643629):
+  Telegram posted, X refresh saved, X posted on @tokenfurnaceorg. The daily post now goes to both every morning.
+
 ## On dev, not published (preview: double-click preview.cmd → http://localhost:8080/)
 
-- Daily post: each token as a hashtag (inline on X, e.g. "#BONK: unusually low burn"; one line of tags at the end on Telegram).
-- X: the log shows the token's scopes; a 403 says what to do.
-- bot-secrets.ps1 choice 1 opens X's "Authorize app" page (PKCE; tweet.read tweet.write users.read offline.access),
-  checks the account is @tokenfurnaceorg and stores the refresh token. Runs locally, so it works before the publish.
+- Phone layout of the leaderboard header: title, count and ? on one line, the filter box full width below it; the
+  progress bar (thicker, full width) comes before the status line, which is left-aligned on a phone.
+- Tables on a phone: a thin horizontal scrollbar (still hidden on desktop); nothing pinned, every column scrolls;
+  "Also burning" is 640px wide (scrolls) instead of one word per line, with Token and Chain left-aligned.
+- The "Most tokens use 90 days; BNB uses 365" line and the swipe hint moved into the leaderboard's ? help ("Time
+  window" bullet; "On a phone, swipe the table sideways"); the Also burning help says it too.
 
 ## Not checked
 
 - The first scheduled Monday run of "Dexsport pools data" (2026-12-21, 03:17 UTC): check that it added the new week
   and committed to `main`.
 - iPhone (home-screen app) notifications: not tried on a device yet.
-- The first timer-started readings run (2026-12-16, 07:15 UTC): check Actions shows a
+- The first timer-started readings run (2026-12-16, 07:15 UTC), with the first automatic post to Telegram and X (and a
+  saved refresh token): check Actions shows a
   "workflow_dispatch" run at about 07:15 and that the late scheduled run skipped sending.
 
 ## Waiting on the founder
@@ -128,8 +136,7 @@ Last updated: 2026-12-15 by the Token Furnace session (after the fifteenth publi
 - On tokenfurnace.org: paste the Alchemy key again, set favourites again, turn phone notifications on again (saved
   data stayed with the old address). Then delete the old subscription from the Worker's KV (one key, from the old
   address; it would otherwise send a second copy of each reading).
-- X: run bot-secrets.ps1 (choice 1) to authorize the bot with tweet.write, then a test post. Optional
-  ALCHEMY_KEY (a separate free key for the bot) for the full board and the leaders line.
+- Optional: ALCHEMY_KEY (a separate free key for the bot) for the full board and the leaders line.
 - "Join the community" link to t.me/tokenfurnace on the site (footer, Settings) and on the 0xHorizon card: proposed.
 
 - Whether to store an Alchemy key in GitHub secrets so phone readings can include UNI, BNB and the other key tokens.
