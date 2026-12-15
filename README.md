@@ -182,9 +182,15 @@ tokens (one request for all tokens, via each token's `cg`/`gecko` id); they are 
 
 ## Check any token
 
-Under the leaderboard, **Check any token** takes a token's name or symbol, or a chain (Ethereum, Base, Arbitrum, BNB Chain,
-Polygon) and an ERC-20 contract address. A name or symbol is looked up on CoinGecko (search, then the coin's contract
-addresses); a token on one supported chain is checked straight away, one on several offers a button per chain.
+Under the leaderboard, **Check any token** takes a token's name or symbol, or an ERC-20 contract address on any of 17
+chains: Ethereum, Base, Arbitrum, BNB Chain, Polygon, Avalanche, OP Mainnet, Linea, ZKsync, Scroll, Unichain, World Chain,
+Ink, Soneium, Berachain, Celo and Gnosis. Beyond the first five, the visitor turns that network on in their Alchemy app
+(Settings has a prompt they can give a browser assistant to do it). Linea, ZKsync, Scroll, Unichain, World Chain, Ink,
+Soneium and Berachain return transfers without a time: the page reads block times from the public node (exact for the
+burns table, interpolated between up to 40 blocks per page for daily totals). Gnosis tokens have no dollar values
+(DexScreener doesn't list Gnosis). A name or symbol is looked up on CoinGecko (search, then the coin's contract
+addresses). A pasted address is looked up on every supported chain at once through public nodes (no key needed for
+that step). Either way, a token on one supported chain is checked straight away, one on several offers a button per chain.
 With the visitor's Alchemy key it reads the token the same way as the curated on-chain tokens
 (transfers to the dead and zero addresses as burned, from the zero address as minted, last 365 days; supply from a
 public RPC, price from DexScreener) and opens a page for it at `#check=<chain>:<address>`, which can be shared.

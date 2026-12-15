@@ -32,7 +32,7 @@ ranked by **net burn per year as a % of circulating supply**. Owner: 0xhorizon (
 
 ## Architecture (all inside the `<script>` at the end of index.html)
 
-`TOKENS` array = the curated list (19 tokens). Each token has one of these data adapters (plus ETH and BNB, below):
+`TOKENS` array = the curated list (20 tokens). Each token has one of these data adapters (plus ETH and BNB, below):
 
 1. **On-chain EVM** (default): `alchemy_getAssetTransfers` with the visitor's key.
    - Burned = ERC-20 transfers **to** `0x…dEaD` or `0x0`. Minted = transfers **from** `0x0`. Also `DEAD_MORE`
@@ -79,13 +79,20 @@ Rating buttons were tried and removed (2026-12-11). **Phone readings**: Web Push
 
 On-chain: UNI (eth, Firepit fee-switch burns), VVV (base), GNS (arb, also mints → watch ⚠), AVNT (base),
 FLIP (eth, also mints), ASTER (bsc), RSR (eth), DESU (bsc, Dexsport, every ~7 weeks), BGB (eth, quarterly),
-USUAL (eth, ~daily), TREE (eth, many senders — some may be user burns), GEOD (polygon), GRVT (eth, new: 2 burns in Nov 2026).
+USUAL (eth, ~daily), TREE (eth, many senders — some may be user burns), GEOD (polygon), GRVT (eth, new: 2 burns in Nov 2026),
+OVER (eth, Overtime, added 2026-12-15: a team wallet burns to 0x…dEaD monthly, ~16%/yr of circulating).
 HYPE (hl). Revenue-based: PUMP (sol, share 1), BONK (sol, BONK.fun, share 50/58), CAKE (bsc, share 1).
 Native coins: ETH (supply), BNB (dead-address balance).
 
 Decisions worth knowing:
 - **CAKE is revenue-based on purpose**: on-chain it mints ~60M/week and burns ~60M back; the real burn is ~0.4M/week.
   On-chain net swung past 100%/yr depending on which weekly transfer fell inside the window.
+- **OVER is read on Ethereum only**: on OP Mainnet, Base and Arbitrum its burns and mints come from a CCIP
+  BurnMintTokenPool (bridge traffic). Its burner is an EOA, so the chain can't prove the tokens came from buybacks;
+  a year's burns (8.7M) exceed what DefiLlama's buyback revenue (~$70K/30d) buys at Dec 2026 prices.
+- **Not yet**: LINEA (dual burn; on Linea the history is mostly bridge mints/burns from 450 senders; one EOA
+  0x5731…f314 burns every few days since Oct 2025 but isn't confirmed as the official burner: needs a per-sender filter).
+  AVAX fee burn is outweighed by staking issuance: listed under "Also burning".
 - **Excluded**: ORE (bought-back ORE is "buried" and re-mintable, plus constant mining emissions), Aethir ATH on Arbitrum
   (900M "burned" from 116 senders = bridge withdrawals), SSV / TORN / O (inactive), OKB (burns ended 2025),
   KCS / GT (burn on their own chains), LEO (rarely on Ethereum), SHIB (community donations, not revenue).
@@ -105,6 +112,13 @@ To find new candidates: `https://api.llama.fi/overview/fees?dataType=dailyHolder
   disk (file://) or any static server.
 - DefiLlama daily data lags ~1 day, so revenue-based tokens show "last burn 1–2 days ago".
 - BscScan is behind Cloudflare bot checks — don't scrape it; use RPC/Alchemy.
+- "Check any token" chains (`CHECK_CHAINS`, 17) were tested with a real key on 2026-12-15. Alchemy's transfer history
+  is missing on Mantle, opBNB and Sonic ("EAPIs not enabled"); Blast isn't offered; Abstract is deprecated (2026-12-15).
+  Linea, ZKsync, Scroll, Unichain, World Chain, Ink, Soneium and Berachain return no `blockTimestamp`: `pubBlockTimes()`
+  dates them from the public node (don't confuse it with `blockTimes()`, the BNB one). Adding a chain: `CHAINS`,
+  `CHECK_CHAINS`, `CG_TO_CHAIN`, `CG_PLATFORM`, `ALCHEMY_NAMES`.
+- A pasted address is found on its chain by `findChains()` (getCode + decimals on every chain's public node, no key).
+- Testing in a browser: going from one `#check=` link to another doesn't reload the page; add a `?r=` to get new code.
 
 ## Status
 

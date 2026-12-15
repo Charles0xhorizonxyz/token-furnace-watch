@@ -2,7 +2,7 @@
 
 Rewrite this file at the end of every session.
 
-Last updated: 2026-12-15 by the Token Furnace Watch session (after the sixth publish).
+Last updated: 2026-12-15 by the Token Furnace Watch session (after the ninth publish).
 
 ## Done
 
@@ -60,6 +60,22 @@ Last updated: 2026-12-15 by the Token Furnace Watch session (after the sixth pub
   The workflow's own schedule stays as a backup and skips sending if a run succeeded in the last 24 hours.
   Token stored 2026-12-15 as the Worker secret GH_DISPATCH_TOKEN: fine-grained "furnace-watch timer", only
   token-furnace-watch, Actions read/write. **Expires 2027-12-15**: renew before then (worker/README.md, "Daily timer").
+- Ninth publish, 2026-12-15, on the founder's go:
+  - **Check any token, no chain to pick**: a pasted address is looked up on every chain at once (public nodes, no key);
+    one chain → checked straight away, several → a button per chain. The chain menu is gone.
+  - **12 more chains** for Check any token: Avalanche, OP Mainnet, Linea, ZKsync, Scroll, Unichain, World Chain, Ink,
+    Soneium, Berachain, Celo, Gnosis (17 in all). Each tested with the founder's key; Mantle, opBNB and Sonic lack
+    Alchemy's transfer history, Blast isn't offered, Abstract is being retired. Eight chains return no times: dated from
+    the public node; checked against the chain for USDC on Linea (exact to the minute) and World Chain.
+  - **Settings**: a prompt visitors can give their browser assistant to turn the networks on in Alchemy (never the key).
+    The founder's Alchemy app now has the 16 networks on (done by Claude in Chrome, 2026-12-15).
+  - **OVER (Overtime) on the board** (Ethereum): a team wallet burns to 0x…dEaD about monthly, 27 burns in a year;
+    ranks #3 at 16.2%/yr. Read on Ethereum only (its L2 burns/mints are a CCIP bridge pool). Caveats in CLAUDE.md.
+  - **AVAX** under "Also burning, not on the board yet" (staking issuance outweighs the fee burn).
+  - Price fallback: a token with no DexScreener pair on its chain gets DefiLlama's price for its CoinGecko id (OVER).
+  - Searched the new chains for burn programmes (DefiLlama + on-chain): nothing else fits yet. LINEA's dual burn needs
+    the official burner address and a per-sender filter (notes in CLAUDE.md).
+  - Tests: new checks for detection, a no-time chain, the prompt and the price fallback; all pass.
 
 ## Not checked
 

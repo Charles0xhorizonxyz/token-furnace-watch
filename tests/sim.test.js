@@ -18,6 +18,8 @@ const bnbOne=x=>{if(x.method==='eth_getBlockByNumber'){const b=x.params[0]==='la
   if(x.method==='eth_getBalance')return wei(deadBal(bTs(parseInt(x.params[1],16))));};
 const fillsArr=[];for(let t=now-14*DAY;t<now;t+=30*60e3)fillsArr.push({coin:'@107',side:'B',sz:'200',px:'60',time:t,hash:'0x'+t.toString(16)});
 global.fetch=async(u,o)=>{u=String(u);const b=o&&o.body?JSON.parse(o.body):{};
+ // DefiLlama current prices (fallback when DexScreener has no pair): none in this simulation
+ if(u.startsWith('https://coins.llama.fi/prices/current/'))return {ok:true,json:async()=>({coins:u.endsWith('coingecko:overtime')?{'coingecko:overtime':{price:0.15}}:{}})};
  // Dexsport pools history (data/dexsport-pools.json): BNB Chain with two weekly points and today, Base with today only
  if(u.endsWith('data/dexsport-pools.json')){dexHits.push(u);const W=7*86400,m=Math.floor((now/1000-4*86400)/W)*W+4*86400,ts=[m-2*W,m-W,Math.floor(now/1000)];
    return {ok:true,json:async()=>({generated:new Date(now).toISOString(),nowPrices:{},chains:[
@@ -53,6 +55,9 @@ global.fetch=async(u,o)=>{u=String(u);const b=o&&o.body?JSON.parse(o.body):{};
   if([...badNet].some(n=>net.startsWith(n)))return {ok:false,status:403,json:async()=>({error:{message:'network not enabled'}})};
   if(net.startsWith('bnb')&&(Array.isArray(b)||/^eth_get(Block|Balance)/.test(b.method))){bnbReqs.push(Array.isArray(b)?b.length:1);
     return {ok:true,status:200,json:async()=>Array.isArray(b)?b.map(x=>({jsonrpc:'2.0',id:x.id,result:bnbOne(x)})):{result:bnbOne(b)}};}
+  // Linea: transfers come back without a time; burns 1, 8, 15, 22 and 29 days ago, one block every 2 s up to block 5,000,000
+  if(net.startsWith('linea')&&b.method==='alchemy_getAssetTransfers'){const p=b.params[0];if(p.order==='asc'||p.fromAddress||!p.toAddress.endsWith('dead'))return {ok:true,status:200,json:async()=>({result:{transfers:[]}})};
+    return {ok:true,status:200,json:async()=>({result:{transfers:[1,8,15,22,29].map(d=>({blockNum:'0x'+(5e6-d*43200).toString(16),hash:'0xl'+d,from:'0xabc',to:'0x000000000000000000000000000000000000dead',rawContract:{value:'0x'+(7n*10n**18n).toString(16),decimal:'0x12'}}))}})};}
   if(b.method==='getSlot')return {ok:true,status:200,json:async()=>({result:123})};
   if(b.method==='getTokenSupply')return {ok:true,status:200,json:async()=>({result:{value:{uiAmountString:'817000000000'}}})};
   if(b.method==='eth_blockNumber')return {ok:true,status:200,json:async()=>({result:'0x10'})};
@@ -63,9 +68,12 @@ global.fetch=async(u,o)=>{u=String(u);const b=o&&o.body?JSON.parse(o.body):{};
   if(!p.toAddress.endsWith('dead')||p.order==='asc')return {ok:true,status:200,json:async()=>({result:{transfers:[]}})};
   const tr=[];for(let t=now-DAY;t>now-400*DAY;t-=7*DAY)tr.push({blockNum:'0x'+Math.floor(t/1e6).toString(16),hash:'0x'+t,from:'0xabc',to:'0x000000000000000000000000000000000000dead',rawContract:{value:'0x'+(1000n*10n**18n).toString(16),decimal:'0x12'},metadata:{blockTimestamp:new Date(t).toISOString()}});
   return {ok:true,status:200,json:async()=>({result:{transfers:tr}})};}
+ if(u.includes('linea-rpc')&&Array.isArray(b))return {json:async()=>b.map(x=>({jsonrpc:'2.0',id:x.id,result:{timestamp:'0x'+Math.floor((now-(5e6-parseInt(x.params[0],16))*2000)/1000).toString(16)}}))};
  if(u.includes('dexscreener'))return {ok:true,json:async()=>([])};
  if(b.method==='eth_getBalance')return {json:async()=>({result:wei(18.1e6)})};
  // "check any token": 0x…aa has no contract, 0x…bb is a contract without decimals, others are a token "TST" / "Test Token"
+ // chain detection: 0x…e1 is a token on Base only, 0x…e2 on Ethereum and Arbitrum
+ if(b.method==='eth_getCode'&&(b.params[0]==='0x00000000000000000000000000000000000000e1'||b.params[0]==='0x00000000000000000000000000000000000000e2')){const on=b.params[0]==='0x00000000000000000000000000000000000000e1'?/base-rpc/.test(u):/ethereum-rpc|arbitrum-one-rpc/.test(u);return {json:async()=>({result:on?'0x6080604052':'0x'})};}
  if(b.method==='eth_getCode')return {json:async()=>({result:b.params[0]==='0x00000000000000000000000000000000000000aa'?'0x':b.params[0]==='0x00000000000000000000000000000000000000ee'?'0xef0100'+'5a'.repeat(20):'0x6080604052'})};
  if(b.method==='eth_call'&&b.params[0].to==='0x00000000000000000000000000000000000000bb')return {json:async()=>({error:{message:'execution reverted'}})};
  {const abi=s=>'0x'+(32).toString(16).padStart(64,'0')+s.length.toString(16).padStart(64,'0')+Buffer.from(s).toString('hex').padEnd(64,'0');
@@ -272,7 +280,7 @@ setTimeout(async()=>{
     assert(/data-ckcoin="dai"/.test(r1)&&/data-ckcoin="multi"/.test(r1));assert(!/javascript:/.test(r1));assert(/Multi &lt;i&gt;chain&lt;\/i&gt;/.test(r1));});
   await __ckPick('multi');const r2=els.ckRes.innerHTML,pm2=els.ckMsg.textContent;await __ckPick('native-only');const pm3=els.ckMsg.textContent;
   check('check any token: a token on several chains offers the supported ones; one with no contract here says so',()=>{assert(/several chains/.test(pm2),pm2);assert(/data-ckchain="eth"/.test(r2)&&/data-ckchain="base"/.test(r2));assert(!/solana|unknownchain|So1aNa/.test(r2));
-    assert(/no token contract on Ethereum, Base, Arbitrum, BNB Chain or Polygon/.test(pm3),pm3);});
+    assert(/no token contract on the 17 chains checked here/.test(pm3),pm3);});
   await __ckPick('dai');await __ckIdle();
   check('check any token: picking a token on one chain checks it straight away',()=>{assert(S.checked.some(c=>c.addr===A&&c.chain==='eth'));assert.strictEqual(S.sel,id);});
   for(const c of S.checked.slice())__uncheck('chk:'+c.chain+':'+c.addr);
@@ -303,6 +311,26 @@ setTimeout(async()=>{
    assert(/Circulating supply<\/span><b>590(\.0+)?M</.test(d),(d.match(/Circulating supply[^]{0,80}/)||[''])[0]);
    assert(dead2Hits.includes(A));assert(Object.values(c.days).some(v=>v[0]===5000),'the 5,000 burn is counted');});
   __uncheck('chk:eth:'+A);S.key=keepKey;__go('#');}
+ {const S=__S(),keepKey=S.key;S.key='detect-test-key-0123456789';
+  els.ckAddr.value=' 0x00000000000000000000000000000000000000E1 ';await __ckSubmit();await __ckIdle();const sel1=S.sel,checked1=S.checked.map(c=>c.chain+':'+c.addr);
+  els.ckAddr.value='0x00000000000000000000000000000000000000e2';await __ckSubmit();const m2=els.ckMsg.textContent,r2=els.ckRes.innerHTML;
+  els.ckAddr.value='0x00000000000000000000000000000000000000aa';await __ckSubmit();const m3=els.ckMsg.textContent;
+  els.ckAddr.value='0x00000000000000000000000000000000000000ee';await __ckSubmit();const m4=els.ckMsg.textContent;
+  check('a pasted address is found on its chain by itself: one chain checks it straight away',()=>{assert.strictEqual(sel1,'chk:base:0x00000000000000000000000000000000000000e1');assert(checked1.includes('base:0x00000000000000000000000000000000000000e1'),checked1.join());});
+  check('an address that is a token on several chains offers one button per chain',()=>{assert(/several chains/.test(m2),m2);
+    assert(/data-ckchain="eth" data-ckaddr="0x00000000000000000000000000000000000000e2"/.test(r2)&&/data-ckchain="arb"/.test(r2)&&!/data-ckchain="base"/.test(r2),r2);});
+  check('an address with no token anywhere, or a wallet, says so',()=>{assert(/No token at this address on Ethereum, Base/.test(m3),m3);assert(/This is a wallet/.test(m4),m4);});
+  __uncheck('chk:base:0x00000000000000000000000000000000000000e1');S.key=keepKey;__go('#');}
+ {const S=__S(),keepKey=S.key,A='0x00000000000000000000000000000000000000e3';S.key='linea-test-key-0123456789';
+  await __ckCheck('linea',A);await __ckIdle();const c=S.cache['chk:linea:'+A]||{days:{}};const want=[1,8,15,22,29].map(d=>new Date(now-d*DAY).toISOString().slice(0,10));
+  check('a chain whose transfers come without a time (Linea): each burn is dated from its block through the public node',()=>{
+    for(const k of want)assert(c.days[k]&&c.days[k][0]===7,k+' '+JSON.stringify(c.days[k]));assert.strictEqual(Object.values(c.days).reduce((a,v)=>a+v[0],0),35);});
+  __uncheck('chk:linea:'+A);__go('#settings');const sp=els.setupPrompt.value;S.key=keepKey;
+  check('Settings offers a prompt for a browser assistant: every network named, never the key',()=>{
+    for(const n of ['Ethereum','BNB Smart Chain','Solana','Avalanche (C-Chain)','OP Mainnet (Optimism)','Linea','Gnosis'])assert(sp.includes(n),n);
+    assert(/don't create, rotate, reveal or copy any API key/.test(sp));assert(!sp.includes('linea-test-key'));if(keepKey&&keepKey.length>=8)assert(!sp.includes(keepKey));});
+  __go('#');}
+ check('a token without a DexScreener pair on its chain (OVER) gets its price from DefiLlama',()=>{__go('#over');const d=els.detail.innerHTML;assert(/Net burned, [^<]*<\/span><b>[^<]*<\/b><i>[^<]*· \$/.test(d),(d.match(/Net burned[^]{0,160}/)||[''])[0]);__go('#');});
  check('storage stays small',()=>assert(localStorage._s['furnacewatch.v1'].length<500000,'bytes='+localStorage._s['furnacewatch.v1'].length));
  check('"Clear my data" needs two clicks and then removes key, favourites and saved data',()=>{const k=__S().key;els.wipe.onclick();assert.deepStrictEqual(__S().favs,['desu']);assert(/Click again/.test(els.wipe.textContent));
    els.wipe.onclick();assert.deepStrictEqual(__S().favs,[]);assert.strictEqual(__S().key,'');assert(!localStorage._s['furnacewatch.v1']||!JSON.parse(localStorage._s['furnacewatch.v1']).key);});

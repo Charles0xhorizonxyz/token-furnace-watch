@@ -32,6 +32,7 @@ h1{font-size:clamp(28px,4vw,44px);line-height:1.05;margin:4px 0 6px;font-weight:
 .ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 button,input{font:600 14px Figtree,sans-serif;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-height:44px}
 input{font-weight:400;font-size:16px}input::placeholder{color:#8a776b}
+textarea{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px 12px;box-sizing:border-box;resize:vertical}
 button{cursor:pointer}button:hover{border-color:var(--fire2)}button:disabled{opacity:.5;cursor:wait}
 button:focus-visible,input:focus-visible,tr:focus-visible{outline:2px solid var(--fire);outline-offset:2px}
 .primary,.on{background:var(--fire)!important;color:#2a1206!important;border-color:var(--fire)!important}
@@ -222,12 +223,12 @@ th[aria-sort] {color:var(--ink)}
 <div class="card" id="checkCard">
   <div class="hd"><h2>Check any token</h2><button class="help" data-help="hCheck" aria-controls="hCheck" aria-expanded="false" aria-label="About checking a token">?</button></div>
   <div class="helpbox" id="hCheck" hidden><ul>
-   <li>Type a token's name or symbol (found through CoinGecko), or paste its ERC-20 contract address and pick its chain. The site reads the token's transfers to the dead and zero addresses, and its mints, over the last year, through your Alchemy key, with the same method as the board.</li>
+   <li>Type a token's name or symbol (found through CoinGecko), or paste its ERC-20 contract address: the site finds which chain it is on. The site reads the token's transfers to the dead and zero addresses, and its mints, over the last year, through your Alchemy key, with the same method as the board.</li>
    <li>A checked token is <b>not ranked</b> and its figures are <b>unchecked</b>: "burned" here only means sent to the dead or zero address, which may be users burning, a bridge, or a one-off.</li>
    <li>Kept in this browser (up to 10) and shareable by its link; ☆ adds it to your favourites. Native coins and Solana tokens are not supported here yet.</li>
    <li>Think it belongs on the board? "Ask for a review" on its page opens a request to the team on GitHub. Tokens join the board only after a check that the burns are a real, recurring programme.</li>
   </ul></div>
-  <div class="keyrow"><input id="ckAddr" placeholder="Name, symbol or contract address" aria-label="Token name, symbol or contract address" autocomplete="off" spellcheck="false"><select id="ckChain" aria-label="Chain, for a pasted address"></select><button id="ckGo" class="primary">Check</button></div>
+  <div class="keyrow"><input id="ckAddr" placeholder="Name, symbol or contract address" aria-label="Token name, symbol or contract address" autocomplete="off" spellcheck="false"><button id="ckGo" class="primary">Check</button></div>
   <p class="note" id="ckMsg" role="status"></p>
   <ul class="favs" id="ckRes"></ul>
   <ul class="favs" id="ckList"></ul>
@@ -239,6 +240,7 @@ th[aria-sort] {color:var(--ink)}
   <div class="scroll"><table class="known"><thead><tr><th>Token</th><th>Chain</th><th style="text-align:left">How it burns</th><th style="text-align:left">Why it isn't ranked yet</th></tr></thead><tbody>
 
 
+    <tr><td><b>AVAX</b></td><td>Avalanche</td><td style="text-align:left">Transaction fees burned</td><td style="text-align:left">New AVAX from staking rewards outweighs the burn, so supply grows</td></tr>
     <tr><td><b>TRX</b></td><td>Tron</td><td style="text-align:left">Network fees burned</td><td style="text-align:left">Tron isn't supported by Alchemy</td></tr>
     <tr><td><b>ORE</b></td><td>Solana</td><td style="text-align:left">90% of bought-back ORE is "buried"</td><td style="text-align:left">Buried ORE can be re-minted and new ORE is mined every round</td></tr>
     <tr><td><b>STONK</b></td><td>Solana</td><td style="text-align:left">Revenue buyback and burn</td><td style="text-align:left">Not yet matched to a reliable data feed</td></tr>
@@ -313,6 +315,11 @@ th[aria-sort] {color:var(--ink)}
      <h3>Which network feeds which tokens</h3>
      <ul id="netsHelp"></ul>
     </div>
+    <details class="note" id="setupBox"><summary>Let your browser assistant turn the networks on</summary>
+     <p>If you use an AI assistant in your browser (for example Claude in Chrome), copy this and give it to it while you're signed in to Alchemy. It never needs your key.</p>
+     <textarea id="setupPrompt" readonly rows="8" aria-label="Instructions for a browser assistant" style="width:100%;font:400 13px/1.45 Figtree,sans-serif"></textarea>
+     <div class="ctl"><button id="copyPrompt" class="small">Copy</button></div>
+    </details>
     <ol class="steps">
      <li id="step1"><span class="num">1</span><div><b class="st">Get a free key</b><a class="btnlink" href="https://dashboard.alchemy.com/signup" target="_blank" rel="noopener noreferrer">Open Alchemy ↗</a></div></li>
      <li id="step2"><span class="num">2</span><div><b class="st">Paste it</b><div class="keyrow"><input id="key" type="password" placeholder="Alchemy API key" aria-label="Your Alchemy API key" autocomplete="off"><button id="saveKey" class="primary">Save</button></div></div></li>
@@ -377,10 +384,23 @@ const CHAINS={
   base:{name:'Base',al:'base-mainnet',rpc:'https://base-rpc.publicnode.com',ds:'base',ex:'https://basescan.org',exn:'BaseScan'},
   arb:{name:'Arbitrum',al:'arb-mainnet',rpc:'https://arbitrum-one-rpc.publicnode.com',ds:'arbitrum',ex:'https://arbiscan.io',exn:'Arbiscan'},
   polygon:{name:'Polygon',al:'polygon-mainnet',rpc:'https://polygon-bor-rpc.publicnode.com',ds:'polygon',ex:'https://polygonscan.com',exn:'PolygonScan'},
+  // only for "Check any token" (Alchemy transfer history checked on each, 2026-12-15; Mantle, opBNB and Sonic lack it)
+  avax:{name:'Avalanche',al:'avax-mainnet',rpc:'https://avalanche-c-chain-rpc.publicnode.com',ds:'avalanche',ex:'https://snowtrace.io',exn:'Snowtrace'},
+  op:{name:'OP Mainnet',al:'opt-mainnet',rpc:'https://optimism-rpc.publicnode.com',ds:'optimism',ex:'https://optimistic.etherscan.io',exn:'Etherscan'},
+  linea:{name:'Linea',al:'linea-mainnet',rpc:'https://linea-rpc.publicnode.com',ds:'linea',ex:'https://lineascan.build',exn:'LineaScan'},
+  zksync:{name:'ZKsync',al:'zksync-mainnet',rpc:'https://mainnet.era.zksync.io',ds:'zksync',ex:'https://era.zksync.network',exn:'ZKsync explorer'},
+  scroll:{name:'Scroll',al:'scroll-mainnet',rpc:'https://scroll-rpc.publicnode.com',ds:'scroll',ex:'https://scrollscan.com',exn:'Scrollscan'},
+  unichain:{name:'Unichain',al:'unichain-mainnet',rpc:'https://unichain-rpc.publicnode.com',ds:'unichain',ex:'https://uniscan.xyz',exn:'Uniscan'},
+  world:{name:'World Chain',al:'worldchain-mainnet',rpc:'https://worldchain-mainnet.g.alchemy.com/public',ds:'worldchain',ex:'https://worldscan.org',exn:'Worldscan'},
+  ink:{name:'Ink',al:'ink-mainnet',rpc:'https://rpc-gel.inkonchain.com',ds:'ink',ex:'https://explorer.inkonchain.com',exn:'Ink explorer'},
+  soneium:{name:'Soneium',al:'soneium-mainnet',rpc:'https://rpc.soneium.org',ds:'soneium',ex:'https://soneium.blockscout.com',exn:'Blockscout'},
+  bera:{name:'Berachain',al:'berachain-mainnet',rpc:'https://berachain-rpc.publicnode.com',ds:'berachain',ex:'https://berascan.com',exn:'Berascan'},
+  celo:{name:'Celo',al:'celo-mainnet',rpc:'https://celo-rpc.publicnode.com',ds:'celo',ex:'https://celoscan.io',exn:'Celoscan'},
+  gnosis:{name:'Gnosis',al:'gnosis-mainnet',rpc:'https://gnosis-rpc.publicnode.com',ds:'gnosischain',ex:'https://gnosisscan.io',exn:'Gnosisscan'},
   hl:{name:'Hyperliquid',ex:'https://hypurrscan.io',exn:'Hypurrscan'},
   sol:{name:'Solana',al:'solana-mainnet',ex:'https://solscan.io',exn:'Solscan'}};
 // Networks visitors should enable in their Alchemy app, and what each one is used for
-const NETS=[['eth','Ethereum','UNI, FLIP, RSR, BGB, USUAL, TREE, GRVT'],['bsc','BNB Smart Chain','BNB, ASTER, DESU'],['base','Base','VVV, AVNT'],['arb','Arbitrum','GNS'],['polygon','Polygon PoS','GEOD'],['sol','Solana','on-chain supply for PUMP and BONK']];
+const NETS=[['eth','Ethereum','UNI, FLIP, RSR, BGB, USUAL, TREE, GRVT, OVER'],['bsc','BNB Smart Chain','BNB, ASTER, DESU'],['base','Base','VVV, AVNT'],['arb','Arbitrum','GNS'],['polygon','Polygon PoS','GEOD'],['sol','Solana','on-chain supply for PUMP and BONK']];
 // Curated list: burns verified on-chain as recurring (December 2026)
 const TOKENS=[
   {chain:'hl',addr:'0xfefefefefefefefefefefefefefefefefefefefe',sym:'HYPE',name:'Hyperliquid',cg:'hyperliquid',cont:true,link:'https://hypurrscan.io/address/0xfefefefefefefefefefefefefefefefefefefefe',note:'The Assistance Fund buys HYPE with ~99% of trading fees, around the clock; HYPE it holds is formally counted as burned. Read from Hyperliquid\'s public API (no key needed). Daily figures come from DefiLlama\'s Hyperliquid holders revenue ÷ the day\'s HYPE price; the last ~2 weeks use the fund\'s exact trades. Staking emissions are not counted as minting.'},
@@ -397,6 +417,7 @@ const TOKENS=[
   {chain:'eth',addr:'0x826180541412d574cf1336d22c0c0a287822678a',sym:'FLIP',name:'Chainflip',cg:'chainflip',note:'Network fees buy FLIP and burn it; FLIP also mints validator emissions.'},
   {chain:'bsc',addr:'0x0e09fabb73bd3ade0a17ecc321fd13a19e81ce82',sym:'CAKE',name:'PancakeSwap',src:'llama',slug:'pancakeswap',gecko:'pancakeswap-token',share:1,cont:true,link:'https://bscscan.com/token/0x0e09fabb73bd3ade0a17ecc321fd13a19e81ce82?a=0x000000000000000000000000000000000000dead',note:'Trading fees buy back and burn CAKE. Measured from revenue (DefiLlama daily buyback-and-burn ÷ price), because on-chain CAKE also mints ~60M a week and burns ~60M back: those two transfers nearly cancel, and whichever side falls inside a window would swamp the real burn.'},
   {chain:'bsc',addr:'0x000ae314e2a2172a039b26378814c252734f556a',sym:'ASTER',name:'Aster',cg:'aster-2',note:'Fees buy ASTER; an equal amount of team tokens is burned.'},
+  {chain:'eth',addr:'0x90ce5720c17587d28e4af120ae2d313b3bad1722',sym:'OVER',name:'Overtime',cg:'overtime',note:'Protocol revenue buys back OVER; a team wallet burns it to the dead address on Ethereum about monthly. Burns and mints on OP Mainnet, Base and Arbitrum are bridge traffic and are not counted.'},
   {chain:'eth',addr:'0x320623b8e4ff03373931769a31fc52a4e78b5d70',sym:'RSR',name:'Reserve',cg:'reserve-rights-token',note:'RToken revenue buys and burns RSR.'},
   {chain:'bsc',addr:'0x32f1518baace69e85b9e5ff844ebd617c52573ac',sym:'DESU',name:'Dexsport',cg:'dexsport',note:'Platform revenue funds DESU burns to the dead address, roughly every 6–7 weeks.'},
   {chain:'eth',addr:'native',sym:'ETH',name:'Ethereum',src:'supply',cg:'ethereum',cont:true,label:'native coin',link:'https://ultrasound.money/',note:'Every transaction burns its base fee (and blob fees), while new ETH is issued to stakers. Net burn is the change in ETH\'s total supply (ultrasound.money). When issuance is larger than the burn, supply grows and the figure is negative.'},
@@ -404,7 +425,9 @@ const TOKENS=[
   {chain:'eth',addr:'0x54d2252757e1672eead234d27b1270728ff90581',sym:'BGB',name:'Bitget',cg:'bitget-token',site:'https://www.bitget.com/',note:'Quarterly burn funded by exchange profits.'}
 ].map(t=>({...t,id:t.chain+':'+t.addr}));
 /* ---- "check any token": an ERC-20 by chain and contract, read like the curated on-chain tokens, never ranked ---- */
-const CHECK_CHAINS=['eth','base','arb','bsc','polygon'], CHECK_MAX=10;
+const CHECK_CHAINS=['eth','base','arb','bsc','polygon','avax','op','linea','zksync','scroll','unichain','world','ink','soneium','bera','celo','gnosis'], CHECK_MAX=10;
+// Networks only "Check any token" uses: the key panel lists them as optional, and they are in the setup prompt
+const NETS_CHECK=CHECK_CHAINS.filter(c=>!NETS.some(n=>n[0]===c));
 const ckTok=c=>({chain:c.chain,addr:c.addr,sym:c.sym,name:c.name,adhoc:true,id:'chk:'+c.chain+':'+c.addr,
   note:'Not on the curated board. These figures are unchecked: they count every transfer to the dead or zero address as burned.'});
 const checkedToks=()=>(S.checked||[]).map(ckTok);
@@ -441,6 +464,8 @@ async function readToken(t){
   const deadMore=DEAD_MORE.filter((a,i)=>more[i]>0), dead=dead0+more.reduce((x,y)=>x+y,0);
   let price=null;try{const ds=await (await fetch('https://api.dexscreener.com/tokens/v1/'+CHAINS[t.chain].ds+'/'+t.addr)).json();
     const p=ds.filter(x=>x.baseToken&&x.baseToken.address.toLowerCase()===t.addr).sort((a,b)=>((b.liquidity||{}).usd||0)-((a.liquidity||{}).usd||0))[0];if(p)price=+p.priceUsd;}catch(e){}
+  // no DexScreener pair on this chain (OVER trades on its L2s): DefiLlama's price for the token's CoinGecko id, no key
+  if(!price&&t.cg)try{const j=await (await fetch('https://coins.llama.fi/prices/current/coingecko:'+encodeURIComponent(t.cg))).json();const q=((j.coins||{})['coingecko:'+t.cg]||{}).price;if(q>0)price=+q;}catch(e){}
   return {dec,total,dead,deadMore,circ:Math.max(0,total-dead),price};
 }
 
@@ -605,6 +630,20 @@ async function syncDead(t){
 }
 // Storage is daily totals (days[YYYY-MM-DD] = [burned, minted, burn transfers]) plus the latest burn
 // transactions, so even tokens with 100,000+ transfers a year stay small in the browser.
+// Some chains (Linea, Scroll, ZKsync, Unichain, World Chain, Ink, Soneium, Berachain) return transfers without a time.
+// Read block times through the public node: every block of a page when there are up to 40, else 40 spread over the
+// page with the blocks in between placed by block number (these chains make blocks at a steady pace).
+const pubBlockTs=new Map();
+async function pubBlockTimes(chain,blocks,most=40){
+  const u=[...new Set(blocks)].sort((a,b)=>a-b),step=Math.max(1,Math.ceil(u.length/most)),key=b=>chain+':'+b;
+  const want=u.filter((b,i)=>(i%step===0||i===u.length-1)&&!pubBlockTs.has(key(b)));
+  for(let i=0;i<want.length;i+=10){const part=want.slice(i,i+10);
+    const r=await fetch(CHAINS[chain].rpc,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(part.map((b,id)=>({jsonrpc:'2.0',id,method:'eth_getBlockByNumber',params:['0x'+b.toString(16),false]})))});
+    const j=await r.json();if(Array.isArray(j))for(const x of j)if(x&&x.result&&x.result.timestamp)pubBlockTs.set(key(part[x.id]),parseInt(x.result.timestamp,16)*1000);}
+  const known=u.filter(b=>pubBlockTs.has(key(b)));if(!known.length)throw new Error('could not read block times on '+CHAINS[chain].name);
+  return b=>{if(pubBlockTs.has(key(b)))return pubBlockTs.get(key(b));let lo=null,hi=null;for(const x of known){if(x<=b)lo=x;else{hi=x;break;}}
+    if(lo==null)return pubBlockTs.get(key(hi));if(hi==null)return pubBlockTs.get(key(lo));const a=pubBlockTs.get(key(lo)),z=pubBlockTs.get(key(hi));return Math.round(a+(z-a)*(b-lo)/(hi-lo));};
+}
 async function pull(t,c,kind,addr,dec,txm){
   const k=kind+addr, known=c.last[k], cutoff=Date.now()-WINDOW*DAY;
   let pageKey=null,pages=0,maxB=known||0,oldest=null;
@@ -613,15 +652,16 @@ async function pull(t,c,kind,addr,dec,txm){
     if(kind==='b')p.toAddress=addr;else p.fromAddress=ZERO;
     if(pageKey)p.pageKey=pageKey;
     const res=await alchemy(t,'alchemy_getAssetTransfers',[p]);pages++;let stop=false;
-    for(const x of res.transfers||[]){
-      const ts=Date.parse((x.metadata||{}).blockTimestamp), b=parseInt(x.blockNum,16), from=(x.from||'').toLowerCase(), to=(x.to||'').toLowerCase();
+    const trs=res.transfers||[],tsOf=trs.some(x=>!(x.metadata||{}).blockTimestamp)?await pubBlockTimes(t.chain,trs.map(x=>parseInt(x.blockNum,16))):null;
+    for(const x of trs){
+      const b=parseInt(x.blockNum,16), ts=(x.metadata||{}).blockTimestamp?Date.parse(x.metadata.blockTimestamp):tsOf(b), from=(x.from||'').toLowerCase(), to=(x.to||'').toLowerCase();
       if(!known&&ts<cutoff){stop=true;break;}
       maxB=Math.max(maxB,b); oldest=oldest==null?ts:Math.min(oldest,ts);
       if(kind==='b'&&(to!==addr||from===addr))continue;
       if(kind==='m'&&(from!==ZERO||isDead(to)))continue;
       const rc=x.rawContract||{}, d=rc.decimal?parseInt(rc.decimal,16):dec, amt=rc.value?big(rc.value,d):+x.value||0;
       const D=c.days[dkey(ts)]||(c.days[dkey(ts)]=[0,0,0]);
-      if(kind==='b'){D[0]+=amt;D[2]++;const g=txm.get(x.hash)||{h:x.hash,t:ts,amt:0,from};g.amt+=amt;txm.set(x.hash,g);}
+      if(kind==='b'){D[0]+=amt;D[2]++;const g=txm.get(x.hash)||{h:x.hash,t:ts,amt:0,from,...(tsOf?{b,est:1}:{})};g.amt+=amt;txm.set(x.hash,g);}
       else D[1]+=amt;
     }
     pageKey=stop?null:res.pageKey; setStatus('Loading '+t.sym+' '+(kind==='b'?'burns':'mints')+'… page '+pages);
@@ -638,6 +678,8 @@ async function sync(t,dec){
   for(const a of [DEAD,ZERO,...more])await pull(t,c,'b',a,dec,txm);
   await pull(t,c,'m',ZERO,dec,txm);
   c.txs=[...txm.values()].sort((a,b)=>b.t-a.t).slice(0,60).reverse();
+  // the burns table shows times to the minute: read the exact block time of each burn whose time was estimated
+  const est=c.txs.filter(x=>x.est);if(est.length)try{const f=await pubBlockTimes(t.chain,est.map(x=>x.b),100);for(const x of est){x.t=f(x.b);delete x.est;delete x.b;}}catch(e){/* keep the estimate */}
   const keep=dkey(Date.now()-(WINDOW+35)*DAY); for(const k of Object.keys(c.days))if(k<keep)delete c.days[k];
   c.synced=Date.now(); save();
 }
@@ -1116,7 +1158,7 @@ function route(h){
     if(m&&CHECK_CHAINS.includes(m[1])){const cur=TOKENS.find(x=>x.chain===m[1]&&x.addr.toLowerCase()===m[2]);
       if(cur){go('#'+slug(cur));return;}
       t=checkedToks().find(x=>x.chain===m[1]&&x.addr===m[2]);
-      if(!t){view='board';$('ckChain').value=m[1];$('ckAddr').value=m[2];route('');checkToken(m[1],m[2]);return;}}}
+      if(!t){view='board';$('ckAddr').value=m[2];route('');checkToken(m[1],m[2]);return;}}}
   if(h.startsWith('watch=')){const l=parseWatch(h);shared=l.length?l:null;}
   if(h.startsWith('sync=')){const l=parseSync(h);shared=l.length?l:null;}
 
@@ -1170,7 +1212,7 @@ function toggleHelp(b){const id=b.dataset.help,box=$(id);if(!box)return;const o=
 // fade the right edge of any table that can still scroll further right
 function moreHints(){if(!document.querySelectorAll)return;document.querySelectorAll('.scroll').forEach(el=>{el.className='scroll'+(el.scrollLeft+el.clientWidth<el.scrollWidth-2?' more':'');});}
 /* ---- token profile from CoinGecko: fetched when a token page opens, kept 7 days in this browser ---- */
-const CG_PLATFORM={eth:'ethereum',bsc:'binance-smart-chain',base:'base',arb:'arbitrum-one',polygon:'polygon-pos',sol:'solana'};
+const CG_PLATFORM={eth:'ethereum',bsc:'binance-smart-chain',base:'base',arb:'arbitrum-one',polygon:'polygon-pos',sol:'solana',avax:'avalanche',op:'optimistic-ethereum',linea:'linea',zksync:'zksync',scroll:'scroll',unichain:'unichain',world:'world-chain',ink:'ink',soneium:'soneium',bera:'berachain',celo:'celo',gnosis:'xdai'}; // CoinGecko's names; CG_TO_CHAIN below is the reverse
 const PROFILE_TTL=7*DAY, PROFILE_V=2, profLoading={}; // bump PROFILE_V when the stored shape or text cleaning changes
 const safeUrl=u=>typeof u==='string'&&/^https?:\/\/[^\s"'<>]+$/i.test(u.trim())?u.trim():'';
 // a project's homepage without query or fragment, so referral and tracking codes are dropped
@@ -1219,9 +1261,18 @@ let netState={};
 function renderNets(){
   $('nets').innerHTML=NETS.map(([id,name,use])=>{const st=netState[id];const cls=st==='ok'?'ok':st==='no'?'no':st==='wait'?'wait':'';
     return `<li class="${cls}" title="${esc(use)}"><b>${st==='ok'?'✓ ':st==='no'?'✗ ':st==='wait'?'… ':''}${esc(name)}</b></li>`;}).join('');
-  $('netsHelp').innerHTML=NETS.map(([,name,use])=>`<li><b>${esc(name)}</b>: ${esc(use)}</li>`).join('');
+  $('netsHelp').innerHTML=NETS.map(([,name,use])=>`<li><b>${esc(name)}</b>: ${esc(use)}</li>`).join('')+`<li><b>Optional, only for "Check any token"</b>: ${esc(NETS_CHECK.map(c=>CHAINS[c].name).join(', '))}. Turn on the ones you want to check tokens on.</li>`;
+  if($('setupPrompt').value==='')$('setupPrompt').value=setupPrompt();
   renderSettings();
 }
+// Instructions a visitor can paste into a browser assistant (e.g. Claude in Chrome) to turn the networks on for them
+const ALCHEMY_NAMES={eth:'Ethereum',bsc:'BNB Smart Chain',base:'Base',arb:'Arbitrum',polygon:'Polygon PoS',sol:'Solana',avax:'Avalanche (C-Chain)',op:'OP Mainnet (Optimism)',linea:'Linea',zksync:'ZKsync (Era)',scroll:'Scroll',unichain:'Unichain',world:'World Chain',ink:'Ink',soneium:'Soneium',bera:'Berachain',celo:'Celo',gnosis:'Gnosis'};
+function setupPrompt(){const nm=ids=>ids.map(c=>ALCHEMY_NAMES[c]||CHAINS[c].name).join(', ');
+  return 'Open https://dashboard.alchemy.com/apps and open my app (if I have several, list them and ask me which one before changing anything; if I have no Alchemy account or app yet, stop and tell me).\n\n'
+   +'In that app\'s network settings (its Networks or Endpoints page), turn ON the MAINNET of each of these networks, and leave every network that is already on as it is:\n'
+   +'Needed for the leaderboard: '+nm(NETS.map(n=>n[0]))+'.\nOptional, for "Check any token": '+nm(NETS_CHECK)+'.\n\n'
+   +'Rules:\n- Mainnets only, no testnets.\n- Don\'t create a new app, don\'t create, rotate, reveal or copy any API key, and don\'t change the plan, billing or any other setting.\n'
+   +'- If a network isn\'t offered or needs a paid plan, skip it.\n- Save the change, then tell me which of these networks are now ON and which you skipped and why.';}
 async function checkNets(){
   if(!S.key){netState={};renderNets();setStatus('Paste and save your key first.',true);return;}
   for(const [id] of NETS)netState[id]='wait';renderNets();
@@ -1240,7 +1291,6 @@ function renderProg(){const all=TOKENS.filter(t=>keyless(t)||S.key),n=pending?al
   $('prog').hidden=!n;if(n){$('progTxt').textContent='Loading burn history: '+(all.length-n)+' of '+all.length+' tokens ready';$('progBar').style.width=Math.round(100*(all.length-n)/Math.max(1,all.length))+'%';}}
 // the checked-tokens box: chain choices, the saved list, and the check itself
 function renderCheck(){
-  const sel=$('ckChain');if(sel.innerHTML==='')sel.innerHTML=CHECK_CHAINS.map(c=>`<option value="${c}">${esc(CHAINS[c].name)}</option>`).join('');
   const l=checkedToks();$('ckList').innerHTML=l.map(t=>`<li><a href="${ckLink(t)}">${esc(t.sym)} <span class="note" style="margin:0;font-weight:400">${esc(CHAINS[t.chain].name)}</span></a><button class="fav faved" data-unck="${esc(t.id)}" aria-label="Remove ${esc(t.sym)} from checked tokens" title="Remove">✕</button></li>`).join('');
 }
 const ckLink=t=>'#check='+t.chain+':'+t.addr;
@@ -1294,7 +1344,7 @@ function reviewUrl(t,a){
   return 'https://github.com/Charles0xhorizonxyz/token-furnace-watch/issues/new?title='+encodeURIComponent('Review request: '+t.sym+' on '+CHAINS[t.chain].name)+'&body='+encodeURIComponent(body);
 }
 // find a token by name or symbol: CoinGecko search, then the coin's contracts on the chains supported here
-const CG_TO_CHAIN={ethereum:'eth',base:'base','arbitrum-one':'arb','binance-smart-chain':'bsc','polygon-pos':'polygon'};
+const CG_TO_CHAIN={ethereum:'eth',base:'base','arbitrum-one':'arb','binance-smart-chain':'bsc','polygon-pos':'polygon',avalanche:'avax','optimistic-ethereum':'op',linea:'linea',zksync:'zksync',scroll:'scroll',unichain:'unichain','world-chain':'world',ink:'ink',soneium:'soneium',berachain:'bera',celo:'celo',xdai:'gnosis'};
 let ckSeq=0;
 async function searchToken(q){
   const n=++ckSeq;ckMsg('Searching for "'+q+'"…');$('ckRes').innerHTML='';
@@ -1310,15 +1360,37 @@ async function pickCoin(id){
   try{const r=await fetch('https://api.coingecko.com/api/v3/coins/'+encodeURIComponent(id)+'?localization=false&tickers=false&market_data=false&community_data=false&developer_data=false&sparkline=false');if(!r.ok)throw new Error('CoinGecko '+r.status);
     const j=await r.json();if(n!==ckSeq)return;
     const pl=Object.entries(j.platforms||{}).map(([p,a])=>[CG_TO_CHAIN[p],String(a||'').trim().toLowerCase()]).filter(([c,a])=>c&&/^0x[0-9a-f]{40}$/.test(a));
-    if(!pl.length)return ckMsg(String(j.name||id)+' has no token contract on Ethereum, Base, Arbitrum, BNB Chain or Polygon, so it can\'t be checked here.',true);
+    if(!pl.length)return ckMsg(String(j.name||id)+' has no token contract on the '+CHECK_CHAINS.length+' chains checked here, so it can\'t be checked.',true);
     if(pl.length===1)return checkToken(pl[0][0],pl[0][1]);
     ckMsg(String(j.name||id)+' is on several chains. Which one?');
     $('ckRes').innerHTML=pl.map(([c,a])=>`<li><button class="small" data-ckchain="${c}" data-ckaddr="${a}">${esc(CHAINS[c].name)}</button></li>`).join('');
   }catch(e){if(n===ckSeq)ckMsg('Could not look up its contract ('+e.message+'). Paste the contract address instead.',true);}
 }
-// the Check button: an address is checked on the chosen chain; anything else is searched by name
+// A pasted address: look for it on every chain checked here at once (public nodes, no key needed), then check it on the
+// chain where it is a token; on several, offer one button per chain, as the name search does.
+async function findChains(addr){
+  addr=String(addr||'').trim().toLowerCase();
+  if(!/^0x[0-9a-f]{40}$/.test(addr))return ckMsg('That isn\'t a contract address: it should be 0x followed by 40 letters and digits.',true);
+  const cur=TOKENS.filter(x=>CHECK_CHAINS.includes(x.chain)&&x.addr.toLowerCase()===addr);if(cur.length===1){ckMsg('');go('#'+slug(cur[0]));return;}
+  const n=++ckSeq;ckMsg('Looking for this address on '+CHECK_CHAINS.length+' chains…');$('ckRes').innerHTML='';
+  const found=await Promise.all(CHECK_CHAINS.map(async c=>{try{
+    const r=await fetch(CHAINS[c].rpc,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:'eth_getCode',params:[addr,'latest']})});
+    const code=(await r.json()).result;if(code==null)return [c,'down'];if(code==='0x')return [c,'none'];if(/^0xef0100[0-9a-f]{40}$/i.test(code))return [c,'wallet'];
+    let dec;try{dec=parseInt(await ethCall(c,addr,'0x313ce567'),16);}catch(e){dec=NaN;}return [c,dec>=0&&dec<=36?'token':'contract'];
+  }catch(e){return [c,'down'];}}));
+  if(n!==ckSeq)return;
+  const is=k=>found.filter(x=>x[1]===k).map(x=>x[0]),tok=is('token'),down=is('down'),names=cs=>cs.map(c=>CHAINS[c].name).join(', ');
+  if(tok.length===1)return checkToken(tok[0],addr);
+  if(tok.length>1){ckMsg('This token is on several chains. Which one?');
+    $('ckRes').innerHTML=tok.map(c=>`<li><button class="small" data-ckchain="${c}" data-ckaddr="${addr}">${esc(CHAINS[c].name)}</button></li>`).join('');return;}
+  const miss=down.length?' ('+names(down)+' could not be reached just now; try again later.)':'';
+  if(is('wallet').length)return ckMsg('This is a wallet, not a token contract (its code only points it to a smart-account contract, EIP-7702).'+miss,true);
+  if(is('contract').length)return ckMsg('This contract doesn\'t look like an ERC-20 token (it has no decimals).'+miss,true);
+  ckMsg('No token at this address on '+names(CHECK_CHAINS.filter(c=>!down.includes(c)))+'.'+miss,true);
+}
+// the Check button: an address is looked up on every chain; anything else is searched by name
 function ckSubmit(){const v=$('ckAddr').value.trim();if(!v)return ckMsg('Type a name, a symbol or a contract address.',true);
-  if(/^0x/i.test(v))return checkToken($('ckChain').value,v);if(v.length<2)return ckMsg('Type at least two letters.',true);return searchToken(v);}
+  if(/^0x/i.test(v))return findChains(v);if(v.length<2)return ckMsg('Type at least two letters.',true);return searchToken(v);}
 // warnings for a checked token, from its own data
 function adhocHtml(t,a){
   const w=[],senders=new Map();for(const x of a.txs)senders.set(x.from,(senders.get(x.from)||0)+1);
@@ -1346,6 +1418,8 @@ async function doRefresh(){
 $('key').value=S.key;
 $('saveKey').onclick=async()=>{S.key=$('key').value.trim();save();if(!S.key){setStatus('No key entered.',true);return;}await checkNets();refresh();};
 $('checkKey').onclick=checkNets;
+$('copyPrompt').onclick=()=>{const ta=$('setupPrompt'),b=$('copyPrompt'),ok=()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy',2000);};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(ta.value).then(ok,()=>{ta.select();b.textContent='Selected: press Ctrl+C';});else{ta.select();b.textContent='Selected: press Ctrl+C';}};
 $('clearKey').onclick=()=>{S.key='';$('key').value='';netState={};renderNets();save();setStatus('Key removed from this browser.');};
 renderNets();
 const pick=tr=>{const t=TOKENS.find(x=>x.id===tr.dataset.id);if(t)go('#'+slug(t));};
