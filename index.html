@@ -175,14 +175,14 @@ th[aria-sort] {color:var(--ink)}
   <div class="hd"><h2>Leaderboard</h2><div class="search"><input id="q" type="search" placeholder="Filter" aria-label="Filter the leaderboard by token, project, chain or status"><span id="count" class="note" style="margin:0"></span><button class="help" data-help="hLb" aria-controls="hLb" aria-expanded="false" aria-label="How to read the leaderboard">?</button></div></div>
   <div class="helpbox" id="hLb" hidden>
    <ul>
-    <li><b>Net burn / yr</b>: the last 90 days of net burning, annualised, divided by circulating supply (total supply minus tokens in the dead address). BNB uses the last 365 days, because its main burn comes once a quarter.</li>
+    <li><b>Net burn / yr</b>: the last 90 days of net burning, annualised, divided by circulating supply (total supply minus tokens in dead addresses). BNB uses the last 365 days, because its main burn comes once a quarter. A very active token whose history is still short uses the days loaded so far, and says how many.</li>
     <li><b>Trend</b> compares the daily net-burn pace of the last 30 days with the 90 days before (▲ accelerating, ▼ slowing); it is noisy for tokens that burn in large, occasional batches.</li>
     <li><b>Status</b> is <b>Regular</b> with at least 3 burns in the last year and the latest one not overdue (under twice the usual gap).</li>
     <li>Click a row to open the token's page. Click a column title to sort; token amounts sort by dollar value.</li>
    </ul>
    <h3>How this is measured</h3>
    <ul>
-    <li><b>Burned</b>: token transfers into the dead address (0x…dEaD) or the zero address, read from the chain through Alchemy.</li>
+    <li><b>Burned</b>: token transfers into the dead address (0x…dEaD) or the zero address, read from the chain through Alchemy. A token that also holds tokens at SHIB's burn address (0xdead…2069) has those counted too.</li>
     <li><b>Minted</b>: new tokens created (transfers out of the zero address). Some programmes mint emissions and burn them back, so gross burns overstate the real supply cut. The board ranks by net.</li>
     <li><b>HYPE</b> lives on Hyperliquid's own chain: the HYPE held by its Assistance Fund (0xfefe…fefe) is formally counted as burned. It is read from Hyperliquid's public API and DefiLlama, with no key needed. Its daily figures are <b>partly estimated</b>: DefiLlama's holders revenue ÷ the day's price, with the fund's exact trades replacing the last ~2 weeks.</li>
     <li><b>⚠</b> next to a figure means the token mints and burns large amounts that nearly cancel out, so its net figure depends on timing; read it with care.</li>
@@ -192,7 +192,7 @@ th[aria-sort] {color:var(--ink)}
     <li><b>BNB</b> burns in two ways, both into the dead address (0x…dEaD) on BNB Chain: the quarterly Auto-Burn (about 1.6M BNB each time) and part of every transaction fee. Its net burn is the growth of that address's BNB balance, read day by day through your key (BNB Chain must be enabled). BNB has no new issuance. Because one Auto-Burn would sit inside a 90-day window some days and not others, BNB's yearly figure uses the last 365 days, and it shows no trend.</li>
     <li><b>Trend</b>: daily net-burn pace over the last 30 days compared with the 90 days before.</li>
     <li><b>Window</b>: the last 365 days are loaded and kept in your browser; each refresh only fetches what's new.</li>
-    <li><b>Circulating supply</b>: on-chain total supply minus the dead-address balance. Prices come from DexScreener and are used only for dollar figures.</li>
+    <li><b>Circulating supply</b>: on-chain total supply minus what the dead addresses hold. Prices come from DexScreener and are used only for dollar figures.</li>
     <li>Tokens are included after checking that burns are recurring on-chain, not one-off events. Data can lag or contain errors; this is not financial advice.</li>
    </ul>
   </div>
@@ -368,6 +368,9 @@ th[aria-sort] {color:var(--ink)}
 {
 const DAY=864e5, WINDOW=365, PAGE_CAP=40, KEY='furnacewatch.v1', OLD_KEY='burnboard.v1'; // OLD_KEY: data saved under the site's earlier name
 const DEAD='0x000000000000000000000000000000000000dead', ZERO='0x0000000000000000000000000000000000000000';
+// Other burn addresses, counted only for a token that holds a balance there (read at each load, no key needed).
+// 0xdead…42069420694206942069 holds most burned SHIB (Vitalik's 2021 burn, and SHIB burns since).
+const DEAD_MORE=['0xdead000000000000000042069420694206942069'], isDead=a=>a===DEAD||a===ZERO||DEAD_MORE.includes(a);
 const CHAINS={
   bsc:{name:'BNB Chain',al:'bnb-mainnet',rpc:'https://bsc-rpc.publicnode.com',ds:'bsc',ex:'https://bscscan.com',exn:'BscScan'},
   eth:{name:'Ethereum',al:'eth-mainnet',rpc:'https://ethereum-rpc.publicnode.com',ds:'ethereum',ex:'https://etherscan.io',exn:'Etherscan'},
@@ -433,10 +436,12 @@ async function ethCall(chain,to,data){const r=await fetch(CHAINS[chain].rpc,{met
 async function readToken(t){
   const dec=parseInt(await ethCall(t.chain,t.addr,'0x313ce567'),16);
   const total=big(await ethCall(t.chain,t.addr,'0x18160ddd'),dec);
-  const dead=big(await ethCall(t.chain,t.addr,'0x70a08231'+pad(DEAD)),dec);
+  const dead0=big(await ethCall(t.chain,t.addr,'0x70a08231'+pad(DEAD)),dec);
+  const more=await Promise.all(DEAD_MORE.map(a=>ethCall(t.chain,t.addr,'0x70a08231'+pad(a)).then(h=>big(h,dec)).catch(()=>0)));
+  const deadMore=DEAD_MORE.filter((a,i)=>more[i]>0), dead=dead0+more.reduce((x,y)=>x+y,0);
   let price=null;try{const ds=await (await fetch('https://api.dexscreener.com/tokens/v1/'+CHAINS[t.chain].ds+'/'+t.addr)).json();
     const p=ds.filter(x=>x.baseToken&&x.baseToken.address.toLowerCase()===t.addr).sort((a,b)=>((b.liquidity||{}).usd||0)-((a.liquidity||{}).usd||0))[0];if(p)price=+p.priceUsd;}catch(e){}
-  return {dec,total,dead,circ:Math.max(0,total-dead),price};
+  return {dec,total,dead,deadMore,circ:Math.max(0,total-dead),price};
 }
 
 /* ---- HYPE: Hyperliquid public API, no key ---- */
@@ -613,7 +618,7 @@ async function pull(t,c,kind,addr,dec,txm){
       if(!known&&ts<cutoff){stop=true;break;}
       maxB=Math.max(maxB,b); oldest=oldest==null?ts:Math.min(oldest,ts);
       if(kind==='b'&&(to!==addr||from===addr))continue;
-      if(kind==='m'&&(from!==ZERO||to===DEAD||to===ZERO))continue;
+      if(kind==='m'&&(from!==ZERO||isDead(to)))continue;
       const rc=x.rawContract||{}, d=rc.decimal?parseInt(rc.decimal,16):dec, amt=rc.value?big(rc.value,d):+x.value||0;
       const D=c.days[dkey(ts)]||(c.days[dkey(ts)]=[0,0,0]);
       if(kind==='b'){D[0]+=amt;D[2]++;const g=txm.get(x.hash)||{h:x.hash,t:ts,amt:0,from};g.amt+=amt;txm.set(x.hash,g);}
@@ -629,7 +634,8 @@ async function sync(t,dec){
   let c=S.cache[t.id];
   if(!c||!c.days)c=S.cache[t.id]={days:{},txs:[],last:{},cover:{}};
   const txm=new Map(c.txs.map(x=>[x.h,x]));
-  for(const a of [DEAD,ZERO])await pull(t,c,'b',a,dec,txm);
+  const more=DEAD_MORE.filter(a=>(live[t.id]&&live[t.id].deadMore||[]).includes(a)||c.last['b'+a]); // once tracked, kept
+  for(const a of [DEAD,ZERO,...more])await pull(t,c,'b',a,dec,txm);
   await pull(t,c,'m',ZERO,dec,txm);
   c.txs=[...txm.values()].sort((a,b)=>b.t-a.t).slice(0,60).reverse();
   const keep=dkey(Date.now()-(WINDOW+35)*DAY); for(const k of Object.keys(c.days))if(k<keep)delete c.days[k];
@@ -642,20 +648,24 @@ function analyse(t){
   const D=c?c.days:{}, txs=c?c.txs:[];
   const cover=c?Math.max(...Object.values(c.cover),now-WINDOW*DAY):now;
   const days=Math.max(1,(now-cover)/DAY);
-  const sum=(d,i)=>{const from=dkey(now-d*DAY);let s=0;for(const k in D)if(k>from)s+=D[k][i];return s;};
-  const d90=Math.min(t.win||90,days), b30=sum(30,0),m30=sum(30,1),b90=sum(d90,0),m90=sum(d90,1), n1y=sum(365,2);
+  // Sums never reach back before `cover`: when one query hit PAGE_CAP sooner than another (burns to 0x0, to the dead
+  // address, mints), days before it hold only some of the flows, and mixing them gave 30-day figures of the wrong sign.
+  const sum=(d,i,all)=>{const from=dkey(all?now-d*DAY:Math.max(now-d*DAY,cover));let s=0;for(const k in D)if(k>from)s+=D[k][i];return s;};
+  const d90=Math.min(t.win||90,days), w30=Math.min(30,days), b30=sum(30,0),m30=sum(30,1),b90=sum(d90,0),m90=sum(d90,1), n1y=sum(365,2,true);
   // acceleration: daily net-burn pace over the last 30 days vs the 90 days before that
   const prev=(sum(120,0)-sum(120,1))-(b30-m30), trend=!t.win&&days>=118&&prev>0?((b30-m30)/30/(prev/90)-1)*100:null;
   const net90=b90-m90, circ=L?L.circ:null;
   const yr=c&&circ?net90*365/d90/circ*100:null;
   const fragile=m90>0&&b90>0&&Math.abs(net90)<0.2*Math.min(b90,m90); // large two-way flows that nearly cancel
-  const perDay=n1y/Math.min(365,days);
+  const perDay=sum(365,2)/Math.min(365,days);
   const rec=txs.slice(-11),gaps=[];for(let i=1;i<rec.length;i++)gaps.push((rec[i].t-rec[i-1].t)/DAY);gaps.sort((a,b)=>a-b);
   const gap=t.src==='llama'||t.src==='supply'||t.src==='deadbal'?1:gaps.length?gaps[gaps.length>>1]:null, last=txs.length?txs[txs.length-1].t:c&&c.lastTs||null, since=last?Math.max(0,(now-last)/DAY):null;
   let st=c?['No burns in window','t-bad']:!(keyless(t)||S.key)?['Needs key','t-mute']:isPending(t)?['Loading…','t-mute']:['Not loaded','t-warn'];
   if(last){if(n1y>=3&&gap!=null&&since<=Math.max(2*gap,3))st=['Regular','t-ok'];else if(n1y>=3)st=['Overdue','t-warn'];else if(n1y>0)st=['Occasional','t-warn'];else st=['Inactive','t-bad'];}
-  return {win:d90,prev,fragile,trend,b30,m30,net30:b30-m30,b90,m90,net90,yr,circ,price:L&&L.price,txs,n1y,perDay,gap,since,st,D,days,cover,synced:c&&c.synced,has:!!c};
+  return {win:d90,w30,prev,fragile,trend,b30,m30,net30:b30-m30,b90,m90,net90,yr,circ,price:L&&L.price,txs,n1y,perDay,gap,since,st,D,days,cover,synced:c&&c.synced,has:!!c};
 }
+// Shorter windows, when a query hit PAGE_CAP: the labels say how many days the figures cover.
+const dTxt=n=>{n=Math.max(1,Math.round(n));return n+' day'+(n>1?'s':'');}, w30Txt=a=>a.has&&a.w30<29.5?'last '+dTxt(a.w30):'30 days', paceTxt=(t,a)=>t.win?t.win+'-day average':(a.has&&a.win<89.5?Math.max(1,Math.round(a.win)):90)+'-day pace';
 const trendTxt=v=>v==null?'–':(v>=0?'▲ +':'▼ −')+fmt(Math.abs(v),Math.abs(v)<10?1:0)+'%';
 const trendCls=v=>v==null?'':v>=0?'up':'down';
 const gapTxt=(g,perDay,cont)=>cont?'Continuous':perDay>=1?fmt(perDay,perDay<10?1:0)+' a day':g==null?'–':g<1?'< 1 day':fmt(g,g<10?1:0)+' days';
@@ -716,9 +726,9 @@ function renderBoard(){
     return `<tr tabindex="0" data-id="${esc(t.id)}" class="${t.id===S.sel?'sel':''}${lastFav?' lastfav':''}">
       <td class="rank">${rank??'–'}</td><td class="tok"><div class="tokc">${favBtn(t)}${logo(t)}<div><b>${esc(t.sym)}</b>${t.src==='llama'?'<span class="src" title="Estimated from revenue (DefiLlama), not counted from on-chain transfers">rev</span>':''}<span>${esc(t.name)}</span></div></div></td>
       <td><span class="tag ${a.st[1]}"${ld&&a.has?' title="Updating"':''}>${ld?'<i class="spin" aria-hidden="true"></i>':''}${a.st[0]}</span></td><td>${esc(CHAINS[t.chain].name)}</td>
-      <td><div class="yield">${a.fragile?'<span class="warn" title="Large mint and burn flows nearly cancel out, so this figure is sensitive to timing">⚠</span>':''}<span class="${a.yr<0?'neg-txt':''}">${a.yr==null?dash:fmt(a.yr,a.yr!==0&&Math.abs(a.yr)<1?2:1)+'%'}</span><div class="bar ${a.yr<0?'neg':''}" style="width:${(w*0.6).toFixed(1)}px"></div></div>${estTxt(t)?`<span class="sub est">${estTxt(t)}</span>`:''}${t.win?`<span class="sub">${t.win}-day average</span>`:''}${savedTxt(t)?`<span class="sub stale">${savedTxt(t)}</span>`:''}</td>
+      <td><div class="yield">${a.fragile?'<span class="warn" title="Large mint and burn flows nearly cancel out, so this figure is sensitive to timing">⚠</span>':''}<span class="${a.yr<0?'neg-txt':''}">${a.yr==null?dash:fmt(a.yr,a.yr!==0&&Math.abs(a.yr)<1?2:1)+'%'}</span><div class="bar ${a.yr<0?'neg':''}" style="width:${(w*0.6).toFixed(1)}px"></div></div>${estTxt(t)?`<span class="sub est">${estTxt(t)}</span>`:''}${t.win?`<span class="sub">${t.win}-day average</span>`:a.has&&a.win<89.5?`<span class="sub">${paceTxt(t,a)}</span>`:''}${savedTxt(t)?`<span class="sub stale">${savedTxt(t)}</span>`:''}</td>
       <td class="${trendCls(a.trend)}">${sk?dash:trendTxt(a.trend)}</td>
-      <td class="${a.net30<0?'neg-txt':''}">${a.has?fm(a.net30):dash}<span class="sub">${a.has&&p?usd(a.net30*p):''}</span></td>
+      <td class="${a.net30<0?'neg-txt':''}">${a.has?fm(a.net30):dash}<span class="sub">${a.has&&p?usd(a.net30*p):''}</span>${a.has&&a.w30<29.5?`<span class="sub">${w30Txt(a)}</span>`:''}</td>
       <td>${a.has?fm(a.b30):dash}<span class="sub">${a.has&&p?usd(a.b30*p):''}</span></td><td>${a.has?fm(a.m30):dash}<span class="sub">${a.has&&p&&a.m30?usd(a.m30*p):''}</span></td><td>${a.has&&!t.cont?fmt(a.n1y):dash}</td><td>${sk?dash:gapTxt(a.gap,a.perDay,t.cont)}</td><td>${sk?dash:agoTxt(a.since)}</td></tr>`;}).join('')||`<tr><td colspan="12" class="empty">No token matches “${esc(query)}”.</td></tr>`;
 }
 
@@ -733,7 +743,7 @@ function renderDetail(){
   $('detail').innerHTML=`<div class="card">
    <div class="hd"><div><h2 class="tokh">${esc(t.sym)} <span>${esc(t.name)}</span> ${favBtn(t)}</h2><p class="note" style="margin:4px 0 0">${t.name===ch.name?'':esc(ch.name)+' · '}<a href="${t.link||ch.ex+'/token/'+esc(t.addr)}" target="_blank" rel="noopener noreferrer">${t.label?esc(t.label):short(t.addr)}</a></p></div><div class="ctl"><span class="tag ${a.st[1]}">${a.st[0]}</span>${helpBtn('hTok','How to read these figures')}</div></div>
    <div class="helpbox" id="hTok"${helpOpen.has('hTok')?'':' hidden'}><ul>
-    <li><b>Net burn per year</b>: burned minus minted over the last ${t.win||90} days, annualised, as a share of circulating supply.</li>
+    <li><b>Net burn per year</b>: burned minus minted over the last ${t.win||Math.max(1,Math.round(a.win))} days, annualised, as a share of circulating supply.${!t.win&&a.has&&a.win<89.5?' Only '+dTxt(a.win)+' of history is loaded for this very active token, so the figure uses those days for burns and mints alike.':''}</li>
     <li><b>Trend</b>: ${t.win?'not shown: a quarterly burn makes a 30-day comparison meaningless.':'the last 30 days\' daily pace against the 90 days before. Noisy for tokens that burn in big, occasional batches.'}</li>
     <li><b>Status</b>: Regular with at least 3 burns in the last year and the latest one not overdue (under twice the usual gap).</li>
     <li><b>Cumulative net burn</b> adds every day's burned minus minted since the data starts; the right axis shows it as a share of circulating supply.</li>
@@ -744,11 +754,11 @@ function renderDetail(){
    <p class="note" style="margin:0 0 4px"><b style="color:var(--ink)">Burn programme:</b> ${esc(t.note)}</p>
    <p class="note" style="margin:0 0 12px"><b style="color:var(--ink)">Data source:</b> ${srcTxt(t)}</p>
    <div class="kpis">
-    <div class="kpi"><span>Net burn per year</span><b class="${a.yr<0?'neg-txt':''}">${a.yr==null?'–':fmt(a.yr,2)+'%'}</b><i>of circulating supply (${t.win?t.win+'-day average':'90-day pace'})${savedTxt(t)?' · <span class="stale">'+savedTxt(t)+'</span>':''}${estTxt(t)?' · <span class="est">'+estTxt(t)+'</span>':''}</i></div>
-    <div class="kpi"><span>Net burned, 30 days</span><b>${a.has?fm(a.net30):'–'}</b><i>${a.has?pct(a.net30)+(a.price?' · '+usd(a.net30*a.price):''):keyless(t)||S.key?'loading…':'add your key'}${estTxt(t)?' · <span class="est">'+estTxt(t)+'</span>':''}</i></div>
+    <div class="kpi"><span>Net burn per year</span><b class="${a.yr<0?'neg-txt':''}">${a.yr==null?'–':fmt(a.yr,2)+'%'}</b><i>of circulating supply (${paceTxt(t,a)})${savedTxt(t)?' · <span class="stale">'+savedTxt(t)+'</span>':''}${estTxt(t)?' · <span class="est">'+estTxt(t)+'</span>':''}</i></div>
+    <div class="kpi"><span>Net burned, ${w30Txt(a)}</span><b>${a.has?fm(a.net30):'–'}</b><i>${a.has?pct(a.net30)+(a.price?' · '+usd(a.net30*a.price):''):keyless(t)||S.key?'loading…':'add your key'}${estTxt(t)?' · <span class="est">'+estTxt(t)+'</span>':''}</i></div>
     <div class="kpi"><span>Trend</span><b class="${trendCls(a.trend)}">${trendTxt(a.trend)}</b><i>${t.win?'not shown for a quarterly burner':'30-day pace vs the 90 days before'}</i></div>
-    <div class="kpi"><span>Burned / minted, 30 days</span><b>${a.has?fm(a.b30)+' / '+fm(a.m30):'–'}</b><i>gross burn vs new supply${estTxt(t)?' · <span class="est">'+estTxt(t)+'</span>':''}</i></div>
-    ${t.src==='deadbal'?`<div class="kpi"><span>In the dead address</span><b>${L?fm(L.dead):'–'}</b><i>all BNB burned there so far</i></div>`:t.src==='supply'?`<div class="kpi"><span>Total supply</span><b>${L?fm(L.total):'–'}</b><i>net change per day from ultrasound.money</i></div>`:t.src==='llama'?`<div class="kpi"><span>Total supply${L&&L.onchain?' (on-chain)':''}</span><b>${L?fm(L.onchain||L.total):'–'}</b><i>${L&&L.onchain?'read via your key on Solana':'from CoinGecko'+(S.key?' · enable Solana in your key for on-chain':'')}</i></div>`:`<div class="kpi"><span>${t.chain==='hl'?'Held by the fund (burned)':'In the dead address'}</span><b>${L?fm(L.dead):'–'}</b><i>${L&&L.total?fmt(L.dead/L.total*100,1)+'% of total supply':''}</i></div>`}
+    <div class="kpi"><span>Burned / minted, ${w30Txt(a)}</span><b>${a.has?fm(a.b30)+' / '+fm(a.m30):'–'}</b><i>gross burn vs new supply${estTxt(t)?' · <span class="est">'+estTxt(t)+'</span>':''}</i></div>
+    ${t.src==='deadbal'?`<div class="kpi"><span>In the dead address</span><b>${L?fm(L.dead):'–'}</b><i>all BNB burned there so far</i></div>`:t.src==='supply'?`<div class="kpi"><span>Total supply</span><b>${L?fm(L.total):'–'}</b><i>net change per day from ultrasound.money</i></div>`:t.src==='llama'?`<div class="kpi"><span>Total supply${L&&L.onchain?' (on-chain)':''}</span><b>${L?fm(L.onchain||L.total):'–'}</b><i>${L&&L.onchain?'read via your key on Solana':'from CoinGecko'+(S.key?' · enable Solana in your key for on-chain':'')}</i></div>`:`<div class="kpi"><span>${t.chain==='hl'?'Held by the fund (burned)':L&&L.deadMore&&L.deadMore.length?'In dead addresses':'In the dead address'}</span><b>${L?fm(L.dead):'–'}</b><i>${L&&L.total?fmt(L.dead/L.total*100,1)+'% of total supply':''}</i></div>`}
     <div class="kpi"><span>Burn rhythm</span><b>${gapTxt(a.gap,a.perDay,t.cont)}</b><i>${t.src==='supply'?'burns in every block':t.src==='deadbal'?'fee burn every block, Auto-Burn quarterly':t.cont?'buys every few minutes':a.perDay>=1?'burns':'usual gap'} · last ${agoTxt(a.since)}</i></div>
     <div class="kpi"><span>Circulating supply</span><b>${fm(a.circ)}</b><i>${a.price&&a.circ?usd(a.price*a.circ)+' market cap':''}${savedTxt(t)?' · <span class="stale">'+savedTxt(t)+'</span>':''}</i></div>
    </div>
@@ -887,7 +897,7 @@ function whyHtml(t,a){
   // level
   let L=`<b>${fmt(a.yr,2)}% a year</b>: ${t.src==='supply'?fm(a.b90)+' '+sym+' burned and '+fm(a.m90)+' issued':fm(a.b90)+' '+sym+' burned'+(a.m90>0?' and '+fm(a.m90)+' minted':'')} in the last ${w} days, a net ${a.net90<0?'increase of '+fm(-a.net90):fm(a.net90)}${val(Math.abs(a.net90))}, against ${fm(a.circ)} circulating.`;
   if(t.src==='supply'&&a.net90<0)L+=' More new '+sym+' was issued than burned, so supply grew.';
-  else if(a.b90>0&&a.m90>=a.b90)L+=` Minting is ${fmt(a.m90/a.b90,1)}× burning, so supply grew.`;
+  else if(a.b90>0&&a.m90>=a.b90)L+=a.m90>=1000*a.b90?` Minting is more than 1,000× burning, so supply grew.`:` Minting is ${fmt(a.m90/a.b90,1)}× burning, so supply grew.`;
   else if(a.b90>0&&a.m90>0.2*a.b90)L+=` Minting cancels ${fmt(a.m90/a.b90*100,0)}% of the burns.`;
   if(a.b90>0&&!t.cont){const k=big.findIndex((r,i)=>big.slice(0,i+1).reduce((s,x)=>s+x[1][0],0)>=0.8*a.b90)+1;
     if(k===1)L+=` One burn, on ${day(big[0][0])}, makes up ${fmt(big[0][1][0]/a.b90*100,0)}% of it: the figure drops when it leaves the window.`;
@@ -1253,6 +1263,7 @@ async function checkToken(chain,addr){
     const rpc=async(method,params)=>{const r=await fetch(CHAINS[chain].rpc,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})});const j=await r.json();if(j.error)throw new Error(j.error.message||'RPC error');return j.result;};
     const code=await rpc('eth_getCode',[addr,'latest']);
     if(!code||code==='0x')return ckMsg('No contract at this address on '+CHAINS[chain].name+'. Is it the right chain?',true);
+    if(/^0xef0100[0-9a-f]{40}$/i.test(code))return ckMsg('This is a wallet, not a token contract (its code only points it to a smart-account contract, EIP-7702).',true);
     let dec;try{dec=parseInt(await ethCall(chain,addr,'0x313ce567'),16);}catch(e){dec=NaN;}
     if(!(dec>=0&&dec<=36))return ckMsg('This contract doesn\'t look like an ERC-20 token (it has no decimals).',true);
     const sym=(abiStr(await ethCall(chain,addr,'0x95d89b41').catch(()=>''))||'?').slice(0,16),name=(abiStr(await ethCall(chain,addr,'0x06fdde03').catch(()=>''))||sym).slice(0,40);

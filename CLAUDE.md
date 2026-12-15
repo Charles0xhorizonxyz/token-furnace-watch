@@ -32,11 +32,13 @@ ranked by **net burn per year as a % of circulating supply**. Owner: 0xhorizon (
 `TOKENS` array = the curated list (19 tokens). Each token has one of these data adapters (plus ETH and BNB, below):
 
 1. **On-chain EVM** (default): `alchemy_getAssetTransfers` with the visitor's key.
-   - Burned = ERC-20 transfers **to** `0x…dEaD` or `0x0`. Minted = transfers **from** `0x0`.
+   - Burned = ERC-20 transfers **to** `0x…dEaD` or `0x0`. Minted = transfers **from** `0x0`. Also `DEAD_MORE`
+     (SHIB's `0xdead…42069420694206942069`), only for a token with a balance there: `readToken()` reads it (public RPC)
+     and `sync()` then pulls transfers to it; once tracked it stays tracked.
    - First load pages newest-first back 365 days (`WINDOW`), max `PAGE_CAP`=40 pages of 1,000 per query;
      later refreshes fetch ascending from `last block + 1`. If the cap is hit, `cover` records how far back data goes.
    - Stored as **daily totals** `days["YYYY-MM-DD"] = [burned, minted, burnTransferCount]` plus the latest 60
-     burn transactions (`txs`). Raw transfers are never stored: VVV alone had ~102,000 burn/mint transfers a year.
+     burn transactions (`txs`). Raw transfers are never stored: VVV alone now makes ~9,000 burn transfers a day.
    - Supply/price without a key: `eth_call` on public RPCs (publicnode) for decimals, totalSupply, dead balance;
      price from DexScreener `tokens/v1/{chain}/{addr}`.
 2. **HYPE** (`chain:'hl'`): no key. HYPE held by the Assistance Fund `0xfefe…fefe` counts as burned
@@ -60,7 +62,10 @@ Rating buttons were tried and removed (2026-12-11). **Phone readings**: Web Push
 ## Metric definitions (keep README + page methodology in sync if you change these)
 
 - **Net burn / yr** = (burned − minted over the last 90 days, or less if coverage is shorter) × 365/90 ÷ circulating supply.
-- **Circulating supply**: EVM = totalSupply − dead balance; HYPE = Hyperliquid circulatingSupply; rev tokens = CoinGecko.
+- **Coverage**: `cover` holds one start per query (burns to 0x0, burns to dead, mints). All sums in `analyse()` start at the
+  latest of them, so burns and mints always cover the same days; labels then read "N-day pace" / "last N days".
+  VVV hits `PAGE_CAP` (~9,000 burn transfers a day in Dec 2026), so it shows a short window until refreshes fill it.
+- **Circulating supply**: EVM = totalSupply − dead balances (0x…dEaD plus any `DEAD_MORE` address); HYPE = Hyperliquid circulatingSupply; rev tokens = CoinGecko.
 - **Trend** = daily net pace of the last 30 days vs the 90 days before (needs ≥118 days of data). Noisy for lumpy burners.
 - **Status**: Regular = ≥3 burns in the last year and the last one < 2× the usual gap ago (min 3 days); else Overdue / Occasional / Inactive.
 - **⚠ fragile** = minted and burned both large and |net| < 20% of the smaller → figure depends on timing.

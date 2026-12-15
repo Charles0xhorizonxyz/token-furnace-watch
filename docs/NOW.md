@@ -2,7 +2,7 @@
 
 Rewrite this file at the end of every session.
 
-Last updated: 2026-12-15 by the Dexsport pools session.
+Last updated: 2026-12-15 by the Token Furnace Watch session (after the sixth publish).
 
 ## Done
 
@@ -39,12 +39,27 @@ Last updated: 2026-12-15 by the Dexsport pools session.
   about an hour). Fixed before merging: live reads try the key only on the five networks the key panel lists (others
   logged CORS errors), and batches of 3 for drpc's free plan (Optimism always failed). Checked in a real browser,
   locally and on the live site: card, chart and buttons work, all 13 chains read live, no console errors, 360px fine.
+- Daily readings run on schedule every day since 2026-12-12, all successful, but GitHub starts them 15-20 hours late
+  (00:33, 23:08, 22:53, 03:41 UTC instead of 07:15), so phone readings arrive at night.
+- "Check any token" tried on the live site with the founder's key, 2026-12-15: search (PEPE, three chains offered),
+  USDC, SHIB, AERO (Base), PEPE, a curated address (opens UNI), bad input, a non-token contract. Test tokens removed
+  again; the founder's DAI kept.
+- Seventh publish, 2026-12-15, on the founder's go:
+  - **Coverage fix**: when one query hit PAGE_CAP sooner than another, 30-day figures mixed windows (USDC showed
+    +5.17B "30 days" while it had minted 1.06B more than it burned; VVV's 30-day board columns mixed 7 and 9 days).
+    Sums now start where every query has data, and labels say "N-day pace" / "last N days". VVV shows "10-day pace".
+  - A wallet with an EIP-7702 delegation (e.g. vitalik.eth) is now called a wallet, not "a contract with no decimals".
+  - "Minting is 61,685,631.4× burning" now reads "more than 1,000×".
+  - **Extra burn address** (`DEAD_MORE`): SHIB's 0xdead000000000000000042069420694206942069 counts as a dead address for a
+    token holding a balance there. Checked SHIB now shows circulating 589,495B (was 999,933B) and 41.0% in dead
+    addresses; its 90-day burns include transfers there (567M, was 126M). Other tokens: one extra balance read on a
+    public node, no extra key queries.
+  - README, page methodology and CLAUDE.md updated; new checks in tests/sim.test.js; all tests pass.
 
 ## Not checked
 
 - The first scheduled Monday run of "Dexsport pools data" (2026-12-21, 03:17 UTC): check that it added the new week
   and committed to `main`.
-- The first scheduled (not manual) run, 07:15 UTC on 2026-12-12.
 - iPhone (home-screen app) notifications: not tried on a device yet.
 
 ## Waiting on the founder
@@ -57,8 +72,7 @@ Last updated: 2026-12-15 by the Dexsport pools session.
 
 1. After 2026-12-21: check the first scheduled Dexsport pools run.
 2. iPhone test (home-screen app).
-3. Check a few real tokens with "Check any token" on the live site, with the founder's key.
-4. Phone readings for the tokens that need a key (would need a key stored in GitHub secrets: the founder's decision).
+3. Phone readings for the tokens that need a key (would need a key stored in GitHub secrets: the founder's decision).
 
 ## Moved to "To delete"
 

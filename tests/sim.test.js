@@ -10,7 +10,7 @@ const mk=id=>els[id]||(els[id]=(()=>{const e={id,innerHTML:'',textContent:'',val
   tBodies:[{innerHTML:''}],tHead:{rows:[{cells:['rank','sym','chain','yr','trend','net30','b30','m30','n1y','gap','since','st'].map(k=>({dataset:{k},attrs:{},setAttribute(a,v){this.attrs[a]=v},removeAttribute(a){delete this.attrs[a]},querySelector(){return {focus(){}}}}))}]}};
   for(const ev of ['onclick','oninput','onkeydown'])Object.defineProperty(e,ev,{set(f){e.h[ev]=f},get(){return e.h[ev]}});return e;})());
 global.document={getElementById:mk};global.window={};global.localStorage={_s:{},getItem(k){return this._s[k]||null},setItem(k,v){this._s[k]=v},removeItem(k){delete this._s[k]}};
-const dexHits=[];const now=Date.now(),DAY=864e5,cgHits=[],ultraHits=[],bnbReqs=[],mktHits=[];let mktFail=false,echoUrl=false;let badNet=new Set(['polygon']);
+const dexHits=[],dead2Hits=[];const now=Date.now(),DAY=864e5,cgHits=[],ultraHits=[],bnbReqs=[],mktHits=[];let mktFail=false,echoUrl=false;let badNet=new Set(['polygon']);
 // BNB Chain model: a block every 0.4 s; dead balance grows 60 BNB a day plus a 1.6M Auto-Burn every 91 days
 const T0=now-500*DAY,bTs=b=>T0+b*400,bAt=t=>Math.floor((t-T0)/400),burnT=[50,141,232,323,414].map(d=>now-d*DAY);
 const deadBal=t=>13e6+60*(t-T0)/DAY+1.6e6*burnT.filter(x=>x<=t).length,wei=v=>'0x'+(BigInt(Math.round(v*1e6))*10n**12n).toString(16);
@@ -58,18 +58,20 @@ global.fetch=async(u,o)=>{u=String(u);const b=o&&o.body?JSON.parse(o.body):{};
   if(b.method==='eth_blockNumber')return {ok:true,status:200,json:async()=>({result:'0x10'})};
   // simple burns: one burn of 1000 tokens per week to dead
   const p=b.params[0];if(p.fromAddress){if(p.order==='asc'||!p.contractAddresses[0].startsWith('0x1f98'))return {ok:true,status:200,json:async()=>({result:{transfers:[]}})};const tr=[];for(let t=now-2*DAY;t>now-400*DAY;t-=7*DAY)tr.push({blockNum:'0x'+Math.floor(t/1e6).toString(16),hash:'0xm'+t,from:'0x0000000000000000000000000000000000000000',to:'0xfarm',rawContract:{value:'0x'+(990n*10n**18n).toString(16),decimal:'0x12'},metadata:{blockTimestamp:new Date(t).toISOString()}});return {ok:true,status:200,json:async()=>({result:{transfers:tr}})};}
+  // SHIB-style burn address: only token 0x00000000000000000000000000000000000000a1 holds a balance there, with one burn of 5,000 three days ago
+  if(p.toAddress==='0xdead000000000000000042069420694206942069'){dead2Hits.push(p.contractAddresses[0]);const tr=p.order==='asc'?[]:[{blockNum:'0x'+Math.floor((now-3*DAY)/1e6).toString(16),hash:'0xd2',from:'0xabc',to:'0xdead000000000000000042069420694206942069',rawContract:{value:'0x'+(5000n*10n**18n).toString(16),decimal:'0x12'},metadata:{blockTimestamp:new Date(now-3*DAY).toISOString()}}];return {ok:true,status:200,json:async()=>({result:{transfers:tr}})};}
   if(!p.toAddress.endsWith('dead')||p.order==='asc')return {ok:true,status:200,json:async()=>({result:{transfers:[]}})};
   const tr=[];for(let t=now-DAY;t>now-400*DAY;t-=7*DAY)tr.push({blockNum:'0x'+Math.floor(t/1e6).toString(16),hash:'0x'+t,from:'0xabc',to:'0x000000000000000000000000000000000000dead',rawContract:{value:'0x'+(1000n*10n**18n).toString(16),decimal:'0x12'},metadata:{blockTimestamp:new Date(t).toISOString()}});
   return {ok:true,status:200,json:async()=>({result:{transfers:tr}})};}
  if(u.includes('dexscreener'))return {ok:true,json:async()=>([])};
  if(b.method==='eth_getBalance')return {json:async()=>({result:wei(18.1e6)})};
  // "check any token": 0x…aa has no contract, 0x…bb is a contract without decimals, others are a token "TST" / "Test Token"
- if(b.method==='eth_getCode')return {json:async()=>({result:b.params[0]==='0x00000000000000000000000000000000000000aa'?'0x':'0x6080604052'})};
+ if(b.method==='eth_getCode')return {json:async()=>({result:b.params[0]==='0x00000000000000000000000000000000000000aa'?'0x':b.params[0]==='0x00000000000000000000000000000000000000ee'?'0xef0100'+'5a'.repeat(20):'0x6080604052'})};
  if(b.method==='eth_call'&&b.params[0].to==='0x00000000000000000000000000000000000000bb')return {json:async()=>({error:{message:'execution reverted'}})};
  {const abi=s=>'0x'+(32).toString(16).padStart(64,'0')+s.length.toString(16).padStart(64,'0')+Buffer.from(s).toString('hex').padEnd(64,'0');
   if(b.method==='eth_call'&&b.params[0].data==='0x95d89b41')return {json:async()=>({result:abi('TST')})};
   if(b.method==='eth_call'&&b.params[0].data==='0x06fdde03')return {json:async()=>({result:abi('Test <b>Token</b>')})};}
- const d=b.params[0].data;let r='0x0';if(d==='0x313ce567')r='0x12';else if(d==='0x18160ddd')r='0x'+(10n**27n).toString(16);else if(d.startsWith('0x70a08231'))r='0x'+(10n**25n).toString(16);
+ const d=b.params[0].data;let r='0x0';if(d==='0x313ce567')r='0x12';else if(d==='0x18160ddd')r='0x'+(10n**27n).toString(16);else if(d==='0x70a08231'+'dead000000000000000042069420694206942069'.padStart(64,'0'))r=b.params[0].to==='0x00000000000000000000000000000000000000a1'?'0x'+(4n*10n**26n).toString(16):'0x0';else if(d.startsWith('0x70a08231'))r='0x'+(10n**25n).toString(16);
  return {json:async()=>({result:r})};};
 eval(code.trim().replace(/^\{/,'').replace(/\}\s*$/,'')+';globalThis.__S=()=>S;globalThis.__refresh=refresh;globalThis.__an=analyse;globalThis.__T=TOKENS;globalThis.__check=checkNets;globalThis.__go=go;globalThis.__view=()=>view;globalThis.__step=step;globalThis.__order=rankOrder;globalThis.toggleHelp=toggleHelp;globalThis.__renderAll=renderAll;globalThis.toggleFav=toggleFav;globalThis.__reading=reading;globalThis.__notes=pushNotes;globalThis.__label=labelFor;globalThis.__ckSubmit=ckSubmit;globalThis.__ckPick=pickCoin;globalThis.__reviewUrl=reviewUrl;globalThis.__ckCheck=checkToken;globalThis.__ckIdle=()=>new Promise(ok=>{const w=()=>ckLoading.size?setTimeout(w,5):ok();w();});globalThis.__uncheck=uncheck;globalThis.__abiStr=abiStr;globalThis.__setPending=ids=>{pending=ids==null?null:new Set(ids);};globalThis.__gReset=()=>{geckoCache=null;};');
 const rowsTxt=()=>els.lb.tBodies[0].innerHTML.split('</tr>').filter(x=>x.includes('<td')).map(r=>r.replace(/<button class="fav[^>]*>[^<]*<\/button>/g,'').replace(/<span class="src"[^>]*>rev<\/span>/,'[rev]').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim());
@@ -240,6 +242,8 @@ setTimeout(async()=>{
  {const S=__S(),keepKey=S.key,A='0x00000000000000000000000000000000000000cc',id='chk:eth:'+A;S.key='SECRET-key_123abc';
   await __ckCheck('eth','0x123');const m1=els.ckMsg.textContent;await __ckCheck('eth','0x00000000000000000000000000000000000000aa');const m2=els.ckMsg.textContent;
   await __ckCheck('eth','0x00000000000000000000000000000000000000BB');const m3=els.ckMsg.textContent;
+  await __ckCheck('eth','0x00000000000000000000000000000000000000ee');const m4=els.ckMsg.textContent;
+  check('check any token: a wallet with an EIP-7702 delegation is called a wallet, not a contract',()=>{assert(/This is a wallet/.test(m4),m4);assert.deepStrictEqual(S.checked,[]);});
   check('check any token: a bad address, an empty address and a non-token each get a plain message, and nothing is saved',()=>{assert(/isn't a contract address/.test(m1),m1);assert(/No contract at this address on Ethereum/.test(m2),m2);assert(/doesn't look like an ERC-20/.test(m3),m3);assert.deepStrictEqual(S.checked,[]);});
   await __ckCheck('eth','0x1f9840a85d5af5bf1d1762f925bdaddc4201f984');
   check('check any token: a curated token\'s address opens its board page instead',()=>{assert.strictEqual(__view(),'token');assert.strictEqual(S.sel,__T.find(t=>t.sym==='UNI').id);assert.deepStrictEqual(S.checked,[]);});
@@ -286,6 +290,19 @@ setTimeout(async()=>{
  check('"Include DESU" adds it to the totals',()=>{els.dexBtns.onclick({target:{closest:()=>({dataset:{desu:''}})}});assert(/Held now<\/span><b>\$3\.5K</.test(els.detail.innerHTML));
    els.dexBtns.onclick({target:{closest:()=>({dataset:{desu:''}})}});});
  __go('#');
+ {const S=__S(),t={id:'test:cov',sym:'COV',chain:'eth',addr:'0x'+'0e'.repeat(20)},D={};
+  for(let i=0;i<365;i++)D[new Date(now-i*DAY).toISOString().slice(0,10)]=[10,i<9?5:0,1];
+  S.cache[t.id]={days:D,txs:[],last:{},cover:{b0:now-365*DAY,bdead:now-7*DAY,m0:now-9*DAY},synced:now};const a=__an(t);delete S.cache[t.id];
+  check('when one query hit the page cap sooner, 30-day figures and the daily rate only use days every query covers',()=>{
+   assert(Math.abs(a.w30-7)<0.01&&Math.abs(a.win-7)<0.01,'w30='+a.w30);assert.strictEqual(a.b30,70);assert.strictEqual(a.m30,35);assert.strictEqual(a.net30,35);assert(Math.abs(a.perDay-1)<0.01,'perDay='+a.perDay);});}
+ {const S=__S(),keepKey=S.key,A='0x00000000000000000000000000000000000000a1';S.key=S.key||'test-key';const before=dead2Hits.length;
+  check('tokens without a balance at the other burn addresses never query them',()=>assert.strictEqual(before,0,dead2Hits.join()));
+  await __ckCheck('eth',A);await __ckIdle();const d=els.detail.innerHTML,c=S.cache['chk:eth:'+A];
+  check('a token holding tokens at the SHIB burn address: that balance leaves circulating supply, and transfers to it count as burned',()=>{
+   assert(/In dead addresses<\/span><b>410(\.0+)?M</.test(d),(d.match(/In dead[^]{0,80}/)||[''])[0]); // 10M at 0x…dEaD + 400M at the other address
+   assert(/Circulating supply<\/span><b>590(\.0+)?M</.test(d),(d.match(/Circulating supply[^]{0,80}/)||[''])[0]);
+   assert(dead2Hits.includes(A));assert(Object.values(c.days).some(v=>v[0]===5000),'the 5,000 burn is counted');});
+  __uncheck('chk:eth:'+A);S.key=keepKey;__go('#');}
  check('storage stays small',()=>assert(localStorage._s['furnacewatch.v1'].length<500000,'bytes='+localStorage._s['furnacewatch.v1'].length));
  check('"Clear my data" needs two clicks and then removes key, favourites and saved data',()=>{const k=__S().key;els.wipe.onclick();assert.deepStrictEqual(__S().favs,['desu']);assert(/Click again/.test(els.wipe.textContent));
    els.wipe.onclick();assert.deepStrictEqual(__S().favs,[]);assert.strictEqual(__S().key,'');assert(!localStorage._s['furnacewatch.v1']||!JSON.parse(localStorage._s['furnacewatch.v1']).key);});

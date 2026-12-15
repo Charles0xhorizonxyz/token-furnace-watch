@@ -45,11 +45,16 @@ Only add tokens whose burns are recurring on-chain transfers to the dead (`0x…
 
 ## How the numbers are measured
 
-- **Burned**: transfers into the dead or zero address (via the visitor's Alchemy key).
+- **Burned**: transfers into the dead or zero address (via the visitor's Alchemy key). A token that also holds a balance
+  at SHIB's burn address `0xdead000000000000000042069420694206942069` has transfers there counted too (the list of such
+  extra burn addresses is `DEAD_MORE` in index.html; checked at every load, so it costs a key query only where it applies).
 - **Minted**: transfers out of the zero address.
 - **Net burn / yr**: the last 90 days of (burned − minted), annualised, divided by circulating supply
-  (total supply minus the dead-address balance, read from public RPCs). BNB uses the last 365 days (see below).
+  (total supply minus the balances of the dead address and of any extra burn address, read from public RPCs). BNB uses the last 365 days (see below).
 - **Trend**: the daily net-burn pace of the last 30 days compared with the 90 days before it.
+- **Very active tokens**: the first load reads at most 40,000 transfers for each of burns to the zero address, burns to
+  the dead address and mints. When one of them reaches that limit, every figure uses only the days all three cover, and
+  says so ("10-day pace", "last 10 days"); the history grows with each refresh.
 - **HYPE**: HYPE held by the Assistance Fund counts as burned; daily figures use DefiLlama's Hyperliquid
   holders revenue divided by the day's HYPE price, and the fund's exact trades for the last ~2 weeks.
   These figures are labelled "partly estimated from revenue" on the page.
