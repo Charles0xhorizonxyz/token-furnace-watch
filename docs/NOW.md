@@ -32,21 +32,22 @@ Last updated: 2026-12-15 by the Dexsport pools session.
 - Card on 0xhorizon.xyz linking here, live 2026-12-11 (done from the 0xHorizon session).
 - Tests: tests/sim.test.js, tests/push.test.js (encryption matches RFC 8291 Appendix A), tests/serve.test.js, all
   passing. Key-pattern scan of the published tree: clean.
-
-- **Dexsport deposit pools** card on DESU's page, on branch `dexsport-pools` (pull request, not published):
-  what Dexsport holds in its deposit pools on 13 EVM chains, weekly since launch, by token and by chain, today's
-  balances live. Data file built by the new "Dexsport pools data" workflow (first full build ran on the branch, about
-  an hour; weekly updates about 2 minutes). Its numbers matched an independent collection in the browser exactly.
+- Sixth publish, 2026-12-15, on the founder's go: **Dexsport deposit pools** card on DESU's page (pull request #1,
+  squash-merged as 1fe0461, branch deleted). What Dexsport holds in its deposit pools on 13 EVM chains, weekly since
+  launch, by token and by chain, today's balances read live. `data/dexsport-pools.json` is refreshed by the
+  "Dexsport pools data" workflow (Mondays 03:17 UTC, commits to `main`; weekly update about 2 minutes, full rebuild
+  about an hour). Fixed before merging: live reads try the key only on the five networks the key panel lists (others
+  logged CORS errors), and batches of 3 for drpc's free plan (Optimism always failed). Checked in a real browser,
+  locally and on the live site: card, chart and buttons work, all 13 chains read live, no console errors, 360px fine.
 
 ## Not checked
-- The Dexsport card at 360px on a phone (checked on desktop only); its first scheduled Monday run after merging.
 
+- The first scheduled Monday run of "Dexsport pools data" (2026-12-21, 03:17 UTC): check that it added the new week
+  and committed to `main`.
 - The first scheduled (not manual) run, 07:15 UTC on 2026-12-12.
 - iPhone (home-screen app) notifications: not tried on a device yet.
 
 ## Waiting on the founder
-- Dexsport pools: review and merge the `dexsport-pools` pull request (squash, as usual). After merging, the workflow
-  commits `data/dexsport-pools.json` to `main` every Monday: say if you'd rather it went elsewhere.
 
 - Whether to store an Alchemy key in GitHub secrets so phone readings can include UNI, BNB and the other key tokens.
 
@@ -54,9 +55,10 @@ Last updated: 2026-12-15 by the Dexsport pools session.
 
 ## Next
 
-1. iPhone test (home-screen app).
-2. Check a few real tokens with "Check any token" on the live site, with the founder's key.
-3. Phone readings for the tokens that need a key (would need a key stored in GitHub secrets: the founder's decision).
+1. After 2026-12-21: check the first scheduled Dexsport pools run.
+2. iPhone test (home-screen app).
+3. Check a few real tokens with "Check any token" on the live site, with the founder's key.
+4. Phone readings for the tokens that need a key (would need a key stored in GitHub secrets: the founder's decision).
 
 ## Moved to "To delete"
 
