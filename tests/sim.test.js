@@ -93,9 +93,10 @@ const rowsTxt=()=>els.lb.tBodies[0].innerHTML.split('</tr>').filter(x=>x.include
 let failures=0;const check=(name,fn)=>{try{fn();console.log('ok   ',name);}catch(e){failures++;console.log('FAIL ',name,'-',e.message);}};
 setTimeout(async()=>{
  await __refresh();
- check('first visit without a key shows the welcome invitation',()=>{assert.strictEqual(els.welcome.hidden,false);assert(els.welcomeGo.focused);});
+ check('no welcome pop-up: a welcome strip at the top instead, on the board and token pages, not in Settings',()=>{
+   assert(!/class="overlay"|role="dialog"/.test(html));assert(/<\/header>\s*<div id="invite" class="card invite" hidden><p><b>Welcome to Token Furnace\.<\/b> Add a free key/.test(html));
+   assert.strictEqual(els.invite.hidden,false);__go('#cake');assert.strictEqual(els.invite.hidden,false);__go('#settings');assert.strictEqual(els.invite.hidden,true);__go('#');assert.strictEqual(els.invite.hidden,false);});
  check('board shows the key invitation while no key is set',()=>{assert.strictEqual(els.invite.hidden,false);assert.strictEqual(els.profDot.className,'dot');});
- check('"Look around first" closes the welcome and remembers it',()=>{els.welcomeLater.onclick();assert.strictEqual(els.welcome.hidden,true);assert(JSON.parse(localStorage._s['furnacewatch.v1']).welcomed);});
  check('header has no "by 0xhorizon" and the footer links to the website',()=>{assert(!/·\s*by 0xhorizon/i.test(html));assert(/Built by <a href="https:\/\/0xhorizon\.xyz"/.test(html));});
  check('horizontal table scrollbars are hidden',()=>assert(/\.scroll\{overflow-x:auto;scrollbar-width:none/.test(html)&&/\.scroll::-webkit-scrollbar\{display:none\}/.test(html)));
  check('Settings replaces Profile in the header; old #profile links still open it',()=>{assert(/<span class="lbl">Settings<\/span>/.test(html)&&!/<span class="lbl">Profile<\/span>/.test(html)&&!/href="#profile"/.test(html));__go('#profile');assert.strictEqual(__view(),'settings');__go('#');});
@@ -130,6 +131,14 @@ setTimeout(async()=>{
  check('unknown address falls back to the board',()=>{__go('#nope');assert.strictEqual(__view(),'board');assert(els.vBoard.hidden===false);});
  check('keyless tokens load without a key',()=>{const r=rowsTxt();for(const s of ['PUMP','BONK','CAKE','HYPE'])assert(r.some(x=>x.includes(s)&&/Regular/.test(x)),s);});
  check('EVM tokens wait for a key',()=>assert(rowsTxt().some(x=>x.includes('USUAL')&&x.includes('Needs key'))));
+ check('"Needs key" is a link to the key box, and clicking it on the board does not open the token',()=>{
+   assert(/<a class="tag t-mute keytag" href="#key"[^>]*>Needs key<\/a>/.test(els.lb.tBodies[0].innerHTML));const before=__view();
+   els.lb.onclick({target:{closest:sel=>sel==='a.keytag'?{}:sel==='tr[data-id]'?{dataset:{id:'usual'}}:null}});assert.strictEqual(__view(),before);
+   });
+ {const kc=document.getElementById('keyCard'),ki=document.getElementById('key');kc.scrolled=false;kc.scrollIntoView=()=>{kc.scrolled=true;};ki.focused=false;}__go('#key');await new Promise(r=>setTimeout(r,5));
+ check('#key opens Settings, scrolls to the key box and puts the cursor in it; the welcome button uses it',()=>{assert.strictEqual(__view(),'settings');assert(els.keyCard.scrolled);assert(els.key.focused);
+   assert(/id="invite"[^]*?<a class="btnlink primary" href="#key">Set up my key<\/a>/.test(html));});
+ __go('#');
  __S().key='k';els.key.value='k';await els.saveKey.onclick();await new Promise(r=>setTimeout(r,1500));
  check('network check flags the disabled network',()=>{assert(/✗ Polygon/.test(els.nets.innerHTML.replace(/<[^>]+>/g,'')));assert(/Enable Polygon/.test(els.status.textContent)||/Polygon/.test(els.status.textContent));});
  check('a saved key hides the invitation and marks the profile',()=>{assert.strictEqual(els.invite.hidden,true);assert.strictEqual(els.profDot.className,'dot ok');assert.strictEqual(els.keyState.textContent,'Saved in this browser');});
@@ -282,7 +291,7 @@ setTimeout(async()=>{
   for(let i=0;i<12;i++){await __ckCheck('base','0x'+String(i+1).padStart(40,'e'));await __ckIdle();}
   check('check any token: at most 10 kept, the oldest dropped with its data',()=>{assert.strictEqual(S.checked.length,10);assert.strictEqual(S.checked[0].addr,'0x'+'12'.padStart(40,'e'));assert(!S.checked.some(c=>c.addr==='0x'+'1'.padStart(40,'e')));});
   for(const c of S.checked.slice())__uncheck('chk:'+c.chain+':'+c.addr);
-  els.ckAddr.value='zzzz';await __ckSubmit();const s0=els.ckMsg.textContent;els.ckAddr.value='dai';await __ckSubmit();const r1=els.ckRes.innerHTML;
+  els.q.value='zzzz';await __ckSubmit();const s0=els.ckMsg.textContent;els.q.value='dai';await __ckSubmit();const r1=els.ckRes.innerHTML;
   check('check any token: a name finds candidates through CoinGecko (unsafe pictures dropped, names escaped); nothing found says so',()=>{assert(/Nothing found for "zzzz"/.test(s0),s0);
     assert(/data-ckcoin="dai"/.test(r1)&&/data-ckcoin="multi"/.test(r1));assert(!/javascript:/.test(r1));assert(/Multi &lt;i&gt;chain&lt;\/i&gt;/.test(r1));});
   await __ckPick('multi');const r2=els.ckRes.innerHTML,pm2=els.ckMsg.textContent;await __ckPick('native-only');const pm3=els.ckMsg.textContent;
@@ -339,10 +348,10 @@ setTimeout(async()=>{
    assert(dead2Hits.includes(A));assert(Object.values(c.days).some(v=>v[0]===5000),'the 5,000 burn is counted');});
   __uncheck('chk:eth:'+A);S.key=keepKey;__go('#');}
  {const S=__S(),keepKey=S.key;S.key='detect-test-key-0123456789';
-  els.ckAddr.value=' 0x00000000000000000000000000000000000000E1 ';await __ckSubmit();await __ckIdle();const sel1=S.sel,checked1=S.checked.map(c=>c.chain+':'+c.addr);
-  els.ckAddr.value='0x00000000000000000000000000000000000000e2';await __ckSubmit();const m2=els.ckMsg.textContent,r2=els.ckRes.innerHTML;
-  els.ckAddr.value='0x00000000000000000000000000000000000000aa';await __ckSubmit();const m3=els.ckMsg.textContent;
-  els.ckAddr.value='0x00000000000000000000000000000000000000ee';await __ckSubmit();const m4=els.ckMsg.textContent;
+  els.q.value=' 0x00000000000000000000000000000000000000E1 ';await __ckSubmit();await __ckIdle();const sel1=S.sel,checked1=S.checked.map(c=>c.chain+':'+c.addr);
+  els.q.value='0x00000000000000000000000000000000000000e2';await __ckSubmit();const m2=els.ckMsg.textContent,r2=els.ckRes.innerHTML;
+  els.q.value='0x00000000000000000000000000000000000000aa';await __ckSubmit();const m3=els.ckMsg.textContent;
+  els.q.value='0x00000000000000000000000000000000000000ee';await __ckSubmit();const m4=els.ckMsg.textContent;
   check('a pasted address is found on its chain by itself: one chain checks it straight away',()=>{assert.strictEqual(sel1,'chk:base:0x00000000000000000000000000000000000000e1');assert(checked1.includes('base:0x00000000000000000000000000000000000000e1'),checked1.join());});
   check('an address that is a token on several chains offers one button per chain',()=>{assert(/several chains/.test(m2),m2);
     assert(/data-ckchain="eth" data-ckaddr="0x00000000000000000000000000000000000000e2"/.test(r2)&&/data-ckchain="arb"/.test(r2)&&!/data-ckchain="base"/.test(r2),r2);});
@@ -357,6 +366,18 @@ setTimeout(async()=>{
     for(const n of ['Ethereum','BNB Smart Chain','Solana','Avalanche (C-Chain)','OP Mainnet (Optimism)','Linea','Gnosis'])assert(sp.includes(n),n);
     assert(/don't create, rotate, reveal or copy any API key/.test(sp));assert(!sp.includes('linea-test-key'));if(keepKey&&keepKey.length>=8)assert(!sp.includes(keepKey));});
   __go('#');}
+ {const type=v=>{els.q.value=v;els.q.h.oninput({target:els.q});};
+  type('pep');const h1=els.ckHint.textContent,g1=els.ckGo.hidden,b1=els.ckBox.hidden;
+  type('0x12');const h2=els.ckHint.textContent,g2=els.ckGo.hidden;
+  type('0x00000000000000000000000000000000000000e2');await new Promise(r=>setTimeout(r,20));const m3=els.ckMsg.textContent,r3=els.ckRes.innerHTML;
+  type('');const b4=els.ckBox.hidden,m4=els.ckMsg.textContent;
+  check('Check any token lives in the filter box: no separate section, its help in the leaderboard help',()=>{
+    assert(!/id="checkCard"|id="ckAddr"/.test(html));assert(/placeholder="Filter, or find any token by name or address"/.test(html));assert(/<h3>Any other token<\/h3>/.test(html));});
+  check('typing a name filters the board and offers to search every token',()=>{assert(/Not on the board\? Search every token for "pep"/.test(h1),h1);assert(!g1&&!b1);});
+  check('half an address asks for the whole one',()=>{assert(/whole contract address/.test(h2));assert(g2);});
+  check('a whole address is looked up straight away, no button needed',()=>{assert(/several chains/.test(m3),m3);assert(/data-ckchain="eth"/.test(r3));});
+  check('clearing the box clears the search',()=>{assert(b4);assert.strictEqual(m4,'');});
+  type('');}
  check('a token without a DexScreener pair on its chain (OVER) gets its price from DefiLlama',()=>{__go('#over');const d=els.detail.innerHTML;assert(/Net burned, [^<]*<\/span><b>[^<]*<\/b><i>[^<]*· \$/.test(d),(d.match(/Net burned[^]{0,160}/)||[''])[0]);__go('#');});
  check('storage stays small',()=>assert(localStorage._s['furnacewatch.v1'].length<500000,'bytes='+localStorage._s['furnacewatch.v1'].length));
  check('"Clear my data" needs two clicks and then removes key, favourites and saved data',()=>{const k=__S().key;els.wipe.onclick();assert.deepStrictEqual(__S().favs,['desu']);assert(/Click again/.test(els.wipe.textContent));

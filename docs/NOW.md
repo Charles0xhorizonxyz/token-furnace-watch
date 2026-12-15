@@ -2,7 +2,7 @@
 
 Rewrite this file at the end of every session.
 
-Last updated: 2026-12-15 by the Token Furnace session (after the eleventh publish).
+Last updated: 2026-12-15 by the Token Furnace session (after the twelfth publish).
 
 ## Done
 
@@ -85,6 +85,20 @@ Last updated: 2026-12-15 by the Token Furnace session (after the eleventh publis
 - Eleventh publish, 2026-12-15, on the founder's go (afb9251): on the six pages with a deposits card, the burns / fund
   purchases table comes last, under that card; on every on-chain token page it is a 340px box that scrolls with no
   visible scrollbar and a fixed header row. Checked live on HYPE.
+- Twelfth publish, 2026-12-15, on the founder's go (2d2bcac): **renamed Token Furnace, moved to https://tokenfurnace.org**
+  (registered at Njalla; DNS set and the domain verified for the GitHub account by Claude in Chrome). `CNAME` file in the
+  repo, Pages custom domain set, certificate approved, HTTPS enforced; www and the old github.io address redirect.
+  Push helper accepts the new origin (Worker version aae25ea6; the old origin is still listed, harmless). Daily readings
+  link to the new address. The 0xHorizon card now links to tokenfurnace.org (0xHorizon repo, 45e1c2b).
+
+## On dev, not published (preview: double-click preview.cmd → http://localhost:8080/)
+
+- No welcome pop-up: a welcome strip at the top of the board and token pages until a key is set.
+- "Needs key" links to the key box (`#key`: Settings, scrolled to the key, cursor in the input).
+- Check any token lives in the leaderboard's filter box: a whole address is looked up at once, a name not on the board
+  is searched on Enter or "Search all tokens"; checked tokens listed under the table; the separate section is gone.
+- preview.cmd waits for the server before opening the browser and shows the branch.
+- The founder prefers batching: build on dev, preview locally, publish everything in one go when ready.
 
 ## Not checked
 
@@ -95,6 +109,11 @@ Last updated: 2026-12-15 by the Token Furnace session (after the eleventh publis
   "workflow_dispatch" run at about 07:15 and that the late scheduled run skipped sending.
 
 ## Waiting on the founder
+
+- On tokenfurnace.org: paste the Alchemy key again, set favourites again, turn phone notifications on again (saved
+  data stayed with the old address). Then delete the old subscription from the Worker's KV (one key, from the old
+  address; it would otherwise send a second copy of each reading).
+- X account and Telegram channel + bot (guide given 2026-12-15); then the daily posts get built.
 
 - Whether to store an Alchemy key in GitHub secrets so phone readings can include UNI, BNB and the other key tokens.
 

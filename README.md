@@ -185,14 +185,15 @@ tokens (one request for all tokens, via each token's `cg`/`gecko` id); they are 
 
 ## Check any token
 
-Under the leaderboard, **Check any token** takes a token's name or symbol, or an ERC-20 contract address on any of 17
-chains: Ethereum, Base, Arbitrum, BNB Chain, Polygon, Avalanche, OP Mainnet, Linea, ZKsync, Scroll, Unichain, World Chain,
+The leaderboard's **filter box** also checks tokens that aren't on the board. Pasting an ERC-20 contract address looks it
+up at once; a name or symbol not on the board is searched on Enter or with **Search all tokens** (CoinGecko's free API is
+rate-limited, so not on every keystroke). Your checked tokens are listed under the table. Supported chains (17): Ethereum, Base, Arbitrum, BNB Chain, Polygon, Avalanche, OP Mainnet, Linea, ZKsync, Scroll, Unichain, World Chain,
 Ink, Soneium, Berachain, Celo and Gnosis. Beyond the first five, the visitor turns that network on in their Alchemy app
 (Settings has a prompt they can give a browser assistant to do it). Linea, ZKsync, Scroll, Unichain, World Chain, Ink,
 Soneium and Berachain return transfers without a time: the page reads block times from the public node (exact for the
 burns table, interpolated between up to 40 blocks per page for daily totals). Gnosis tokens have no dollar values
 (DexScreener doesn't list Gnosis). A name or symbol is looked up on CoinGecko (search, then the coin's contract
-addresses). A pasted address is looked up on every supported chain at once through public nodes (no key needed for
+addresses). A whole pasted address is looked up on every supported chain at once through public nodes (no key needed for
 that step). Either way, a token on one supported chain is checked straight away, one on several offers a button per chain.
 With the visitor's Alchemy key it reads the token the same way as the curated on-chain tokens
 (transfers to the dead and zero addresses as burned, from the zero address as minted, last 365 days; supply from a
