@@ -228,6 +228,24 @@ wallets and pay out winnings, on 13 EVM chains. It is context for DESU, not part
   shared wallets, which can't be attributed to Dexsport); history on opBNB and HyperEVM (no public archive node, so today
   only); OKC (pool empty). DESU itself is most of the value and is left out of the chart until "Include DESU" is pressed.
 
+## Deposits held (on six token pages)
+
+The pages of HYPE, ASTER, GRVT, AVNT, GNS and OVER have a card like Dexsport's: what users have deposited in the
+protocol's contracts, the money it trades against or pays out from. Context for the token, not part of the ranking.
+
+- **Source**: DefiLlama's daily figures, `api.llama.fi/protocol/{slug}` (no key), fetched when the page opens and kept in
+  memory only. Not read on-chain by the page. Spot-checked on 2026-12-15: Veranta's vault contracts hold $11.5M USDC on
+  Base (DefiLlama $11.5M); Gains' gUSDC vault holds $2.3M on Arbitrum (DefiLlama $2.7M USDC on Arbitrum, all vaults).
+- **What each one is**: Hyperliquid = USDC in its bridge and on its own chain, with the HLP vault shown on its own and
+  not added; Aster = deposits into its trading contracts on four chains; Grvt = deposits through its Ethereum bridge;
+  Veranta (AVNT) = its USDC liquidity vault on Base; Gains (GNS) = its vaults on five chains; Overtime = its betting
+  pools. Staking of the protocol's own token is left out.
+- **Shown**: held now and the change over 30 days, the peak and its date, the largest chain, a chart by token
+  (90 days, 1 year, since launch), and today's split by token and by chain.
+- **Not shown**: Uniswap, PancakeSwap, PumpSwap and Chainflip pools (traders' liquidity, not deposits), Usual and
+  Reserve backing assets, Bitget's exchange reserves. These could come later under their own titles.
+- Adding one: an entry in `DEP` in index.html (DefiLlama slug, title, one-line description).
+
 ## Table features
 
 Status sits next to the token name. While data loads, a bar above the table counts the tokens ready, and rows still

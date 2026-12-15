@@ -29,6 +29,10 @@ ranked by **net burn per year as a % of circulating supply**. Owner: 0xhorizon (
 - `tools/dexsport-pools.mjs` + `.github/workflows/dexsport-pools.yml` — weekly `data/dexsport-pools.json` for the
   Dexsport deposit pools card on DESU's page (`dexCard()`/`dexDraw()` in index.html). Public archive nodes + DefiLlama,
   no keys. Pools and tokens are listed in the script; see README "Dexsport deposit pools".
+- Deposits card on HYPE, ASTER, GRVT, AVNT, GNS, OVER pages (`DEP`, `depCard()`/`depDraw()`): DefiLlama
+  `api.llama.fi/protocol/{slug}`, daily, by token and chain, staking left out; HLP shown beside Hyperliquid's bridge,
+  never added (its USDC is on the same chain). DefiLlama's "address" for Veranta is not the vault: the vault is the
+  tranche 0x9447…E7f9 + vault manager 0xe9fB…48DD (from tx-builder.veranta.xyz/addresses). See README "Deposits held".
 
 ## Architecture (all inside the `<script>` at the end of index.html)
 

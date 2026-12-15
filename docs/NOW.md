@@ -2,7 +2,7 @@
 
 Rewrite this file at the end of every session.
 
-Last updated: 2026-12-15 by the Token Furnace Watch session (after the ninth publish).
+Last updated: 2026-12-15 by the Token Furnace Watch session (after the ninth publish; deposits card on dev).
 
 ## Done
 
@@ -76,6 +76,14 @@ Last updated: 2026-12-15 by the Token Furnace Watch session (after the ninth pub
   - Searched the new chains for burn programmes (DefiLlama + on-chain): nothing else fits yet. LINEA's dual burn needs
     the official burner address and a per-sender filter (notes in CLAUDE.md).
   - Tests: new checks for detection, a no-time chain, the prompt and the price fallback; all pass.
+
+## On dev, not published
+
+- **Deposits held** card on the HYPE, ASTER, GRVT, AVNT, GNS and OVER pages (the Dexsport card's idea, from DefiLlama's
+  daily figures; no key, no workflow). Chosen with the founder from a review of all 20 board tokens: these six hold
+  users' money in contracts. DEX pools (UNI, CAKE, PUMP, FLIP), backing assets (USUAL, RSR) and Bitget's reserves were
+  left for later. Checked locally in a real browser against live DefiLlama data: all six load, 360px fine, no console
+  errors from the page. Tests added; all pass. Needs the founder's go to publish.
 
 ## Not checked
 

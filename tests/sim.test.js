@@ -10,7 +10,7 @@ const mk=id=>els[id]||(els[id]=(()=>{const e={id,innerHTML:'',textContent:'',val
   tBodies:[{innerHTML:''}],tHead:{rows:[{cells:['rank','sym','chain','yr','trend','net30','b30','m30','n1y','gap','since','st'].map(k=>({dataset:{k},attrs:{},setAttribute(a,v){this.attrs[a]=v},removeAttribute(a){delete this.attrs[a]},querySelector(){return {focus(){}}}}))}]}};
   for(const ev of ['onclick','oninput','onkeydown'])Object.defineProperty(e,ev,{set(f){e.h[ev]=f},get(){return e.h[ev]}});return e;})());
 global.document={getElementById:mk};global.window={};global.localStorage={_s:{},getItem(k){return this._s[k]||null},setItem(k,v){this._s[k]=v},removeItem(k){delete this._s[k]}};
-const dexHits=[],dead2Hits=[];const now=Date.now(),DAY=864e5,cgHits=[],ultraHits=[],bnbReqs=[],mktHits=[];let mktFail=false,echoUrl=false;let badNet=new Set(['polygon']);
+const dexHits=[],depHits=[],dead2Hits=[];const now=Date.now(),DAY=864e5,cgHits=[],ultraHits=[],bnbReqs=[],mktHits=[];let mktFail=false,echoUrl=false;let badNet=new Set(['polygon']);
 // BNB Chain model: a block every 0.4 s; dead balance grows 60 BNB a day plus a 1.6M Auto-Burn every 91 days
 const T0=now-500*DAY,bTs=b=>T0+b*400,bAt=t=>Math.floor((t-T0)/400),burnT=[50,141,232,323,414].map(d=>now-d*DAY);
 const deadBal=t=>13e6+60*(t-T0)/DAY+1.6e6*burnT.filter(x=>x<=t).length,wei=v=>'0x'+(BigInt(Math.round(v*1e6))*10n**12n).toString(16);
@@ -18,6 +18,13 @@ const bnbOne=x=>{if(x.method==='eth_getBlockByNumber'){const b=x.params[0]==='la
   if(x.method==='eth_getBalance')return wei(deadBal(bTs(parseInt(x.params[1],16))));};
 const fillsArr=[];for(let t=now-14*DAY;t<now;t+=30*60e3)fillsArr.push({coin:'@107',side:'B',sz:'200',px:'60',time:t,hash:'0x'+t.toString(16)});
 global.fetch=async(u,o)=>{u=String(u);const b=o&&o.body?JSON.parse(o.body):{};
+ // DefiLlama protocol figures for the deposits card: Gains (with staking to leave out), Hyperliquid + HLP, Grvt failing
+ if(u.startsWith('https://api.llama.fi/protocol/')){const slug=u.split('/protocol/')[1];depHits.push(slug);if(slug==='grvt-bridge')return {ok:false,status:500,json:async()=>({})};
+   const pts=[];for(let d=400;d>=0;d--){const ts=Math.floor((now-d*DAY)/1000);pts.push({date:ts,v:slug==='hyperliquid-hlp'?1.4e8:slug==='hyperliquid-bridge'?5.4e9:d<30?2e6:d===300?5e6:1.6e6});}
+   const tvl=pts.map(p=>({date:p.date,totalLiquidityUSD:p.v}));
+   const tiu=slug==='gains-network'?pts.map(p=>({date:p.date,tokens:{USDC:p.v*0.7,DAI:p.v*0.2,'<img src=x>':p.v*0.1}})):pts.map(p=>({date:p.date,tokens:{USDC:p.v}}));
+   const chainTvls=slug==='gains-network'?{Arbitrum:{tvl:tvl.map(p=>({date:p.date,totalLiquidityUSD:p.totalLiquidityUSD*0.75}))},Base:{tvl:tvl.map(p=>({date:p.date,totalLiquidityUSD:p.totalLiquidityUSD*0.25}))},'Arbitrum-staking':{tvl:[{date:pts[400].date,totalLiquidityUSD:9e9}]},staking:{tvl:[{date:pts[400].date,totalLiquidityUSD:9e9}]}}:{'Hyperliquid L1':{tvl}};
+   return {ok:true,json:async()=>({name:slug,tvl,tokensInUsd:tiu,chainTvls})};}
  // DefiLlama current prices (fallback when DexScreener has no pair): none in this simulation
  if(u.startsWith('https://coins.llama.fi/prices/current/'))return {ok:true,json:async()=>({coins:u.endsWith('coingecko:overtime')?{'coingecko:overtime':{price:0.15}}:{}})};
  // Dexsport pools history (data/dexsport-pools.json): BNB Chain with two weekly points and today, Base with today only
@@ -81,7 +88,7 @@ global.fetch=async(u,o)=>{u=String(u);const b=o&&o.body?JSON.parse(o.body):{};
   if(b.method==='eth_call'&&b.params[0].data==='0x06fdde03')return {json:async()=>({result:abi('Test <b>Token</b>')})};}
  const d=b.params[0].data;let r='0x0';if(d==='0x313ce567')r='0x12';else if(d==='0x18160ddd')r='0x'+(10n**27n).toString(16);else if(d==='0x70a08231'+'dead000000000000000042069420694206942069'.padStart(64,'0'))r=b.params[0].to==='0x00000000000000000000000000000000000000a1'?'0x'+(4n*10n**26n).toString(16):'0x0';else if(d.startsWith('0x70a08231'))r='0x'+(10n**25n).toString(16);
  return {json:async()=>({result:r})};};
-eval(code.trim().replace(/^\{/,'').replace(/\}\s*$/,'')+';globalThis.__S=()=>S;globalThis.__refresh=refresh;globalThis.__an=analyse;globalThis.__T=TOKENS;globalThis.__check=checkNets;globalThis.__go=go;globalThis.__view=()=>view;globalThis.__step=step;globalThis.__order=rankOrder;globalThis.toggleHelp=toggleHelp;globalThis.__renderAll=renderAll;globalThis.toggleFav=toggleFav;globalThis.__reading=reading;globalThis.__notes=pushNotes;globalThis.__label=labelFor;globalThis.__ckSubmit=ckSubmit;globalThis.__ckPick=pickCoin;globalThis.__reviewUrl=reviewUrl;globalThis.__ckCheck=checkToken;globalThis.__ckIdle=()=>new Promise(ok=>{const w=()=>ckLoading.size?setTimeout(w,5):ok();w();});globalThis.__uncheck=uncheck;globalThis.__abiStr=abiStr;globalThis.__setPending=ids=>{pending=ids==null?null:new Set(ids);};globalThis.__gReset=()=>{geckoCache=null;};');
+eval(code.trim().replace(/^\{/,'').replace(/\}\s*$/,'')+';globalThis.__S=()=>S;globalThis.__depModel=depModel;globalThis.__refresh=refresh;globalThis.__an=analyse;globalThis.__T=TOKENS;globalThis.__check=checkNets;globalThis.__go=go;globalThis.__view=()=>view;globalThis.__step=step;globalThis.__order=rankOrder;globalThis.toggleHelp=toggleHelp;globalThis.__renderAll=renderAll;globalThis.toggleFav=toggleFav;globalThis.__reading=reading;globalThis.__notes=pushNotes;globalThis.__label=labelFor;globalThis.__ckSubmit=ckSubmit;globalThis.__ckPick=pickCoin;globalThis.__reviewUrl=reviewUrl;globalThis.__ckCheck=checkToken;globalThis.__ckIdle=()=>new Promise(ok=>{const w=()=>ckLoading.size?setTimeout(w,5):ok();w();});globalThis.__uncheck=uncheck;globalThis.__abiStr=abiStr;globalThis.__setPending=ids=>{pending=ids==null?null:new Set(ids);};globalThis.__gReset=()=>{geckoCache=null;};');
 const rowsTxt=()=>els.lb.tBodies[0].innerHTML.split('</tr>').filter(x=>x.includes('<td')).map(r=>r.replace(/<button class="fav[^>]*>[^<]*<\/button>/g,'').replace(/<span class="src"[^>]*>rev<\/span>/,'[rev]').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim());
 let failures=0;const check=(name,fn)=>{try{fn();console.log('ok   ',name);}catch(e){failures++;console.log('FAIL ',name,'-',e.message);}};
 setTimeout(async()=>{
@@ -287,6 +294,24 @@ setTimeout(async()=>{
   S.key='';await __ckCheck('base','0x'+'ff'.padStart(40,'0'));
   check('check any token: without a key it asks for one',()=>assert(/add it in Settings/.test(els.ckMsg.textContent)));
   for(const c of S.checked.slice())__uncheck('chk:'+c.chain+':'+c.addr);S.key=keepKey;__go('#');}
+ check('tokens without a deposits protocol show no deposits card and fetch nothing',()=>{const n0=depHits.length;__go('#uni');assert(!/id="dep"/.test(els.detail.innerHTML));assert.strictEqual(depHits.length,n0);});
+ __go('#gns');await new Promise(r=>setTimeout(r,60));
+ check('GNS page shows its vaults from DefiLlama: today, 30-day change, peak, chains; staking left out; names escaped',()=>{const d=els.detail.innerHTML;
+   assert(/Gains Network vaults/.test(d));assert(/Held now<\/span><b>\$2(\.0+)?M</.test(d),(d.match(/Held now[^]{0,120}/)||[''])[0]);
+   assert(/▲ \+25\.0% vs 30 days ago/.test(d));assert(/Peak<\/span><b>\$5(\.0+)?M</.test(d));
+   assert(/Largest chain<\/span><b>Arbitrum</.test(d)&&/of 2 chains/.test(d));assert(!/\$9(\.0+)?B/.test(d),'staking is not counted');
+   assert(/&lt;IMG SRC=X&gt;/.test(d)&&!/<img src=x>/i.test(d));assert(/defillama\.com\/protocol\/gains-network/.test(d));});
+ check('the deposits card fetches its protocol once',()=>{__go('#');__go('#gns');assert.strictEqual(depHits.filter(x=>x==='gains-network').length,1);});
+ check('two DefiLlama points on the same day (midnight and now) are not added together in the chart',()=>{const d0=Math.floor(now/1000/86400)*86400;
+   const m=__depModel({tvl:[{date:d0-86400,totalLiquidityUSD:100},{date:d0,totalLiquidityUSD:100},{date:d0+3600,totalLiquidityUSD:110}],
+     tokensInUsd:[{date:d0-86400,tokens:{USDC:100}},{date:d0,tokens:{USDC:100}},{date:d0+3600,tokens:{USDC:110}}],chainTvls:{}});
+   assert.deepStrictEqual(m.total,[100,110]);assert.deepStrictEqual(m.stack[0][1],[100,110]);});
+ __go('#hype');await new Promise(r=>setTimeout(r,60));
+ check('HYPE page: bridge deposits, with the HLP vault shown on its own',()=>{const d=els.detail.innerHTML;assert(/Hyperliquid deposits/.test(d));
+   assert(/Held now<\/span><b>\$5\.4(0+)?B</.test(d),(d.match(/Held now[^]{0,80}/)||[''])[0]);assert(/In the HLP vault<\/span><b>\$140(\.0+)?M</.test(d),(d.match(/HLP vault<[^]{0,80}/)||[''])[0]);assert(/<b>Hyperliquid</.test(d));});
+ __go('#grvt');await new Promise(r=>setTimeout(r,60));
+ check('when DefiLlama fails the card says so and the page still works',()=>{const d=els.detail.innerHTML;assert(/Grvt deposits/.test(d)&&/aren't available right now/.test(d));assert(/Circulating supply/.test(d));});
+ __go('#');
  check('other token pages have no Dexsport pools card and load no pool data',()=>{__go('#uni');assert(!/Dexsport deposit pools/.test(els.detail.innerHTML));});
  __go('#desu');await new Promise(r=>setTimeout(r,60));
  check('DESU page shows the Dexsport pools card, DESU left out by default, today read live',()=>{const d=els.detail.innerHTML;
