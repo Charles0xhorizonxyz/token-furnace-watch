@@ -2,7 +2,7 @@
 
 Rewrite this file at the end of every session.
 
-Last updated: 2026-12-15 by the Token Furnace session (after the twelfth publish).
+Last updated: 2026-12-15 by the Token Furnace session (after the thirteenth publish).
 
 ## Done
 
@@ -90,15 +90,11 @@ Last updated: 2026-12-15 by the Token Furnace session (after the twelfth publish
   repo, Pages custom domain set, certificate approved, HTTPS enforced; www and the old github.io address redirect.
   Push helper accepts the new origin (Worker version aae25ea6; the old origin is still listed, harmless). Daily readings
   link to the new address. The 0xHorizon card now links to tokenfurnace.org (0xHorizon repo, 45e1c2b).
-
-## On dev, not published (preview: double-click preview.cmd → http://localhost:8080/)
-
-- No welcome pop-up: a welcome strip at the top of the board and token pages until a key is set.
-- "Needs key" links to the key box (`#key`: Settings, scrolled to the key, cursor in the input).
-- Check any token lives in the leaderboard's filter box: a whole address is looked up at once, a name not on the board
-  is searched on Enter or "Search all tokens"; checked tokens listed under the table; the separate section is gone.
-- preview.cmd waits for the server before opening the browser and shows the branch.
-- The founder prefers batching: build on dev, preview locally, publish everything in one go when ready.
+- Thirteenth publish, 2026-12-15, on the founder's go (811a5e6): welcome strip instead of the pop-up; "Needs key" links
+  to the key box (`#key`); Check any token lives in the leaderboard's filter box (the separate section is gone);
+  preview.cmd improved. Checked live: strip shown, no pop-up, 15 "Needs key" links, the search hint works, no errors.
+- Working method from now on: build on dev, the founder previews with preview.cmd (http://localhost:8080/), one
+  publish when the founder says so.
 
 ## Not checked
 

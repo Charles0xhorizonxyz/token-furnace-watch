@@ -26,6 +26,8 @@ ranked by **net burn per year as a % of circulating supply**. Owner: 0xhorizon (
   The helper also has a Cloudflare timer (07:15 UTC) that starts the "Daily readings" workflow through GitHub's API
   (secret GH_DISPATCH_TOKEN: fine-grained, this repo, Actions read/write only; decided by the owner 2026-12-15, because
   GitHub's schedule ran 15-20 h late). The workflow's own schedule is a backup that skips if a run succeeded in 24 h.
+- `tools/social.js` — the daily post for Telegram and X (same morning job, after the phone readings); `tests/social.test.js`.
+  Secrets as in README "Daily posts"; never print them. X posts carry no link (X charges more for links).
 - `tools/dexsport-pools.mjs` + `.github/workflows/dexsport-pools.yml` — weekly `data/dexsport-pools.json` for the
   Dexsport deposit pools card on DESU's page (`dexCard()`/`dexDraw()` in index.html). Public archive nodes + DefiLlama,
   no keys. Pools and tokens are listed in the script; see README "Dexsport deposit pools".

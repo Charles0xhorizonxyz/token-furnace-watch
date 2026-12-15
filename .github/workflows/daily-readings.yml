@@ -5,10 +5,18 @@
 # late. The schedule below stays as a backup: it sends only if no timer-started (or manual) run succeeded in the last
 # 24 hours, so a device never gets the same day twice.
 name: Daily readings
+# A manual run with "post only" sends just the Telegram / X post (a test), without the phone readings. It is named
+# "Test post", and the backup check below ignores it, so it never counts as the day's readings.
+run-name: ${{ inputs.post_only && 'Test post' || 'Daily readings' }}
 on:
   schedule:
     - cron: '15 7 * * *'
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      post_only:
+        description: 'Post only (Telegram / X test): no phone readings'
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -26,7 +34,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           since=$(date -u -d '24 hours ago' +%Y-%m-%dT%H:%M:%SZ)
-          n=$(gh run list -R "${{ github.repository }}" -w daily-readings.yml -e workflow_dispatch -s success --created ">=$since" --json databaseId -q length || echo 0)
+          n=$(gh run list -R "${{ github.repository }}" -w daily-readings.yml -e workflow_dispatch -s success --created ">=$since" --json displayTitle -q '[.[]|select(.displayTitle!="Test post")]|length' || echo 0)
           if [ "${n:-0}" -gt 0 ]; then echo "skip=1" >> "$GITHUB_OUTPUT"; echo "already sent by a run started in the last 24 hours"; else echo "no run in the last 24 hours: sending"; fi
       - uses: actions/checkout@v4
         if: steps.gate.outputs.skip != '1'
@@ -39,12 +47,27 @@ jobs:
       - run: node tests/push.test.js
         if: steps.gate.outputs.skip != '1'
       - run: node tools/daily.js
-        if: steps.gate.outputs.skip != '1'
+        if: steps.gate.outputs.skip != '1' && !inputs.post_only
         env:
           SITE_URL: https://tokenfurnace.org/
           PUSH_API: ${{ vars.PUSH_API }}
           PUSH_ADMIN_TOKEN: ${{ secrets.PUSH_ADMIN_TOKEN }}
           VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
+      # The daily post for Telegram and X (tools/social.js). A channel without its secrets is skipped; a failure here
+      # never stops the phone readings above.
+      - run: node tests/social.test.js && node tools/social.js
+        if: steps.gate.outputs.skip != '1'
+        continue-on-error: true
+        env:
+          SITE_URL: https://tokenfurnace.org/
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT: ${{ vars.TELEGRAM_CHAT }}
+          TELEGRAM_THREAD: ${{ vars.TELEGRAM_THREAD }}
+          X_API_KEY: ${{ secrets.X_API_KEY }}
+          X_API_SECRET: ${{ secrets.X_API_SECRET }}
+          X_ACCESS_TOKEN: ${{ secrets.X_ACCESS_TOKEN }}
+          X_ACCESS_SECRET: ${{ secrets.X_ACCESS_SECRET }}
+          ALCHEMY_KEY: ${{ secrets.ALCHEMY_KEY }}
   # GitHub pauses scheduled workflows in public repos after 60 days without activity. On the 1st of each month this
   # re-enables this one workflow through the API, which resets that clock. No commits; only this job can touch Actions.
   keepalive:

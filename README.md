@@ -150,6 +150,20 @@ How it works:
 
 GitHub pauses scheduled workflows in public repositories after 60 days without commits; re-enable it in the Actions tab.
 
+### Daily posts (Telegram group and X)
+
+After the phone readings, the same morning job runs `tools/social.js`: one post with the notable burn days of the day
+(unusually high or low, burn day, overdue), big deposit moves on the six deposits cards (±10% in a day, or a new 90-day
+high or low or all-time high reached by a move of at least 3%), and, when a key is available, the top three by net burn
+per year. Telegram gets the full post with a link per token; X gets a version under 280 characters without links (X
+charges more for a post with a link; the profile carries the address). A quiet day still posts and says so.
+
+- Settings in GitHub: secrets `TELEGRAM_BOT_TOKEN`, `X_API_KEY`, `X_API_SECRET`, `X_ACCESS_TOKEN`, `X_ACCESS_SECRET`,
+  optional `ALCHEMY_KEY` (a separate free key for the bot, never a visitor's), and the variables `TELEGRAM_CHAT`
+  (the community group, e.g. `@tokenfurnace`) and `TELEGRAM_THREAD` (the "Daily burns" topic's id; without it, General). A channel without its settings is skipped.
+- `node tools/social.js --dry` prints both posts with today's data and sends nothing. `tests/social.test.js` checks the
+  X signature against X's documented example, the 280-character limit and the escaping.
+
 ## Pages
 
 - **Board** (`#`): the leaderboard, the "also burning" list and the methodology.
