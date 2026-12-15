@@ -87,6 +87,7 @@ h2{font-size:18px;margin:0;font-weight:800}
 /* horizontal scrollbars stay hidden: tables still scroll by swipe, trackpad or shift + wheel */
 .scroll{overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none}.scroll::-webkit-scrollbar{display:none}
 /* with the scrollbar hidden, a soft fade on the right edge shows there is more to scroll to */
+.scroll.short{max-height:340px;overflow-y:auto}.scroll.short thead th{position:sticky;top:0;z-index:1;background:var(--panel)}
 .scroll.more{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 56px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 56px),transparent)}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.18s}
 </style>
@@ -782,6 +783,11 @@ function chart(id,cfg){if(charts[id])charts[id].destroy();const el=$(id);if(el&&
 function renderDetail(){
   const t=tokById(S.sel)||TOKENS[0], a=analyse(t), ch=CHAINS[t.chain], L=live[t.id];
   const pct=v=>a.circ?fmt(v/a.circ*100,3)+'%':'';
+  // The burns (or purchases) table: last on pages with a deposits card, which sits right after the charts.
+  const txCard=t.src==='deadbal'?deadTable(t,a):t.src==='supply'?supplyTable(t,a):t.src==='llama'?revTable(t,a):`<div class="card"><div class="hd"><h2>${t.cont?'Latest purchases by the fund':'Latest burns'}</h2><span class="note" style="margin:0">${t.cont?'':fmt(a.n1y)+' burn transfers in the last year · '}latest ${Math.min(t.cont?25:50,a.txs.length)} shown${a.synced?' · updated '+new Date(a.synced).toLocaleString():''}</span></div>
+   <div class="scroll short"><table><thead><tr><th>Date (UTC)</th><th>Sent from</th><th></th><th>Amount</th><th>% of supply</th><th>Value today</th><th>Transaction</th></tr></thead><tbody>
+   ${a.txs.slice().reverse().slice(0,t.cont?25:50).map(b=>`<tr><td>${new Date(b.t).toISOString().slice(0,16).replace('T',' ')}</td><td><a href="${ch.ex}/address/${esc(b.from)}" target="_blank" rel="noopener noreferrer">${short(b.from)}</a></td><td></td><td>${fmt(b.amt,b.amt<100?2:0)}</td><td>${pct(b.amt)||'–'}</td><td>${a.price?usd(b.amt*a.price):'–'}</td><td><a href="${ch.ex}/tx/${esc(b.h)}" target="_blank" rel="noopener noreferrer">${short(b.h)}</a></td></tr>`).join('')||`<tr><td colspan="7" class="empty">${S.key?'No burns found yet.':'Add your key in <a href="#settings">Settings</a> to load burns.'}</td></tr>`}
+   </tbody></table></div></div>`;
   $('detail').innerHTML=`<div class="card">
    <div class="hd"><div><h2 class="tokh">${esc(t.sym)} <span>${esc(t.name)}</span> ${favBtn(t)}</h2><p class="note" style="margin:4px 0 0">${t.name===ch.name?'':esc(ch.name)+' · '}<a href="${t.link||ch.ex+'/token/'+esc(t.addr)}" target="_blank" rel="noopener noreferrer">${t.label?esc(t.label):short(t.addr)}</a></p></div><div class="ctl"><span class="tag ${a.st[1]}">${a.st[0]}</span>${helpBtn('hTok','How to read these figures')}</div></div>
    <div class="helpbox" id="hTok"${helpOpen.has('hTok')?'':' hidden'}><ul>
@@ -812,10 +818,7 @@ function renderDetail(){
     <div class="fig c4"><canvas id="cPer"></canvas></div>
    </div>
    ${a.has&&a.days<WINDOW-5?`<p class="note">History loaded so far starts ${tick(a.cover)} (very active token); each refresh adds newer data.</p>`:''}</div>
-   ${t.src==='deadbal'?deadTable(t,a):t.src==='supply'?supplyTable(t,a):t.src==='llama'?revTable(t,a):`<div class="card"><div class="hd"><h2>${t.cont?'Latest purchases by the fund':'Latest burns'}</h2><span class="note" style="margin:0">${t.cont?'':fmt(a.n1y)+' burn transfers in the last year · '}latest ${Math.min(t.cont?25:50,a.txs.length)} shown${a.synced?' · updated '+new Date(a.synced).toLocaleString():''}</span></div>
-   <div class="scroll"><table><thead><tr><th>Date (UTC)</th><th>Sent from</th><th></th><th>Amount</th><th>% of supply</th><th>Value today</th><th>Transaction</th></tr></thead><tbody>
-   ${a.txs.slice().reverse().slice(0,t.cont?25:50).map(b=>`<tr><td>${new Date(b.t).toISOString().slice(0,16).replace('T',' ')}</td><td><a href="${ch.ex}/address/${esc(b.from)}" target="_blank" rel="noopener noreferrer">${short(b.from)}</a></td><td></td><td>${fmt(b.amt,b.amt<100?2:0)}</td><td>${pct(b.amt)||'–'}</td><td>${a.price?usd(b.amt*a.price):'–'}</td><td><a href="${ch.ex}/tx/${esc(b.h)}" target="_blank" rel="noopener noreferrer">${short(b.h)}</a></td></tr>`).join('')||`<tr><td colspan="7" class="empty">${S.key?'No burns found yet.':'Add your key in <a href="#settings">Settings</a> to load burns.'}</td></tr>`}
-   </tbody></table></div></div>`}${dexIs(t)?dexCard():''}${depIs(t)?depCard(t):''}`;
+   ${depIs(t)?'':txCard}${dexIs(t)?dexCard():''}${depIs(t)?depCard(t)+txCard:''}`;
   drawCum(t,a);drawPer(t,a);if(dexIs(t))dexDraw();if(depIs(t))depDraw(t);
   $('perBtns').onclick=e=>{const b=e.target.closest('button');if(b){period=b.dataset.p;renderDetail();}};
 }
@@ -1292,7 +1295,7 @@ function placeHelp(id){const box=$(id),b=document.querySelector&&document.queryS
   if(b&&c&&b.getBoundingClientRect)box.style.top=Math.round(b.getBoundingClientRect().bottom-c.getBoundingClientRect().top+8)+'px';}
 function toggleHelp(b){const id=b.dataset.help,box=$(id);if(!box)return;const o=!!box.hidden;closeHelp(id);box.hidden=!o;b.setAttribute('aria-expanded',String(o));if(o){helpOpen.add(id);placeHelp(id);}else helpOpen.delete(id);}
 // fade the right edge of any table that can still scroll further right
-function moreHints(){if(!document.querySelectorAll)return;document.querySelectorAll('.scroll').forEach(el=>{el.className='scroll'+(el.scrollLeft+el.clientWidth<el.scrollWidth-2?' more':'');});}
+function moreHints(){if(!document.querySelectorAll)return;document.querySelectorAll('.scroll').forEach(el=>{el.className='scroll'+(el.classList.contains('short')?' short':'')+(el.scrollLeft+el.clientWidth<el.scrollWidth-2?' more':'');});}
 /* ---- token profile from CoinGecko: fetched when a token page opens, kept 7 days in this browser ---- */
 const CG_PLATFORM={eth:'ethereum',bsc:'binance-smart-chain',base:'base',arb:'arbitrum-one',polygon:'polygon-pos',sol:'solana',avax:'avalanche',op:'optimistic-ethereum',linea:'linea',zksync:'zksync',scroll:'scroll',unichain:'unichain',world:'world-chain',ink:'ink',soneium:'soneium',bera:'berachain',celo:'celo',gnosis:'xdai'}; // CoinGecko's names; CG_TO_CHAIN below is the reverse
 const PROFILE_TTL=7*DAY, PROFILE_V=2, profLoading={}; // bump PROFILE_V when the stored shape or text cleaning changes

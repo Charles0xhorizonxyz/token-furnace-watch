@@ -2,7 +2,7 @@
 
 Rewrite this file at the end of every session.
 
-Last updated: 2026-12-15 by the Token Furnace Watch session (after the ninth publish; deposits card on dev).
+Last updated: 2026-12-15 by the Token Furnace Watch session (after the tenth publish).
 
 ## Done
 
@@ -76,14 +76,16 @@ Last updated: 2026-12-15 by the Token Furnace Watch session (after the ninth pub
   - Searched the new chains for burn programmes (DefiLlama + on-chain): nothing else fits yet. LINEA's dual burn needs
     the official burner address and a per-sender filter (notes in CLAUDE.md).
   - Tests: new checks for detection, a no-time chain, the prompt and the price fallback; all pass.
+- Tenth publish, 2026-12-15, on the founder's go (e4027d9): **Deposits held** card on the HYPE, ASTER, GRVT, AVNT,
+  GNS and OVER pages (the Dexsport card's idea, from DefiLlama's daily figures; no key, no workflow). Chosen with the
+  founder from a review of all 20 board tokens: these six hold users' money in contracts. DEX pools (UNI, CAKE, PUMP,
+  FLIP), backing assets (USUAL, RSR) and Bitget's reserves were left for later. Veranta's vault and Gains' gUSDC vault
+  checked against the chain. Checked live: all six cards and charts load; UNI has no card.
 
 ## On dev, not published
 
-- **Deposits held** card on the HYPE, ASTER, GRVT, AVNT, GNS and OVER pages (the Dexsport card's idea, from DefiLlama's
-  daily figures; no key, no workflow). Chosen with the founder from a review of all 20 board tokens: these six hold
-  users' money in contracts. DEX pools (UNI, CAKE, PUMP, FLIP), backing assets (USUAL, RSR) and Bitget's reserves were
-  left for later. Checked locally in a real browser against live DefiLlama data: all six load, 360px fine, no console
-  errors from the page. Tests added; all pass. Needs the founder's go to publish.
+- On the six pages with a deposits card, the burns / fund purchases table now comes last, under that card. On every
+  on-chain token page the table is a 340px box that scrolls with no visible scrollbar and a header row that stays put.
 
 ## Not checked
 

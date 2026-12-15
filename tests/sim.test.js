@@ -294,7 +294,7 @@ setTimeout(async()=>{
   S.key='';await __ckCheck('base','0x'+'ff'.padStart(40,'0'));
   check('check any token: without a key it asks for one',()=>assert(/add it in Settings/.test(els.ckMsg.textContent)));
   for(const c of S.checked.slice())__uncheck('chk:'+c.chain+':'+c.addr);S.key=keepKey;__go('#');}
- check('tokens without a deposits protocol show no deposits card and fetch nothing',()=>{const n0=depHits.length;__go('#uni');assert(!/id="dep"/.test(els.detail.innerHTML));assert.strictEqual(depHits.length,n0);});
+ check('tokens without a deposits protocol show no deposits card and fetch nothing',()=>{assert(/Latest burns/.test((__go('#uni'),els.detail.innerHTML)));const n0=depHits.length;__go('#uni');assert(!/id="dep"/.test(els.detail.innerHTML));assert.strictEqual(depHits.length,n0);});
  __go('#gns');await new Promise(r=>setTimeout(r,60));
  check('GNS page shows its vaults from DefiLlama: today, 30-day change, peak, chains; staking left out; names escaped',()=>{const d=els.detail.innerHTML;
    assert(/Gains Network vaults/.test(d));assert(/Held now<\/span><b>\$2(\.0+)?M</.test(d),(d.match(/Held now[^]{0,120}/)||[''])[0]);
@@ -307,6 +307,8 @@ setTimeout(async()=>{
      tokensInUsd:[{date:d0-86400,tokens:{USDC:100}},{date:d0,tokens:{USDC:100}},{date:d0+3600,tokens:{USDC:110}}],chainTvls:{}});
    assert.deepStrictEqual(m.total,[100,110]);assert.deepStrictEqual(m.stack[0][1],[100,110]);});
  __go('#hype');await new Promise(r=>setTimeout(r,60));
+ check('HYPE page: the fund\'s purchases come last, under the deposits card, in a short scrolling box',()=>{const d=els.detail.innerHTML,i=d.indexOf('Hyperliquid deposits'),j=d.indexOf('Latest purchases by the fund');
+   assert(i>0&&j>i,i+' '+j);assert(/<div class="scroll short"><table><thead><tr><th>Date \(UTC\)/.test(d.slice(j)));});
  check('HYPE page: bridge deposits, with the HLP vault shown on its own',()=>{const d=els.detail.innerHTML;assert(/Hyperliquid deposits/.test(d));
    assert(/Held now<\/span><b>\$5\.4(0+)?B</.test(d),(d.match(/Held now[^]{0,80}/)||[''])[0]);assert(/In the HLP vault<\/span><b>\$140(\.0+)?M</.test(d),(d.match(/HLP vault<[^]{0,80}/)||[''])[0]);assert(/<b>Hyperliquid</.test(d));});
  __go('#grvt');await new Promise(r=>setTimeout(r,60));
