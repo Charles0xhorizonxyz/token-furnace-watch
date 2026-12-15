@@ -58,19 +58,19 @@ Last updated: 2026-12-15 by the Token Furnace Watch session (after the sixth pub
 - Eighth publish, 2026-12-15, on the founder's go: **daily readings on time**. The push helper has a Cloudflare timer
   (07:15 UTC, deployed 2026-12-15, version 52d1885e) that starts the "Daily readings" workflow through GitHub's API.
   The workflow's own schedule stays as a backup and skips sending if a run succeeded in the last 24 hours.
+  Token stored 2026-12-15 as the Worker secret GH_DISPATCH_TOKEN: fine-grained "furnace-watch timer", only
+  token-furnace-watch, Actions read/write. **Expires 2027-12-15**: renew before then (worker/README.md, "Daily timer").
 
 ## Not checked
 
 - The first scheduled Monday run of "Dexsport pools data" (2026-12-21, 03:17 UTC): check that it added the new week
   and committed to `main`.
 - iPhone (home-screen app) notifications: not tried on a device yet.
-- The first timer-started readings run (07:15 UTC after the token is stored): check Actions shows a
+- The first timer-started readings run (2026-12-16, 07:15 UTC): check Actions shows a
   "workflow_dispatch" run at about 07:15 and that the late scheduled run skipped sending.
 
 ## Waiting on the founder
 
-- Create the GitHub token for the timer and store it in Cloudflare (worker/README.md, "Daily timer"); until then
-  readings still arrive late. Note its expiry date here.
 - Whether to store an Alchemy key in GitHub secrets so phone readings can include UNI, BNB and the other key tokens.
 
 
