@@ -210,6 +210,7 @@ th[aria-sort] {color:var(--ink)}
 .kpi b{display:block;font-size:clamp(19px,2.2vw,25px);font-weight:800;white-space:nowrap}
 .kpi span{color:var(--mute);font-size:13px}.kpi i{font-style:normal;color:var(--fire);font-size:13px;display:block}
 .fig{position:relative;height:320px}
+.dxc{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:8px 24px;margin:14px 0 4px}.dxr{display:grid;grid-template-columns:72px minmax(0,1fr) 68px;gap:8px;align-items:center;font-size:13.5px;margin:5px 0}.dxr span{color:var(--mute)}.dxr i{display:block;height:10px;border-radius:5px;min-width:2px}.dxr b{text-align:right;font-weight:600}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
 @media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
 .empty{color:var(--mute);padding:18px 0;text-align:center}
@@ -762,9 +763,111 @@ function renderDetail(){
    ${t.src==='deadbal'?deadTable(t,a):t.src==='supply'?supplyTable(t,a):t.src==='llama'?revTable(t,a):`<div class="card"><div class="hd"><h2>${t.cont?'Latest purchases by the fund':'Latest burns'}</h2><span class="note" style="margin:0">${t.cont?'':fmt(a.n1y)+' burn transfers in the last year · '}latest ${Math.min(t.cont?25:50,a.txs.length)} shown${a.synced?' · updated '+new Date(a.synced).toLocaleString():''}</span></div>
    <div class="scroll"><table><thead><tr><th>Date (UTC)</th><th>Sent from</th><th></th><th>Amount</th><th>% of supply</th><th>Value today</th><th>Transaction</th></tr></thead><tbody>
    ${a.txs.slice().reverse().slice(0,t.cont?25:50).map(b=>`<tr><td>${new Date(b.t).toISOString().slice(0,16).replace('T',' ')}</td><td><a href="${ch.ex}/address/${esc(b.from)}" target="_blank" rel="noopener noreferrer">${short(b.from)}</a></td><td></td><td>${fmt(b.amt,b.amt<100?2:0)}</td><td>${pct(b.amt)||'–'}</td><td>${a.price?usd(b.amt*a.price):'–'}</td><td><a href="${ch.ex}/tx/${esc(b.h)}" target="_blank" rel="noopener noreferrer">${short(b.h)}</a></td></tr>`).join('')||`<tr><td colspan="7" class="empty">${S.key?'No burns found yet.':'Add your key in <a href="#settings">Settings</a> to load burns.'}</td></tr>`}
-   </tbody></table></div></div>`}`;
-  drawCum(t,a);drawPer(t,a);
+   </tbody></table></div></div>`}${dexIs(t)?dexCard():''}`;
+  drawCum(t,a);drawPer(t,a);if(dexIs(t))dexDraw();
   $('perBtns').onclick=e=>{const b=e.target.closest('button');if(b){period=b.dataset.p;renderDetail();}};
+}
+/* ---- Dexsport deposit pools, on the DESU page: weekly history from data/dexsport-pools.json (rebuilt every Monday by
+   .github/workflows/dexsport-pools.yml), today's balances read live: through the visitor's key on the five networks the key panel lists,
+   else the public node named in the file. Never ranked; shown only on DESU's page. ---- */
+// Only the networks the key panel asks visitors to enable (NETS): trying the key on others fails with a CORS error in the console.
+const DEX_AL={bsc:'bnb-mainnet',eth:'eth-mainnet',arb:'arb-mainnet',polygon:'polygon-mainnet',base:'base-mainnet'};
+const DEX_COL=['#ff8a3d','#7fd99a','#8fb8ff','#ffc04d','#c084fc','#ff6b6b','#5eead4','#b8a69b'], DEX_LIVE_MS=10*60e3;
+const dex={data:null,state:'',liveAt:0,liveNote:'',liveBusy:false,desu:false,range:'all'};
+const dexIs=t=>!!t&&!t.adhoc&&t.sym==='DESU';
+function dexKick(){
+  if(!dex.state){dex.state='loading';
+    fetch('data/dexsport-pools.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
+      .then(j=>{if(!j||!Array.isArray(j.chains))throw new Error('bad file');dex.data=j;dex.state='ok';dexLive();})
+      .catch(()=>{dex.state='error';}).finally(dexRedraw);}
+  else if(dex.state==='ok'&&Date.now()-dex.liveAt>DEX_LIVE_MS)dexLive();
+}
+function dexRedraw(){if(view==='token'&&dexIs(tokById(S.sel)))renderDetail();}
+// One timeline for all chains: every Monday any chain has, then "now". USD per token per point, summed over chains.
+function dexModel(){
+  const d=dex.data,mon=new Set();
+  for(const c of d.chains)if(!c.noHistory)c.weeks.slice(0,-1).forEach(w=>mon.add(w));
+  const weeks=[...mon].sort((x,y)=>x-y);weeks.push(Math.max(...d.chains.map(c=>c.weeks[c.weeks.length-1]||0)));
+  const at=new Map(weeks.map((w,i)=>[w,i])),n=weeks.length,tok={},chain={};
+  for(const c of d.chains)for(const k of c.tokens){
+    if(!dex.desu&&k.s==='DESU')continue;
+    const g=k.s==='USDC.e'?'USDC':k.s;tok[g]=tok[g]||new Array(n).fill(0);chain[c.id]=chain[c.id]||new Array(n).fill(0);
+    (c.usd[k.s]||[]).forEach((v,i)=>{const w=i===c.weeks.length-1?n-1:at.get(c.weeks[i]);if(w!=null){tok[g][w]+=v;chain[c.id][w]+=v;}});}
+  const total=weeks.map((_,i)=>Object.values(chain).reduce((a,r)=>a+r[i],0));
+  const ranked=Object.entries(tok).sort((x,y)=>Math.max(...y[1])-Math.max(...x[1])),main=ranked.slice(0,7),rest=ranked.slice(7);
+  if(rest.length)main.push(['Other',weeks.map((_,i)=>rest.reduce((a,r)=>a+r[1][i],0))]);
+  return {weeks,total,tok:main,chain};
+}
+const dexDesuNow=()=>dex.data.chains.reduce((a,c)=>a+((c.usd.DESU||[])[c.weeks.length-1]||0),0);
+async function dexRpc(url,reqs){
+  const out=[];
+  for(let i=0;i<reqs.length;i+=3){const part=reqs.slice(i,i+3); // drpc's free plan (Optimism, Polygon) refuses batches over 3
+    const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(part.map(([m,p],id)=>({jsonrpc:'2.0',id,method:m,params:p})))});
+    const j=await r.json(),got=new Array(part.length).fill(null);if(Array.isArray(j))for(const x of j)if(x&&'result' in x)got[x.id]=x.result;
+    if(got.some(v=>v==null))throw new Error('incomplete');out.push(...got);}
+  return out;
+}
+async function dexLiveChain(c){
+  const reqs=[];for(const p of c.pools)for(const k of c.tokens)reqs.push(k.a==null?['eth_getBalance',[p,'latest']]:['eth_call',[{to:k.a,data:'0x70a08231'+pad(p)},'latest']]);
+  let res=null,via='public node';
+  if(S.key&&DEX_AL[c.id])try{res=await dexRpc('https://'+DEX_AL[c.id]+'.g.alchemy.com/v2/'+encodeURIComponent(S.key),reqs);via='key';}catch(e){/* network not enabled on the key: use the public node */}
+  if(!res)res=await dexRpc(c.rpc,reqs);
+  const amt={};let i=0;for(const p of c.pools)for(const k of c.tokens){const v=res[i++];amt[k.s]=(amt[k.s]||0)+(v&&v!=='0x'?Number(BigInt(v))/10**k.d:0);}
+  return {amt,via};
+}
+// Value today's amounts at the token's latest stored price (USD / amount), else the file's price for today.
+function dexPrice(c,k){if(k.p==='stable')return 1;const a=c.amounts[k.s]||[],u=c.usd[k.s]||[];
+  for(let i=a.length-1;i>=0;i--)if(a[i]>0&&u[i]>0)return u[i]/a[i];return (dex.data.nowPrices||{})[k.p]||0;}
+async function dexLive(){
+  if(dex.liveBusy)return;dex.liveBusy=true;const failed=[];let viaKey=0;
+  await Promise.all(dex.data.chains.map(async c=>{try{const {amt,via}=await dexLiveChain(c),i=c.weeks.length-1;if(via==='key')viaKey++;
+    for(const k of c.tokens){const px=dexPrice(c,k);(c.amounts[k.s]=c.amounts[k.s]||[])[i]=amt[k.s]||0;(c.usd[k.s]=c.usd[k.s]||[])[i]=Math.round((amt[k.s]||0)*px);}}
+    catch(e){failed.push(c.name);}}));
+  dex.liveAt=Date.now();dex.liveBusy=false;
+  dex.liveNote='Today\'s balances read live at '+new Date(dex.liveAt).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})+(viaKey?' ('+viaKey+' chains through your key, the rest from public nodes)':' from public nodes')+(failed.length?'; '+failed.join(', ')+' kept the stored figure.':'.');
+  dexRedraw();
+}
+function dexBars(title,list){const max=Math.max(1,...list.map(x=>x[1]));
+  return `<div><h2 style="font-size:15px">${esc(title)}</h2>${list.map(([l,v,col])=>`<div class="dxr"><span>${esc(l)}</span><i style="width:${(100*v/max).toFixed(1)}%;background:${col||'var(--fire)'}"></i><b>${usd(v)}</b></div>`).join('')}</div>`;}
+function dexCard(){
+  dexKick();
+  const head=`<div class="hd"><h2>Dexsport deposit pools</h2>${helpBtn('hDex','How the Dexsport pools are measured')}</div>
+   <div class="helpbox" id="hDex"${helpOpen.has('hDex')?'':' hidden'}><ul>
+    <li>The smart-contract pools that take deposits from wallets connected to Dexsport and pay out winnings, one or two per chain. The BNB Chain pool is the one Dexsport's own site uses; the others were found through the wallet that created and runs them all (<a href="https://bscscan.com/address/0xF69443d6D6b2472B7Cea2BCe59b2a14b471522B0" target="_blank" rel="noopener noreferrer">0xF694…22B0</a>).</li>
+    <li>A point every Monday (00:00 UTC) since each pool opened, plus today. Values use each week's price from DefiLlama; stablecoins count as $1.</li>
+    <li>Not included: deposits on Bitcoin, TRON, Solana, TON and other non-EVM networks, which go through a payment processor's shared wallets. opBNB and HyperEVM count from today only: no public node keeps their past balances.</li>
+    <li>DESU is Dexsport's own token and most of the value, so it is left out of the chart unless you include it.</li>
+   </ul></div>`;
+  if(dex.state!=='ok')return `<div class="card" id="dex">${head}<p class="note">${dex.state==='error'?'The pool history isn\'t available right now.':'Loading the pool history…'}</p></div>`;
+  const d=dex.data,M=dexModel(),n=M.weeks.length,now=M.total[n-1],w4=M.total[Math.max(0,n-5)],peak=Math.max(...M.total),desu=dexDesuNow();
+  const all=dex.desu?now:now+desu,chains=d.chains.map(c=>[c.name,(M.chain[c.id]||[])[n-1]||0]).filter(x=>x[1]>0).sort((x,y)=>y[1]-x[1]);
+  const toks=M.tok.map(([g,r],i)=>[g,r[n-1],DEX_COL[i%DEX_COL.length]]).filter(x=>x[1]>0).sort((x,y)=>y[1]-x[1]);
+  const ch=(w4>0?(now/w4-1)*100:null);
+  return `<div class="card" id="dex">${head}
+   <p class="note" style="margin:0 0 12px">What Dexsport holds in its deposit pools on ${d.chains.length} EVM chains, week by week since they opened.</p>
+   <div class="kpis">
+    <div class="kpi"><span>Held now${dex.desu?'':', without DESU'}</span><b>${usd(now)}</b><i>${ch==null?'':(ch>=0?'▲ +':'▼ −')+fmt(Math.abs(ch),1)+'% vs 4 weeks ago'}</i></div>
+    <div class="kpi"><span>Peak${dex.desu?'':', without DESU'}</span><b>${usd(peak)}</b><i>${tick(M.weeks[M.total.indexOf(peak)]*1000)}</i></div>
+    <div class="kpi"><span>In DESU</span><b>${usd(desu)}</b><i>${all>0?fmt(desu/all*100,0)+'% of everything held':''}</i></div>
+    <div class="kpi"><span>Largest chain</span><b>${esc(chains[0]?chains[0][0]:'–')}</b><i>${chains[0]?usd(chains[0][1]):''}</i></div>
+   </div>
+   <div class="hd" style="margin:0 0 6px"><h2 style="font-size:15px">Held over time, by token</h2><div class="ctl" id="dexBtns"><button class="small ${dex.desu?'on':''}" data-desu aria-pressed="${dex.desu}">Include DESU</button>${[['90d','90 days'],['1y','1 year'],['all','Since launch']].map(([k,l])=>`<button class="small ${dex.range===k?'on':''}" data-r="${k}">${l}</button>`).join('')}</div></div>
+   <div class="fig"><canvas id="cDex"></canvas></div>
+   <div class="dxc">${dexBars('By token, now',toks)}${dexBars('By chain, now',chains)}</div>
+   <div class="scroll"><table><thead><tr><th>Chain</th><th>Pool contract</th><th>Held now${dex.desu?'':' (without DESU)'}</th></tr></thead><tbody>
+   ${d.chains.flatMap(c=>c.pools.map((p,i)=>`<tr><td style="text-align:left">${i?'':esc(c.name)}</td><td style="text-align:left"><a href="${esc(c.explorer+p)}" target="_blank" rel="noopener noreferrer">${short(p)}</a></td><td>${i?'':usd((M.chain[c.id]||[])[n-1]||0)}</td></tr>`)).join('')}
+   </tbody></table></div>
+   <p class="note">${esc(dex.liveNote||'Reading today\'s balances…')} History updated ${esc(tick(Date.parse(d.generated)))}${(d.failed||[]).length?'; '+esc(d.failed.join(', '))+' could not be refreshed that day and show earlier data':''}.</p></div>`;
+}
+function dexDraw(){
+  if(dex.state!=='ok'||!$('cDex'))return;
+  const M=dexModel(),n=M.weeks.length,first=Math.max(0,M.total.findIndex(v=>v>=1000));
+  const from=Math.max(first,dex.range==='1y'?n-53:dex.range==='90d'?n-14:0),xs=M.weeks.slice(from).map(w=>w*1000);
+  const o=opts();o.scales.x.type='linear';o.scales.x.min=xs[0];o.scales.x.max=xs[xs.length-1];o.scales.x.ticks.callback=tick;
+  o.scales.y.stacked=true;o.scales.y.min=0;o.scales.y.ticks.callback=v=>usd(v);o.interaction={mode:'index',intersect:false};o.plugins.legend.position='bottom';
+  o.plugins.tooltip={itemSort:(x,y)=>y.parsed.y-x.parsed.y,callbacks:{title:i=>tick(i[0].parsed.x),label:i=>' '+i.dataset.label+': '+usd(i.parsed.y),footer:i=>'Total '+usd(i.reduce((a,x)=>a+x.parsed.y,0))}};
+  chart('cDex',{type:'line',data:{datasets:M.tok.map(([g,r],i)=>({label:g,data:r.slice(from).map((y,k)=>({x:xs[k],y})),fill:true,stack:'s',pointRadius:0,borderWidth:1,tension:.2,borderColor:DEX_COL[i%DEX_COL.length],backgroundColor:DEX_COL[i%DEX_COL.length]+'99'}))},options:o});
+  $('dexBtns').onclick=e=>{const b=e.target.closest('button');if(!b)return;if('desu' in b.dataset)dex.desu=!dex.desu;else dex.range=b.dataset.r;renderDetail();};
 }
 function supplyTable(t,a){
   const ks=Object.keys(a.D).sort().reverse().slice(0,30),c=S.cache[t.id]||{};

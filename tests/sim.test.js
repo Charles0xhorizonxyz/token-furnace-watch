@@ -10,7 +10,7 @@ const mk=id=>els[id]||(els[id]=(()=>{const e={id,innerHTML:'',textContent:'',val
   tBodies:[{innerHTML:''}],tHead:{rows:[{cells:['rank','sym','chain','yr','trend','net30','b30','m30','n1y','gap','since','st'].map(k=>({dataset:{k},attrs:{},setAttribute(a,v){this.attrs[a]=v},removeAttribute(a){delete this.attrs[a]},querySelector(){return {focus(){}}}}))}]}};
   for(const ev of ['onclick','oninput','onkeydown'])Object.defineProperty(e,ev,{set(f){e.h[ev]=f},get(){return e.h[ev]}});return e;})());
 global.document={getElementById:mk};global.window={};global.localStorage={_s:{},getItem(k){return this._s[k]||null},setItem(k,v){this._s[k]=v},removeItem(k){delete this._s[k]}};
-const now=Date.now(),DAY=864e5,cgHits=[],ultraHits=[],bnbReqs=[],mktHits=[];let mktFail=false,echoUrl=false;let badNet=new Set(['polygon']);
+const dexHits=[];const now=Date.now(),DAY=864e5,cgHits=[],ultraHits=[],bnbReqs=[],mktHits=[];let mktFail=false,echoUrl=false;let badNet=new Set(['polygon']);
 // BNB Chain model: a block every 0.4 s; dead balance grows 60 BNB a day plus a 1.6M Auto-Burn every 91 days
 const T0=now-500*DAY,bTs=b=>T0+b*400,bAt=t=>Math.floor((t-T0)/400),burnT=[50,141,232,323,414].map(d=>now-d*DAY);
 const deadBal=t=>13e6+60*(t-T0)/DAY+1.6e6*burnT.filter(x=>x<=t).length,wei=v=>'0x'+(BigInt(Math.round(v*1e6))*10n**12n).toString(16);
@@ -18,6 +18,15 @@ const bnbOne=x=>{if(x.method==='eth_getBlockByNumber'){const b=x.params[0]==='la
   if(x.method==='eth_getBalance')return wei(deadBal(bTs(parseInt(x.params[1],16))));};
 const fillsArr=[];for(let t=now-14*DAY;t<now;t+=30*60e3)fillsArr.push({coin:'@107',side:'B',sz:'200',px:'60',time:t,hash:'0x'+t.toString(16)});
 global.fetch=async(u,o)=>{u=String(u);const b=o&&o.body?JSON.parse(o.body):{};
+ // Dexsport pools history (data/dexsport-pools.json): BNB Chain with two weekly points and today, Base with today only
+ if(u.endsWith('data/dexsport-pools.json')){dexHits.push(u);const W=7*86400,m=Math.floor((now/1000-4*86400)/W)*W+4*86400,ts=[m-2*W,m-W,Math.floor(now/1000)];
+   return {ok:true,json:async()=>({generated:new Date(now).toISOString(),nowPrices:{},chains:[
+    {id:'bsc',name:'BNB Chain',explorer:'https://bscscan.com/address/',rpc:'https://rpc.example/bsc',pools:['0x59fec88dab27afc0836904231cea7a8601343d3a','0xabc6895a47137fcfb6c4dfe974a31e33866dd38b'],weeks:ts,
+     tokens:[{s:'USDT',a:'0x55d398326f99059ff775485246999027b3197955',d:18,p:'stable'},{s:'DESU',a:'0x32f1518baace69e85b9e5ff844ebd617c52573ac',d:18,p:'bsc:desu'}],
+     amounts:{USDT:[500,1000,1200],DESU:[1e4,2e4,3e4]},usd:{USDT:[500,1000,1200],DESU:[100,200,300]}},
+    {id:'base',name:'Base <b>',explorer:'https://basescan.org/address/',rpc:'https://rpc.example/base',noHistory:true,pools:['0xabc6895a47137fcfb6c4dfe974a31e33866dd38b'],weeks:[ts[2]],
+     tokens:[{s:'USDC',a:null,d:18,p:'stable'}],amounts:{USDC:[50]},usd:{USDC:[50]}}]})};}
+ if(u.startsWith('https://rpc.example/'))return {json:async()=>Array.isArray(b)?b.map(x=>({jsonrpc:'2.0',id:x.id,result:x.method==='eth_getBalance'?'0x'+(60n*10n**18n).toString(16):'0x'+((x.params[0].to.startsWith('0x55d3')?1300n:40000n)*10n**18n).toString(16)})):{}};
  // "check any token" search: CoinGecko search and a coin's contracts
  if(u.includes('/api/v3/search?query=')){const q=decodeURIComponent(u.split('query=')[1]);return {ok:true,json:async()=>({coins:q==='zzzz'?[]:[{id:'dai',symbol:'DAI',name:'Dai',thumb:'https://img.example/dai.png'},{id:'multi',symbol:'MLT',name:'Multi <i>chain</i>',thumb:'javascript:alert(1)'},{id:'native-only',symbol:'NAT',name:'Native'}]})};}
  if(/\/api\/v3\/coins\/(dai|multi|native-only)\?/.test(u)){const id=/coins\/([a-z-]+)\?/.exec(u)[1];
@@ -266,6 +275,17 @@ setTimeout(async()=>{
   S.key='';await __ckCheck('base','0x'+'ff'.padStart(40,'0'));
   check('check any token: without a key it asks for one',()=>assert(/add it in Settings/.test(els.ckMsg.textContent)));
   for(const c of S.checked.slice())__uncheck('chk:'+c.chain+':'+c.addr);S.key=keepKey;__go('#');}
+ check('other token pages have no Dexsport pools card and load no pool data',()=>{__go('#uni');assert(!/Dexsport deposit pools/.test(els.detail.innerHTML));});
+ __go('#desu');await new Promise(r=>setTimeout(r,60));
+ check('DESU page shows the Dexsport pools card, DESU left out by default, today read live',()=>{const d=els.detail.innerHTML;
+   assert(/Dexsport deposit pools/.test(d));assert.strictEqual(dexHits.length,1,'the history file is fetched once');
+   assert(/Held now, without DESU<\/span><b>\$2\.7K</.test(d),d.match(/Held now[^]{0,120}/)[0]); // live: 1,300 USDT in each of the two pools + 60 USDC on Base
+   assert(/In DESU<\/span><b>\$800</.test(d)); // 40,000 DESU in each pool at the stored $0.01
+   assert(/Base &lt;b&gt;/.test(d)&&!/Base <b>/.test(d));assert(/href="https:\/\/bscscan\.com\/address\/0x59fec88dab27afc0836904231cea7a8601343d3a"/.test(d));
+   assert(/read live at/.test(d));});
+ check('"Include DESU" adds it to the totals',()=>{els.dexBtns.onclick({target:{closest:()=>({dataset:{desu:''}})}});assert(/Held now<\/span><b>\$3\.5K</.test(els.detail.innerHTML));
+   els.dexBtns.onclick({target:{closest:()=>({dataset:{desu:''}})}});});
+ __go('#');
  check('storage stays small',()=>assert(localStorage._s['furnacewatch.v1'].length<500000,'bytes='+localStorage._s['furnacewatch.v1'].length));
  check('"Clear my data" needs two clicks and then removes key, favourites and saved data',()=>{const k=__S().key;els.wipe.onclick();assert.deepStrictEqual(__S().favs,['desu']);assert(/Click again/.test(els.wipe.textContent));
    els.wipe.onclick();assert.deepStrictEqual(__S().favs,[]);assert.strictEqual(__S().key,'');assert(!localStorage._s['furnacewatch.v1']||!JSON.parse(localStorage._s['furnacewatch.v1']).key);});
