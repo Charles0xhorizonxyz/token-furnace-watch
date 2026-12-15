@@ -768,9 +768,10 @@ function renderDetail(){
   $('perBtns').onclick=e=>{const b=e.target.closest('button');if(b){period=b.dataset.p;renderDetail();}};
 }
 /* ---- Dexsport deposit pools, on the DESU page: weekly history from data/dexsport-pools.json (rebuilt every Monday by
-   .github/workflows/dexsport-pools.yml), today's balances read live: through the visitor's key where Alchemy covers the chain,
+   .github/workflows/dexsport-pools.yml), today's balances read live: through the visitor's key on the five networks the key panel lists,
    else the public node named in the file. Never ranked; shown only on DESU's page. ---- */
-const DEX_AL={bsc:'bnb-mainnet',eth:'eth-mainnet',arb:'arb-mainnet',polygon:'polygon-mainnet',base:'base-mainnet',avax:'avax-mainnet',op:'opt-mainnet',linea:'linea-mainnet',opbnb:'opbnb-mainnet',metis:'metis-mainnet',hyperevm:'hyperliquid-mainnet'};
+// Only the networks the key panel asks visitors to enable (NETS): trying the key on others fails with a CORS error in the console.
+const DEX_AL={bsc:'bnb-mainnet',eth:'eth-mainnet',arb:'arb-mainnet',polygon:'polygon-mainnet',base:'base-mainnet'};
 const DEX_COL=['#ff8a3d','#7fd99a','#8fb8ff','#ffc04d','#c084fc','#ff6b6b','#5eead4','#b8a69b'], DEX_LIVE_MS=10*60e3;
 const dex={data:null,state:'',liveAt:0,liveNote:'',liveBusy:false,desu:false,range:'all'};
 const dexIs=t=>!!t&&!t.adhoc&&t.sym==='DESU';
@@ -800,7 +801,7 @@ function dexModel(){
 const dexDesuNow=()=>dex.data.chains.reduce((a,c)=>a+((c.usd.DESU||[])[c.weeks.length-1]||0),0);
 async function dexRpc(url,reqs){
   const out=[];
-  for(let i=0;i<reqs.length;i+=10){const part=reqs.slice(i,i+10);
+  for(let i=0;i<reqs.length;i+=3){const part=reqs.slice(i,i+3); // drpc's free plan (Optimism, Polygon) refuses batches over 3
     const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(part.map(([m,p],id)=>({jsonrpc:'2.0',id,method:m,params:p})))});
     const j=await r.json(),got=new Array(part.length).fill(null);if(Array.isArray(j))for(const x of j)if(x&&'result' in x)got[x.id]=x.result;
     if(got.some(v=>v==null))throw new Error('incomplete');out.push(...got);}
