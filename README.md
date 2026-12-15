@@ -167,8 +167,10 @@ charges more for a post with a link; the profile carries the address). A quiet d
   run trades the refresh token for a new pair; X then retires the old refresh token, and the job saves the new one as the
   secret `X_REFRESH_TOKEN` before posting. That uses `GH_SECRETS_TOKEN`: a fine-grained GitHub token for this repository
   only, with "Secrets: read and write" and nothing else. Runs never overlap (`concurrency`), so two can't trade the same
-  token. If the chain ever breaks, the X post fails with instructions (Telegram still posts): Access Token → Generate in
-  console.x.com, then `bot-secrets.ps1`, choice 1, which tries the token once and stores its fresh replacement.
+  token. To get the first refresh token, `bot-secrets.ps1` choice 1 opens X's "Authorize app" page for @tokenfurnaceorg
+  (OAuth 2.0 with PKCE; scopes tweet.read, tweet.write, users.read, offline.access) and stores what X returns. Not the
+  console's "Access Token → Generate": that token has DM scopes but no tweet.write, so X refuses the post (403). If the
+  chain ever breaks, the X post fails with that instruction and Telegram still posts.
 - Every link in the Telegram post goes straight to the token's page on the site.
 - `node tools/social.js --dry` prints both posts with today's data and sends nothing. `tests/social.test.js` checks the
   X token refresh (mocked: the new refresh token is saved before posting), the 280-character limit and the escaping.

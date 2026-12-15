@@ -2,7 +2,7 @@
 
 Rewrite this file at the end of every session.
 
-Last updated: 2026-12-15 by the Token Furnace session (after the fourteenth publish).
+Last updated: 2026-12-15 by the Token Furnace session (after the fifteenth publish).
 
 ## Done
 
@@ -100,17 +100,20 @@ Last updated: 2026-12-15 by the Token Furnace session (after the fourteenth publ
   "post only" run (named Test post) sends just the post; the backup check ignores it. Test post sent 2026-12-15 (run
   49616909294): Telegram posted. Bot @tokenfurnace_bot, admin with Post messages + Manage topics; its first token was
   shown in a screenshot and was revoked; the new one was stored with tools/telegram-secrets.ps1 (18:35 UTC).
+- Fifteenth publish (2026-12-15, 5c47a20): Telegram and X icons in the header beside Settings (t.me/tokenfurnace,
+  x.com/tokenfurnaceorg), a Community card in Settings; daily post: deposit lines link to the token's page; X on OAuth 2.0
+  (X allows no OAuth 1.0a for apps made since 1 Dec 2026): social.js trades X_REFRESH_TOKEN each run and saves the new one
+  with GH_SECRETS_TOKEN (fine-grained, this repo, Secrets read/write only) before posting; runs one at a time;
+  tools/bot-secrets.ps1. X account @tokenfurnaceorg (automated, managed by 0xhorizonxyz), developer app "Token Furnace daily
+  post", $5 credits (+$5 free until 15 Mar 2027). Test post 20:08 UTC: Telegram posted; X refresh and save worked, the
+  post got 403: the console's Access Token → Generate gave DM scopes without tweet.write.
 
 ## On dev, not published (preview: double-click preview.cmd → http://localhost:8080/)
 
-- Header icons beside Settings: Telegram (t.me/tokenfurnace) and X (x.com/tokenfurnaceorg); a Community card in Settings.
-- Daily post: deposit lines link to the token's page too (every link goes to a token page).
-- tools/bot-secrets.ps1: the X keys and the bot's own Alchemy key into GitHub secrets, from the clipboard.
-- X on OAuth 2.0 (X allows no OAuth 1.0a for apps made since 1 Dec 2026): social.js trades X_REFRESH_TOKEN each run and
-  saves the new one with GH_SECRETS_TOKEN (fine-grained, this repo, Secrets read/write only) before posting; the workflow
-  runs one at a time. bot-secrets.ps1 choice 1 asks for that GitHub token, the client ID/secret and the refresh token,
-  tries the refresh once and stores the fresh one. X account @tokenfurnaceorg (automated, managed by 0xhorizonxyz),
-  developer app "Token Furnace daily post", $5 credits. Needs a publish before the morning job can post to X.
+- Daily post: each token as a hashtag (inline on X, e.g. "#BONK: unusually low burn"; one line of tags at the end on Telegram).
+- X: the log shows the token's scopes; a 403 says what to do.
+- bot-secrets.ps1 choice 1 opens X's "Authorize app" page (PKCE; tweet.read tweet.write users.read offline.access),
+  checks the account is @tokenfurnaceorg and stores the refresh token. Runs locally, so it works before the publish.
 
 ## Not checked
 
@@ -125,7 +128,7 @@ Last updated: 2026-12-15 by the Token Furnace session (after the fourteenth publ
 - On tokenfurnace.org: paste the Alchemy key again, set favourites again, turn phone notifications on again (saved
   data stayed with the old address). Then delete the old subscription from the Worker's KV (one key, from the old
   address; it would otherwise send a second copy of each reading).
-- X: create GH_SECRETS_TOKEN, press Access Token → Generate, run bot-secrets.ps1 (choice 1). Optional
+- X: run bot-secrets.ps1 (choice 1) to authorize the bot with tweet.write, then a test post. Optional
   ALCHEMY_KEY (a separate free key for the bot) for the full board and the leaders line.
 - "Join the community" link to t.me/tokenfurnace on the site (footer, Settings) and on the 0xHorizon card: proposed.
 

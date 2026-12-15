@@ -9,7 +9,8 @@ const usd=v=>'$'+Math.round(v);
 const many={burns:Array.from({length:12},(_,i)=>({sym:'TOK'+i,label:'burn day',text:'1,000 TOK burned.',slug:'tok'+i})),
   deposits:[{sym:'ASTER',title:'Aster <deposits>',slug:'aster',now:4e8,chg:-12,why:['−12% in a day']}],leaders:[{t:{sym:'PUMP'},yr:19.3},{t:{sym:'OVER'},yr:16.2},{t:{sym:'BONK'},yr:8.5}]};
 const P=compose(many,{date:'14 Dec 2026',usd});
-check('the X post stays within 280 characters and keeps the leaders',()=>{assert(xLen(P.x)<=280,xLen(P.x));assert(/Net burn\/yr: PUMP 19\.3%/.test(P.x));assert(!/https?:\/\//.test(P.x),'no link');});
+check('the X post stays within 280 characters, keeps the leaders, and tags each token with a hashtag',()=>{assert(xLen(P.x)<=280,xLen(P.x));assert(/Net burn\/yr: #PUMP 19\.3%/.test(P.x));assert(/^#TOK0: burn day$/m.test(P.x));assert(!/https?:\/\//.test(P.x),'no link');});
+check('the Telegram post ends with one hashtag per token, without repeats',()=>{assert(/\n#TOK0 #TOK1 [^\n]*#ASTER #PUMP #OVER #BONK\n/.test(P.telegram));assert.strictEqual((P.telegram.match(/#ASTER\b/g)||[]).length,1);});
 check('the Telegram post escapes names and links each token, deposits included, to its page',()=>{assert(/<a href="https:\/\/tokenfurnace\.org\/#aster">Aster &lt;deposits&gt;<\/a>/.test(P.telegram)&&!/<deposits>/.test(P.telegram));assert(/<a href="https:\/\/tokenfurnace\.org\/#tok0">TOK0<\/a>: Burn day/.test(P.telegram));});
 const quiet=compose({burns:[],deposits:[],leaders:[]},{date:'14 Dec 2026',usd});
 check('a quiet day still posts, and says so',()=>{assert(/Quiet day/.test(quiet.telegram)&&/Quiet day/.test(quiet.x));assert(!/Net burn per year/.test(quiet.telegram),'no leaders without a key');});
@@ -39,7 +40,7 @@ function mockX(tokenReply){const log=[];globalThis.fetch=async(url,o)=>{log.push
     assert.strictEqual(JSON.parse(log[1].body).text,'hello');});
   await acheck('X: a refused refresh posts nothing and says how to fix it',async()=>{
     const log=mockX({ok:false,body:{error:'invalid_request',error_description:'Value passed for the token was invalid.'}});let saved=0;
-    await assert.rejects(sendX('hello',{clientId:'c',clientSecret:'s',refresh:'old',save:async()=>{saved++;}}),/Generate.*bot-secrets\.ps1/);
+    await assert.rejects(sendX('hello',{clientId:'c',clientSecret:'s',refresh:'old',save:async()=>{saved++;}}),/bot-secrets\.ps1.*sign the bot in again/);
     assert.strictEqual(log.length,1);assert.strictEqual(saved,0);});
   await acheck('X: if saving the new refresh token fails, nothing is posted',async()=>{
     const log=mockX({body:{access_token:'AT',refresh_token:'RT9'}});

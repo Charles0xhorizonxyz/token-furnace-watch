@@ -30,6 +30,7 @@ ranked by **net burn per year as a % of circulating supply**. Owner: 0xhorizon (
   Secrets as in README "Daily posts"; never print them. X posts carry no link (X charges more for links).
   X is OAuth 2.0 (@tokenfurnaceorg): each run trades X_REFRESH_TOKEN and saves the new one via GH_SECRETS_TOKEN
   (fine-grained, this repo, Secrets read/write only; decided by the owner 2026-12-15) before posting. Runs never overlap.
+  The first token comes from bot-secrets.ps1's Authorize flow, never the console's Generate button (no tweet.write).
 - `tools/dexsport-pools.mjs` + `.github/workflows/dexsport-pools.yml` — weekly `data/dexsport-pools.json` for the
   Dexsport deposit pools card on DESU's page (`dexCard()`/`dexDraw()` in index.html). Public archive nodes + DefiLlama,
   no keys. Pools and tokens are listed in the script; see README "Dexsport deposit pools".

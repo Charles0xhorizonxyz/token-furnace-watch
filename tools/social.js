@@ -71,6 +71,8 @@ function depMove(m){
 // ---- the posts ----
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 const LBL={'unusually high':'Unusually high burn','unusually low':'Unusually low burn','burn day':'Burn day','overdue':'Overdue'};
+// A token's hashtag (#BONK): on X and Telegram it links to every post about it.
+const tag=sym=>'#'+String(sym).replace(/[^A-Za-z0-9_]/g,'');
 function compose(d,{date,usd}){
   const head='🔥 Token Furnace · '+date;
   // Telegram: everything; every link goes straight to the token's page on the site
@@ -82,13 +84,15 @@ function compose(d,{date,usd}){
   if(d.deposits.length)for(const x of d.deposits)tg.push('• <a href="'+esc(SITE+'#'+x.slug)+'">'+esc(x.title)+'</a>: '+esc(usd(x.now))+', '+esc(x.why.join(', ')));
   else tg.push('No big moves (all within ±10% on the day).');
   if(d.leaders.length)tg.push('','<b>Net burn per year</b>',d.leaders.map((l,i)=>(i+1)+'. '+esc(l.t.sym)+' '+l.yr.toFixed(1)+'%').join(' · '));
+  const tags=[...new Set([...d.burns.map(b=>b.sym),...d.deposits.map(x=>x.sym),...d.leaders.map(l=>l.t.sym)].map(tag))];
+  if(tags.length)tg.push('',tags.join(' '));
   tg.push('','<a href="'+esc(SITE)+'">tokenfurnace.org</a> · on-chain data');
-  // X: the same, short; no link (the profile carries it); lines dropped from the end until it fits
+  // X: the same, short, each token as a hashtag; no link (the profile carries it); lines dropped from the end until it fits
   const xl=[head];
-  for(const b of d.burns)xl.push(b.sym+': '+(LBL[b.label]||b.label).toLowerCase());
-  for(const x of d.deposits)xl.push(x.sym+' deposits '+usd(x.now)+', '+x.why[0]);
+  for(const b of d.burns)xl.push(tag(b.sym)+': '+(LBL[b.label]||b.label).toLowerCase());
+  for(const x of d.deposits)xl.push(tag(x.sym)+' deposits '+usd(x.now)+', '+x.why[0]);
   if(!d.burns.length&&!d.deposits.length)xl.push('Quiet day: burns within their usual range, no big deposit moves.');
-  if(d.leaders.length)xl.push('Net burn/yr: '+d.leaders.map(l=>l.t.sym+' '+l.yr.toFixed(1)+'%').join(' · '));
+  if(d.leaders.length)xl.push('Net burn/yr: '+d.leaders.map(l=>tag(l.t.sym)+' '+l.yr.toFixed(1)+'%').join(' · '));
   let x=xl.join('\n');while(xLen(x)>280&&xl.length>2){xl.splice(xl.length-(d.leaders.length?2:1),1);x=xl.join('\n');}
   return {telegram:tg.join('\n'),x};
 }
@@ -111,14 +115,15 @@ async function xAccess({clientId,clientSecret,refresh,save}){
     body:new URLSearchParams({grant_type:'refresh_token',refresh_token:refresh,client_id:clientId}).toString()});
   const j=await r.json().catch(()=>({}));
   if(!r.ok||!j.access_token)throw new Error('X token refresh '+r.status+' '+(j.error||'')+' '+(j.error_description||'')+
-    ': the refresh token no longer works. In console.x.com, app -> Keys and tokens -> Access Token -> Generate, then run tools/bot-secrets.ps1 (choice 1).');
+    ': the refresh token no longer works. Run tools/bot-secrets.ps1 (choice 1) to sign the bot in again.');
   if(j.refresh_token&&j.refresh_token!==refresh)await save(j.refresh_token);
+  if(j.scope)console.log('X: token scopes: '+j.scope); // posting needs tweet.write (plus tweet.read, users.read)
   return j.access_token;
 }
 async function sendX(text,opts){
   const token=await xAccess(opts);
   const r=await fetch(X_POST_URL,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({text})});
-  if(!r.ok)throw new Error('X '+r.status+' '+(await r.text()).slice(0,200));
+  if(!r.ok)throw new Error('X '+r.status+' '+(await r.text()).slice(0,300)+(r.status===403?' (403: the token may lack tweet.write, see its scopes above; tools/bot-secrets.ps1 choice 1 gets one that has it)':''));
 }
 // Stores the new refresh token as a GitHub secret (gh is on GitHub's runners). GH_SECRETS_TOKEN: fine-grained, this repo,
 // "Secrets: read and write" only. The value goes in on stdin and is masked in the log first.
@@ -127,7 +132,7 @@ function saveRefresh(v){
   if(!E.GH_SECRETS_TOKEN||!E.GITHUB_REPOSITORY)throw new Error('X: GH_SECRETS_TOKEN missing, so the new refresh token could not be saved; nothing posted');
   const p=require('child_process').spawnSync('gh',['secret','set','X_REFRESH_TOKEN','--repo',E.GITHUB_REPOSITORY],
     {input:v,env:{...process.env,GH_TOKEN:E.GH_SECRETS_TOKEN},encoding:'utf8'});
-  if(p.status!==0)throw new Error('X: saving the new refresh token failed ('+((p.stderr||'').trim().slice(0,200))+'); nothing posted. Generate a new Access Token in console.x.com and run tools/bot-secrets.ps1 (choice 1).');
+  if(p.status!==0)throw new Error('X: saving the new refresh token failed ('+((p.stderr||'').trim().slice(0,200))+'); nothing posted. Run tools/bot-secrets.ps1 (choice 1) to sign the bot in again.');
   console.log('X: new refresh token saved');
 }
 
