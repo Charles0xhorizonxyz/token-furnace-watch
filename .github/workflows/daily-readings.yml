@@ -19,6 +19,10 @@ on:
         default: false
 permissions:
   contents: read
+# One run at a time: two runs at once would both trade the same X refresh token, and the second would fail.
+concurrency:
+  group: daily-readings
+  cancel-in-progress: false
 jobs:
   send:
     runs-on: ubuntu-latest
@@ -63,10 +67,12 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT: ${{ vars.TELEGRAM_CHAT }}
           TELEGRAM_THREAD: ${{ vars.TELEGRAM_THREAD }}
-          X_API_KEY: ${{ secrets.X_API_KEY }}
-          X_API_SECRET: ${{ secrets.X_API_SECRET }}
-          X_ACCESS_TOKEN: ${{ secrets.X_ACCESS_TOKEN }}
-          X_ACCESS_SECRET: ${{ secrets.X_ACCESS_SECRET }}
+          # X, OAuth 2.0: each run trades X_REFRESH_TOKEN for a new one and saves it with GH_SECRETS_TOKEN
+          # (fine-grained, this repo only, "Secrets: read and write" only).
+          X_CLIENT_ID: ${{ secrets.X_CLIENT_ID }}
+          X_CLIENT_SECRET: ${{ secrets.X_CLIENT_SECRET }}
+          X_REFRESH_TOKEN: ${{ secrets.X_REFRESH_TOKEN }}
+          GH_SECRETS_TOKEN: ${{ secrets.GH_SECRETS_TOKEN }}
           ALCHEMY_KEY: ${{ secrets.ALCHEMY_KEY }}
   # GitHub pauses scheduled workflows in public repos after 60 days without activity. On the 1st of each month this
   # re-enables this one workflow through the API, which resets that clock. No commits; only this job can touch Actions.

@@ -28,6 +28,8 @@ ranked by **net burn per year as a % of circulating supply**. Owner: 0xhorizon (
   GitHub's schedule ran 15-20 h late). The workflow's own schedule is a backup that skips if a run succeeded in 24 h.
 - `tools/social.js` — the daily post for Telegram and X (same morning job, after the phone readings); `tests/social.test.js`.
   Secrets as in README "Daily posts"; never print them. X posts carry no link (X charges more for links).
+  X is OAuth 2.0 (@tokenfurnaceorg): each run trades X_REFRESH_TOKEN and saves the new one via GH_SECRETS_TOKEN
+  (fine-grained, this repo, Secrets read/write only; decided by the owner 2026-12-15) before posting. Runs never overlap.
 - `tools/dexsport-pools.mjs` + `.github/workflows/dexsport-pools.yml` — weekly `data/dexsport-pools.json` for the
   Dexsport deposit pools card on DESU's page (`dexCard()`/`dexDraw()` in index.html). Public archive nodes + DefiLlama,
   no keys. Pools and tokens are listed in the script; see README "Dexsport deposit pools".

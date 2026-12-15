@@ -158,11 +158,20 @@ high or low or all-time high reached by a move of at least 3%), and, when a key 
 per year. Telegram gets the full post with a link per token; X gets a version under 280 characters without links (X
 charges more for a post with a link; the profile carries the address). A quiet day still posts and says so.
 
-- Settings in GitHub: secrets `TELEGRAM_BOT_TOKEN`, `X_API_KEY`, `X_API_SECRET`, `X_ACCESS_TOKEN`, `X_ACCESS_SECRET`,
+- Settings in GitHub: secrets `TELEGRAM_BOT_TOKEN`, `X_CLIENT_ID`, `X_CLIENT_SECRET`, `X_REFRESH_TOKEN`, `GH_SECRETS_TOKEN`,
   optional `ALCHEMY_KEY` (a separate free key for the bot, never a visitor's), and the variables `TELEGRAM_CHAT`
   (the community group, e.g. `@tokenfurnace`) and `TELEGRAM_THREAD` (the "Daily burns" topic's id; without it, General). A channel without its settings is skipped.
+- Storing them without pasting into the chat: `tools/telegram-secrets.ps1` (bot token, group, topic) and
+  `tools/bot-secrets.ps1` (the X keys, the bot's Alchemy key). Each key is read from the clipboard, never shown.
+- X uses OAuth 2.0 (apps made since December 2026 can't use OAuth 1.0a). Its access token lasts about two hours, so each
+  run trades the refresh token for a new pair; X then retires the old refresh token, and the job saves the new one as the
+  secret `X_REFRESH_TOKEN` before posting. That uses `GH_SECRETS_TOKEN`: a fine-grained GitHub token for this repository
+  only, with "Secrets: read and write" and nothing else. Runs never overlap (`concurrency`), so two can't trade the same
+  token. If the chain ever breaks, the X post fails with instructions (Telegram still posts): Access Token → Generate in
+  console.x.com, then `bot-secrets.ps1`, choice 1, which tries the token once and stores its fresh replacement.
+- Every link in the Telegram post goes straight to the token's page on the site.
 - `node tools/social.js --dry` prints both posts with today's data and sends nothing. `tests/social.test.js` checks the
-  X signature against X's documented example, the 280-character limit and the escaping.
+  X token refresh (mocked: the new refresh token is saved before posting), the 280-character limit and the escaping.
 
 ## Pages
 

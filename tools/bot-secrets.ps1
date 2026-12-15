@@ -1,0 +1,86 @@
+# Puts the daily post's other keys into GitHub for token-furnace-watch, from your own PowerShell window:
+#   X (OAuth 2.0: X_CLIENT_ID, X_CLIENT_SECRET, X_REFRESH_TOKEN, plus GH_SECRETS_TOKEN, which lets the morning job save
+#   each new refresh token) and the bot's own Alchemy key (ALCHEMY_KEY).
+# The X refresh token is tried once here: X swaps it for a new one, which is what gets stored (so it is known to work).
+# Each key is read from the clipboard (copy it, press Enter here), then the clipboard is emptied. Nothing is shown,
+# saved to a file or logged; each goes straight into GitHub's encrypted vault (Settings -> Secrets and variables -> Actions).
+# Run:  powershell -ExecutionPolicy Bypass -File C:\Users\DELL\Documents\TokenFurnaceWatch\tools\bot-secrets.ps1
+$ErrorActionPreference = 'Continue'
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+$gh = 'C:\Program Files\GitHub CLI\gh.exe'
+$repo = 'Charles0xhorizonxyz/token-furnace-watch'
+if (-not (Test-Path $gh)) { Write-Host 'GitHub CLI not found. Install it first: winget install --id GitHub.cli'; exit 1 }
+$null = & $gh auth status 2>&1
+if ($LASTEXITCODE -ne 0) {
+  & $gh auth login --hostname github.com --git-protocol https --web
+  if ($LASTEXITCODE -ne 0) { Write-Host 'Sign-in did not finish; nothing was changed.'; exit 1 }
+}
+
+# One key from the clipboard. The Enter prompt is hidden, so a key pasted there by mistake never shows.
+function Read-ClipKey($label, $pattern) {
+  $null = Read-Host -AsSecureString "Copy the $label (Ctrl+C). Do not paste it here: just press Enter"
+  $v = ((Get-Clipboard -Raw) -as [string]); if ($v) { $v = $v.Trim() }
+  Set-Clipboard -Value ' '
+  if ($v -notmatch $pattern) { Write-Host "The clipboard doesn't hold the $label (copy just that value and run this again). Nothing more was changed."; exit 1 }
+  return $v
+}
+function Set-Secret($name, $value) {
+  & $gh secret set $name --repo $repo --body $value   # passed directly: piping would add a line break
+  if ($LASTEXITCODE -ne 0) { Write-Host "Could not set $name."; exit 1 }
+}
+
+$which = (Read-Host 'What do you want to store? 1 = the X keys, 2 = the bot''s Alchemy key, 3 = both').Trim()
+if ($which -notin '1','2','3') { Write-Host 'Type 1, 2 or 3. Nothing was changed.'; exit 1 }
+
+if ($which -in '1','3') {
+  # The GitHub token that lets the morning job save each new X refresh token (asked once; kept if already there).
+  $have = (& $gh secret list --repo $repo --json name -q '.[].name' 2>$null) -contains 'GH_SECRETS_TOKEN'
+  $again = if ($have) { (Read-Host 'GH_SECRETS_TOKEN is already stored. Replace it? y/N').Trim() } else { 'y' }
+  if ($again -eq 'y') {
+    Write-Host 'GitHub token: github.com -> Settings -> Developer settings -> Fine-grained tokens -> Generate new token.'
+    Write-Host '  Name: Token Furnace X refresh. Expiration: 1 year. Repository access: Only select repositories -> token-furnace-watch.'
+    Write-Host '  Permissions -> Repository -> Secrets: Read and write. Nothing else. Generate, then copy it.'
+    $g = Read-ClipKey 'GitHub token (starts with github_pat_)' '^github_pat_[A-Za-z0-9_]{40,120}$'
+    try { $null = Invoke-RestMethod -Uri "https://api.github.com/repos/$repo/actions/secrets/public-key" -Headers @{ Authorization = "Bearer $g"; 'User-Agent' = 'token-furnace' } -TimeoutSec 20; $ok = $true } catch { $ok = $false }
+    if (-not $ok) { $g = $null; Write-Host 'That token cannot read this repo''s secrets (check: only token-furnace-watch, Secrets: Read and write). Nothing was changed.'; exit 1 }
+    Set-Secret 'GH_SECRETS_TOKEN' $g; $g = $null
+    Write-Host 'GH_SECRETS_TOKEN works and is stored.'
+  }
+
+  Write-Host 'X: console.x.com -> Apps -> Token Furnace daily post -> Keys and tokens (OAuth 2.0 Client ID and Client Secret,'
+  Write-Host '   then Access Token -> Generate, which shows an access token AND a refresh token: you need the refresh token).'
+  $cid  = Read-ClipKey 'OAuth 2.0 Client ID'     '^[A-Za-z0-9_-]{16,80}$'
+  $csec = Read-ClipKey 'OAuth 2.0 Client Secret' '^[A-Za-z0-9_-]{24,120}$'
+  $rt   = Read-ClipKey 'Refresh Token (not the access token)' '^[A-Za-z0-9_:.-]{30,300}$'
+  # Try it once. X answers with a new refresh token (the one just used stops working): that new one is stored.
+  $why = $null
+  $basic = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes("$($cid):$($csec)"))
+  try {
+    $r = Invoke-RestMethod -Method Post -Uri 'https://api.x.com/2/oauth2/token' -Headers @{ Authorization = "Basic $basic" } -ContentType 'application/x-www-form-urlencoded' -Body @{ grant_type = 'refresh_token'; refresh_token = $rt; client_id = $cid } -TimeoutSec 20
+  } catch { $r = $null; $why = $_.ErrorDetails.Message }
+  $rt = $null; $basic = $null
+  if (-not $r -or -not $r.access_token) {
+    $cid = $null; $csec = $null
+    Write-Host 'X did not accept these (wrong value copied, or a refresh token that was already used). Nothing was changed.'
+    if ($why) { Write-Host "X said: $(($why | ConvertFrom-Json -ErrorAction SilentlyContinue).error_description)" }
+    Write-Host 'Press Access Token -> Generate again in the console and run this once more.'; exit 1
+  }
+  if (-not $r.refresh_token) { Write-Host 'X gave no refresh token (the token needs offline access). Nothing was changed.'; exit 1 }
+  Set-Secret 'X_CLIENT_ID' $cid; Set-Secret 'X_CLIENT_SECRET' $csec; Set-Secret 'X_REFRESH_TOKEN' $r.refresh_token
+  $cid = $null; $csec = $null; $r = $null
+  Write-Host 'X works and is stored (client ID, client secret, and a fresh refresh token).'
+  Write-Host 'The refresh token is now one only GitHub has: the one shown in the console is used up, which is expected.'
+}
+
+if ($which -in '2','3') {
+  Write-Host "The bot's Alchemy key: a separate free app (e.g. 'Token Furnace bot') with the same networks as yours, not your personal key."
+  $a = Read-ClipKey 'bot''s Alchemy API key' '^[A-Za-z0-9_-]{20,64}$'
+  try { $r = Invoke-RestMethod -Method Post -Uri "https://eth-mainnet.g.alchemy.com/v2/$a" -ContentType 'application/json' -Body '{"jsonrpc":"2.0","id":1,"method":"eth_blockNumber","params":[]}' -TimeoutSec 20 }
+  catch { $r = $null }
+  if (-not $r -or -not $r.result) { $a = $null; Write-Host 'Alchemy did not accept this key on Ethereum (is Ethereum turned on in that app?). Nothing was changed for it.'; exit 1 }
+  Set-Secret 'ALCHEMY_KEY' $a; $a = $null
+  Write-Host 'The bot''s Alchemy key works and is stored.'
+}
+
+Write-Host ''
+Write-Host 'Done. Close this window, and tell Claude it is done.'

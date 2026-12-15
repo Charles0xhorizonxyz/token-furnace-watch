@@ -8,10 +8,10 @@
 // Env (GitHub secrets / variables; a channel whose settings are missing is skipped):
 //   TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT (the group, e.g. @tokenfurnace), TELEGRAM_THREAD (optional: the topic's id,
 //   for a group with Topics; without it the post goes to General)
-//   X_API_KEY, X_API_SECRET, X_ACCESS_TOKEN, X_ACCESS_SECRET
+//   X_CLIENT_ID, X_CLIENT_SECRET, X_REFRESH_TOKEN (OAuth 2.0), GH_SECRETS_TOKEN (saves each new refresh token)
 //   ALCHEMY_KEY (optional): include the tokens read through a key; without it, only the keyless ones
 //   SITE_URL (default https://tokenfurnace.org/)
-const fs=require('fs'),path=require('path'),crypto=require('crypto');
+const fs=require('fs'),path=require('path');
 const DRY=process.argv.includes('--dry');
 const E=process.env,SITE=(E.SITE_URL||'https://tokenfurnace.org/').replace(/#.*$/,'');
 const DAY=864e5;
@@ -49,7 +49,7 @@ async function collect(api,{withKey}){
   for(const [sym,c] of Object.entries(api.DEP)){
     try{const r=await fetch('https://api.llama.fi/protocol/'+encodeURIComponent(c.slug));if(!r.ok)throw new Error('HTTP '+r.status);
       const m=api.depModel(await r.json());if(!m||m.days.length<3)continue;
-      const mv=depMove(m);if(mv)deposits.push({sym,title:c.title,...mv});
+      const mv=depMove(m),t=api.TOKENS.find(x=>x.sym===sym);if(mv)deposits.push({sym,title:c.title,slug:t?api.slug(t):sym.toLowerCase(),...mv});
     }catch(e){console.log(sym+' deposits: '+e.message);}
   }
   return {burns,deposits,leaders:withKey?ranked.slice(0,3):[]};
@@ -73,13 +73,13 @@ const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'
 const LBL={'unusually high':'Unusually high burn','unusually low':'Unusually low burn','burn day':'Burn day','overdue':'Overdue'};
 function compose(d,{date,usd}){
   const head='🔥 Token Furnace · '+date;
-  // Telegram: everything, with links to each token's page
+  // Telegram: everything; every link goes straight to the token's page on the site
   const tg=[ '<b>'+esc(head)+'</b>',''];
   tg.push('<b>Burns</b>');
   if(d.burns.length)for(const b of d.burns)tg.push('• <a href="'+esc(SITE+'#'+b.slug)+'">'+esc(b.sym)+'</a>: '+esc(LBL[b.label]||b.label)+'. '+esc(b.text));
   else tg.push('Quiet day: every token burned within its usual range.');
   tg.push('','<b>Deposits</b>');
-  if(d.deposits.length)for(const x of d.deposits)tg.push('• '+esc(x.title)+': '+esc(usd(x.now))+', '+esc(x.why.join(', ')));
+  if(d.deposits.length)for(const x of d.deposits)tg.push('• <a href="'+esc(SITE+'#'+x.slug)+'">'+esc(x.title)+'</a>: '+esc(usd(x.now))+', '+esc(x.why.join(', ')));
   else tg.push('No big moves (all within ±10% on the day).');
   if(d.leaders.length)tg.push('','<b>Net burn per year</b>',d.leaders.map((l,i)=>(i+1)+'. '+esc(l.t.sym)+' '+l.yr.toFixed(1)+'%').join(' · '));
   tg.push('','<a href="'+esc(SITE)+'">tokenfurnace.org</a> · on-chain data');
@@ -101,23 +101,37 @@ async function sendTelegram(text){
     body:JSON.stringify({chat_id:E.TELEGRAM_CHAT,...(E.TELEGRAM_THREAD?{message_thread_id:Number(E.TELEGRAM_THREAD)}:{}),text,parse_mode:'HTML',disable_web_page_preview:true})});
   const j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)throw new Error('Telegram '+r.status+' '+(j.description||''));
 }
-// OAuth 1.0a (HMAC-SHA1), as X requires for posting as the account. A JSON body is not part of the signature.
-const pct=s=>encodeURIComponent(s).replace(/[!'()*]/g,c=>'%'+c.charCodeAt(0).toString(16).toUpperCase());
-function oauthSign(method,url,params,consumerSecret,tokenSecret){
-  const base=[method.toUpperCase(),pct(url),pct(Object.keys(params).sort().map(k=>pct(k)+'='+pct(params[k])).join('&'))].join('&');
-  return crypto.createHmac('sha1',pct(consumerSecret)+'&'+pct(tokenSecret||'')).update(base).digest('base64');
+// X, OAuth 2.0 (apps made since Dec 2026 can't use OAuth 1.0a). The access token lasts ~2 hours, so each run trades the
+// refresh token for a fresh one. X answers with a new refresh token too and the old one stops working: save() stores it
+// (GitHub secret X_REFRESH_TOKEN) before anything is posted, so the next morning has it even if posting fails.
+const X_TOKEN_URL='https://api.x.com/2/oauth2/token',X_POST_URL='https://api.x.com/2/tweets';
+async function xAccess({clientId,clientSecret,refresh,save}){
+  const r=await fetch(X_TOKEN_URL,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded',
+    Authorization:'Basic '+Buffer.from(clientId+':'+clientSecret).toString('base64')},
+    body:new URLSearchParams({grant_type:'refresh_token',refresh_token:refresh,client_id:clientId}).toString()});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok||!j.access_token)throw new Error('X token refresh '+r.status+' '+(j.error||'')+' '+(j.error_description||'')+
+    ': the refresh token no longer works. In console.x.com, app -> Keys and tokens -> Access Token -> Generate, then run tools/bot-secrets.ps1 (choice 1).');
+  if(j.refresh_token&&j.refresh_token!==refresh)await save(j.refresh_token);
+  return j.access_token;
 }
-async function sendX(text){
-  const url='https://api.x.com/2/tweets';
-  const o={oauth_consumer_key:E.X_API_KEY,oauth_nonce:crypto.randomBytes(16).toString('hex'),oauth_signature_method:'HMAC-SHA1',
-    oauth_timestamp:String(Math.floor(Date.now()/1000)),oauth_token:E.X_ACCESS_TOKEN,oauth_version:'1.0'};
-  o.oauth_signature=oauthSign('POST',url,o,E.X_API_SECRET,E.X_ACCESS_SECRET);
-  const auth='OAuth '+Object.keys(o).sort().map(k=>pct(k)+'="'+pct(o[k])+'"').join(', ');
-  const r=await fetch(url,{method:'POST',headers:{Authorization:auth,'Content-Type':'application/json'},body:JSON.stringify({text})});
+async function sendX(text,opts){
+  const token=await xAccess(opts);
+  const r=await fetch(X_POST_URL,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({text})});
   if(!r.ok)throw new Error('X '+r.status+' '+(await r.text()).slice(0,200));
 }
+// Stores the new refresh token as a GitHub secret (gh is on GitHub's runners). GH_SECRETS_TOKEN: fine-grained, this repo,
+// "Secrets: read and write" only. The value goes in on stdin and is masked in the log first.
+function saveRefresh(v){
+  if(process.env.GITHUB_ACTIONS)console.log('::add-mask::'+v);
+  if(!E.GH_SECRETS_TOKEN||!E.GITHUB_REPOSITORY)throw new Error('X: GH_SECRETS_TOKEN missing, so the new refresh token could not be saved; nothing posted');
+  const p=require('child_process').spawnSync('gh',['secret','set','X_REFRESH_TOKEN','--repo',E.GITHUB_REPOSITORY],
+    {input:v,env:{...process.env,GH_TOKEN:E.GH_SECRETS_TOKEN},encoding:'utf8'});
+  if(p.status!==0)throw new Error('X: saving the new refresh token failed ('+((p.stderr||'').trim().slice(0,200))+'); nothing posted. Generate a new Access Token in console.x.com and run tools/bot-secrets.ps1 (choice 1).');
+  console.log('X: new refresh token saved');
+}
 
-module.exports={compose,depMove,oauthSign,xLen};
+module.exports={compose,depMove,xLen,xAccess,sendX};
 
 if(require.main===module)(async()=>{
   const key=(E.ALCHEMY_KEY||'').trim(),api=loadPage(key);
@@ -129,7 +143,8 @@ if(require.main===module)(async()=>{
   let fail=0;
   if(E.TELEGRAM_BOT_TOKEN&&E.TELEGRAM_CHAT){try{await sendTelegram(p.telegram);console.log('Telegram: posted');}catch(e){fail++;console.log(e.message);}}
   else console.log('Telegram: not set up (TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT), skipped');
-  if(E.X_API_KEY&&E.X_API_SECRET&&E.X_ACCESS_TOKEN&&E.X_ACCESS_SECRET){try{await sendX(p.x);console.log('X: posted');}catch(e){fail++;console.log(e.message);}}
-  else console.log('X: not set up (X_API_KEY, X_API_SECRET, X_ACCESS_TOKEN, X_ACCESS_SECRET), skipped');
+  if(E.X_CLIENT_ID&&E.X_CLIENT_SECRET&&E.X_REFRESH_TOKEN){try{await sendX(p.x,{clientId:E.X_CLIENT_ID,clientSecret:E.X_CLIENT_SECRET,
+    refresh:E.X_REFRESH_TOKEN.trim(),save:saveRefresh});console.log('X: posted');}catch(e){fail++;console.log(e.message);}}
+  else console.log('X: not set up (X_CLIENT_ID, X_CLIENT_SECRET, X_REFRESH_TOKEN), skipped');
   process.exit(fail?1:0);
 })().catch(e=>{console.error(e);process.exit(1);});

@@ -1,20 +1,16 @@
-// Checks the daily social post (tools/social.js): X's OAuth signature, the 280-character limit, escaping for Telegram,
+// Checks the daily social post (tools/social.js): X's OAuth 2.0 token refresh, the 280-character limit, escaping for Telegram,
 // and which deposit moves make a line. No network. Run: node tests/social.test.js
-const assert=require('assert'),{compose,depMove,oauthSign,xLen}=require('../tools/social.js');
+const assert=require('assert'),{compose,depMove,xLen,sendX}=require('../tools/social.js');
 let failures=0;const check=(name,fn)=>{try{fn();console.log('ok    '+name);}catch(e){failures++;console.log('FAIL  '+name+' - '+e.message);}};
 
-check('OAuth 1.0a signature matches the worked example in X\'s documentation',()=>{
-  const p={status:'Hello Ladies + Gentlemen, a signed OAuth request!',include_entities:'true',oauth_consumer_key:'xvz1evFS4wEEPTGEFPHBog',
-    oauth_nonce:'kYjzVBB8Y0ZFabxSWbWovY3uYSQ2pTgmZeNu2VS4cg',oauth_signature_method:'HMAC-SHA1',oauth_timestamp:'1318622958',
-    oauth_token:'370773112-GmHxMAgYyLbNEtIKZeRNFsMKPR9EyMZeS9weJAEb',oauth_version:'1.0'};
-  assert.strictEqual(oauthSign('POST','https://api.twitter.com/1.1/statuses/update.json',p,'kAcSOqF21Fu85e7zjz7ZN2U4ZRhfV3WpwPAoE3Z7kBw','LswwdoUaIvS8ltyTt5jkRh4J50vUPVVHtR2YPi5kE'),'hCtSmYh+iHYCEqBWrE7C7hYmtUk=');});
+
 
 const usd=v=>'$'+Math.round(v);
 const many={burns:Array.from({length:12},(_,i)=>({sym:'TOK'+i,label:'burn day',text:'1,000 TOK burned.',slug:'tok'+i})),
-  deposits:[{sym:'ASTER',title:'Aster <deposits>',now:4e8,chg:-12,why:['−12% in a day']}],leaders:[{t:{sym:'PUMP'},yr:19.3},{t:{sym:'OVER'},yr:16.2},{t:{sym:'BONK'},yr:8.5}]};
+  deposits:[{sym:'ASTER',title:'Aster <deposits>',slug:'aster',now:4e8,chg:-12,why:['−12% in a day']}],leaders:[{t:{sym:'PUMP'},yr:19.3},{t:{sym:'OVER'},yr:16.2},{t:{sym:'BONK'},yr:8.5}]};
 const P=compose(many,{date:'14 Dec 2026',usd});
 check('the X post stays within 280 characters and keeps the leaders',()=>{assert(xLen(P.x)<=280,xLen(P.x));assert(/Net burn\/yr: PUMP 19\.3%/.test(P.x));assert(!/https?:\/\//.test(P.x),'no link');});
-check('the Telegram post escapes names and links each token',()=>{assert(/Aster &lt;deposits&gt;/.test(P.telegram)&&!/<deposits>/.test(P.telegram));assert(/<a href="https:\/\/tokenfurnace\.org\/#tok0">TOK0<\/a>: Burn day/.test(P.telegram));});
+check('the Telegram post escapes names and links each token, deposits included, to its page',()=>{assert(/<a href="https:\/\/tokenfurnace\.org\/#aster">Aster &lt;deposits&gt;<\/a>/.test(P.telegram)&&!/<deposits>/.test(P.telegram));assert(/<a href="https:\/\/tokenfurnace\.org\/#tok0">TOK0<\/a>: Burn day/.test(P.telegram));});
 const quiet=compose({burns:[],deposits:[],leaders:[]},{date:'14 Dec 2026',usd});
 check('a quiet day still posts, and says so',()=>{assert(/Quiet day/.test(quiet.telegram)&&/Quiet day/.test(quiet.x));assert(!/Net burn per year/.test(quiet.telegram),'no leaders without a key');});
 
@@ -25,4 +21,29 @@ check('deposit moves: ±10% in a day, new highs and lows on a 3% move; slow drif
   assert.deepStrictEqual(depMove(series([...flat,88])).why,['−12% in a day','new 90-day low']);
   assert.deepStrictEqual(depMove(series([...flat,150])).why,['+50% in a day','new all-time high']);
   assert.deepStrictEqual(depMove(series([200,...flat,105])).why,['new 90-day high']);assert.deepStrictEqual(depMove(series([...flat,95])).why,['new 90-day low']);});
-console.log(failures?failures+' check(s) failed':'All checks passed');process.exit(failures?1:0);
+// X, OAuth 2.0: the refresh token is traded for an access token, the new refresh token is saved before posting,
+// and a failed refresh posts nothing. fetch is mocked.
+const acheck=async(name,fn)=>{try{await fn();console.log('ok    '+name);}catch(e){failures++;console.log('FAIL  '+name+' - '+e.message);}};
+function mockX(tokenReply){const log=[];globalThis.fetch=async(url,o)=>{log.push({url,...o});
+  if(url.endsWith('/oauth2/token'))return{ok:tokenReply.ok!==false,status:tokenReply.ok===false?400:200,json:async()=>tokenReply.body};
+  return{ok:true,status:201,text:async()=>'{}',json:async()=>({})};};return log;}
+(async()=>{
+  await acheck('X: refresh with Basic client auth, save the new refresh token, then post with the new access token',async()=>{
+    const log=mockX({body:{access_token:'AT1',refresh_token:'RT2'}}),saved=[];
+    await sendX('hello',{clientId:'cid',clientSecret:'csec',refresh:'RT1',save:async v=>{saved.push(v);assert.strictEqual(log.length,1,'saved before posting');}});
+    assert.strictEqual(log[0].url,'https://api.x.com/2/oauth2/token');
+    assert.strictEqual(log[0].headers.Authorization,'Basic '+Buffer.from('cid:csec').toString('base64'));
+    const b=new URLSearchParams(log[0].body);assert.strictEqual(b.get('grant_type'),'refresh_token');assert.strictEqual(b.get('refresh_token'),'RT1');
+    assert.deepStrictEqual(saved,['RT2']);
+    assert.strictEqual(log[1].url,'https://api.x.com/2/tweets');assert.strictEqual(log[1].headers.Authorization,'Bearer AT1');
+    assert.strictEqual(JSON.parse(log[1].body).text,'hello');});
+  await acheck('X: a refused refresh posts nothing and says how to fix it',async()=>{
+    const log=mockX({ok:false,body:{error:'invalid_request',error_description:'Value passed for the token was invalid.'}});let saved=0;
+    await assert.rejects(sendX('hello',{clientId:'c',clientSecret:'s',refresh:'old',save:async()=>{saved++;}}),/Generate.*bot-secrets\.ps1/);
+    assert.strictEqual(log.length,1);assert.strictEqual(saved,0);});
+  await acheck('X: if saving the new refresh token fails, nothing is posted',async()=>{
+    const log=mockX({body:{access_token:'AT',refresh_token:'RT9'}});
+    await assert.rejects(sendX('hello',{clientId:'c',clientSecret:'s',refresh:'RT8',save:async()=>{throw new Error('save failed');}}),/save failed/);
+    assert.strictEqual(log.length,1);});
+  console.log(failures?failures+' check(s) failed':'All checks passed');process.exit(failures?1:0);
+})();
