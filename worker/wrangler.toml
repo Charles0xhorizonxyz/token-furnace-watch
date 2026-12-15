@@ -5,10 +5,15 @@ compatibility_date = "2026-12-01"
 
 [vars]
 ORIGINS = "https://charles0xhorizonxyz.github.io"
+GH_REPO = "Charles0xhorizonxyz/token-furnace-watch"
+
+# Starts the "Daily readings" GitHub job at 07:15 UTC (GitHub's own schedule ran 15-20 hours late).
+[triggers]
+crons = ["15 7 * * *"]
 
 # Filled in by `npx wrangler kv namespace create SUBS` during setup (an id, not a secret).
 [[kv_namespaces]]
 binding = "SUBS"
 id = "5361370c7adb48df908127af40b4aa8e"
 
-# Secrets, set with `npx wrangler secret put …`, never written here: ADMIN_TOKEN, VAPID_PUBLIC
+# Secrets, set with `npx wrangler secret put …`, never written here: ADMIN_TOKEN, VAPID_PUBLIC, GH_DISPATCH_TOKEN

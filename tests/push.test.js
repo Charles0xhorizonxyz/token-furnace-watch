@@ -66,5 +66,19 @@ const browser=()=>{const e=crypto.createECDH('prime256v1');e.generateKeys();cons
  await check('helper: "Turn off" removes the device',async()=>{assert.strictEqual((await call('POST','/unsub',{endpoint:B.sub.endpoint})).status,200);
    assert(![...kv.values()].some(v=>JSON.parse(v).endpoint===B.sub.endpoint));assert.strictEqual((await call('GET','/nope')).status,404);});
  await check('helper: without a VAPID key it says it isn\'t set up',async()=>{const r=await W.handle(new Request('https://h.example/vapid'),{...env,VAPID_PUBLIC:''});assert.strictEqual(r.status,503);});
+ // daily timer: asks GitHub to start "Daily readings" on main
+ await check('timer: starts the Daily readings workflow on main with the token, and nothing else',async()=>{const calls=[];
+   const r=await W.dispatch({GH_DISPATCH_TOKEN:'gh-secret',GH_REPO:'Owner/repo'},async(url,o)=>{calls.push({url,o});return {status:204};},async()=>{});
+   assert.deepStrictEqual(r,{ok:true,status:204});assert.strictEqual(calls.length,1);
+   assert.strictEqual(calls[0].url,'https://api.github.com/repos/Owner/repo/actions/workflows/daily-readings.yml/dispatches');
+   assert.strictEqual(calls[0].o.method,'POST');assert.strictEqual(calls[0].o.headers.Authorization,'Bearer gh-secret');assert(calls[0].o.headers['User-Agent']);
+   assert.deepStrictEqual(JSON.parse(calls[0].o.body),{ref:'main'});});
+ await check('timer: retries GitHub errors and network failures, not a refused token; does nothing until set up',async()=>{let n=0;
+   let r=await W.dispatch({GH_DISPATCH_TOKEN:'t',GH_REPO:'O/r'},async()=>{n++;if(n===1)throw new Error('network');return {status:n===2?502:204};},async()=>{});
+   assert.deepStrictEqual(r,{ok:true,status:204});assert.strictEqual(n,3);n=0;
+   r=await W.dispatch({GH_DISPATCH_TOKEN:'t',GH_REPO:'O/r'},async()=>{n++;return {status:401};},async()=>{});assert.deepStrictEqual(r,{ok:false,status:401});assert.strictEqual(n,1);
+   n=0;r=await W.dispatch({GH_REPO:'O/r'},async()=>{n++;return {status:204};});assert.strictEqual(r.ok,false);assert.strictEqual(n,0);
+   let waited=null;await W.default.scheduled({}, {}, {waitUntil(p){waited=p;}});await waited; // not set up: no error
+   });
  console.log(failures?failures+' check(s) failed':'All checks passed');process.exit(failures?1:0);
 })();

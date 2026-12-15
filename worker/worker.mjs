@@ -10,7 +10,12 @@
 //   GET  /subs         admin:  every device, for the daily job
 //   POST /drop         admin:  remove devices by id        {ids:[…]}
 //
-// Bindings: KV namespace SUBS; secrets ADMIN_TOKEN and VAPID_PUBLIC; var ORIGINS (comma-separated allowed origins).
+// Daily timer (wrangler.toml [triggers], 07:15 UTC): asks GitHub to start the "Daily readings" job, because GitHub's own
+// schedule started it 15-20 hours late. Needs secret GH_DISPATCH_TOKEN (fine-grained, this repository only, "Actions:
+// read and write" only) and var GH_REPO; without them the timer does nothing.
+//
+// Bindings: KV namespace SUBS; secrets ADMIN_TOKEN, VAPID_PUBLIC, GH_DISPATCH_TOKEN; vars ORIGINS (comma-separated
+// allowed origins), GH_REPO.
 const PUSH_HOSTS=/^https:\/\/(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|web\.push\.apple\.com|[a-z0-9-]+\.notify\.windows\.com|[a-z0-9.-]+\.push\.apple\.com)\//;
 const SYM=/^[a-z0-9]{1,12}$/, MAX_BODY=4096, MAX_FAVS=40;
 const enc=new TextEncoder();
@@ -61,4 +66,20 @@ export async function handle(req,env){
     return json({error:'not found'},404);
   }catch(e){return json({error:'bad request'},400);}
 }
-export default {fetch:handle};
+// Starts the "Daily readings" workflow on main. GitHub answers 204 when it accepted; 5xx or a network error is retried twice.
+export async function dispatch(env,fetchFn=fetch,wait=ms=>new Promise(r=>setTimeout(r,ms))){
+  if(!env.GH_DISPATCH_TOKEN||!env.GH_REPO)return {ok:false,status:0,why:'not set up'};
+  let status=0;
+  for(let i=0;i<3;i++){
+    if(i)await wait(10000);
+    try{const r=await fetchFn('https://api.github.com/repos/'+env.GH_REPO+'/actions/workflows/daily-readings.yml/dispatches',{method:'POST',
+      headers:{Authorization:'Bearer '+env.GH_DISPATCH_TOKEN,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','User-Agent':'furnace-watch-push','Content-Type':'application/json'},
+      body:JSON.stringify({ref:'main'})});status=r.status;}catch(e){status=0;}
+    if(status===204)return {ok:true,status};
+    if(status&&status<500)break; // 401/403/404/422: retrying won't help
+  }
+  return {ok:false,status};
+}
+export default {fetch:handle,
+  // a failed start shows as an error in the Worker's logs; GitHub's own (late) schedule still sends the readings then
+  scheduled(ev,env,ctx){ctx.waitUntil(dispatch(env).then(r=>{if(!r.ok&&r.why!=='not set up')throw new Error('GitHub did not start Daily readings: HTTP '+r.status);}));}};

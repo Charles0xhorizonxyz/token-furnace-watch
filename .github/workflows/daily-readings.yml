@@ -1,6 +1,9 @@
 # Sends each device that turned daily readings on its notifications (Web Push), signed with the site's VAPID key.
 # Secrets (Settings → Secrets and variables → Actions): VAPID_PRIVATE, PUSH_ADMIN_TOKEN. Variable: PUSH_API (the helper's address).
 # Until PUSH_API is set the job only computes the readings. Manual runs: Actions → Daily readings → Run workflow.
+# Started at 07:15 UTC by the push helper's Cloudflare timer (worker/), because GitHub's own schedule ran 15-20 hours
+# late. The schedule below stays as a backup: it sends only if no timer-started (or manual) run succeeded in the last
+# 24 hours, so a device never gets the same day twice.
 name: Daily readings
 on:
   schedule:
@@ -12,14 +15,31 @@ jobs:
   send:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
     steps:
+      - name: Backup run? Skip if the timer already sent
+        id: gate
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          since=$(date -u -d '24 hours ago' +%Y-%m-%dT%H:%M:%SZ)
+          n=$(gh run list -R "${{ github.repository }}" -w daily-readings.yml -e workflow_dispatch -s success --created ">=$since" --json databaseId -q length || echo 0)
+          if [ "${n:-0}" -gt 0 ]; then echo "skip=1" >> "$GITHUB_OUTPUT"; echo "already sent by a run started in the last 24 hours"; else echo "no run in the last 24 hours: sending"; fi
       - uses: actions/checkout@v4
+        if: steps.gate.outputs.skip != '1'
       - uses: actions/setup-node@v4
+        if: steps.gate.outputs.skip != '1'
         with:
           node-version: 20
       - run: node tests/sim.test.js
+        if: steps.gate.outputs.skip != '1'
       - run: node tests/push.test.js
+        if: steps.gate.outputs.skip != '1'
       - run: node tools/daily.js
+        if: steps.gate.outputs.skip != '1'
         env:
           SITE_URL: https://charles0xhorizonxyz.github.io/token-furnace-watch/
           PUSH_API: ${{ vars.PUSH_API }}

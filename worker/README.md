@@ -32,6 +32,20 @@ node tools/daily.js --local="<file printed by serve.js>"   # sends today's readi
 
 Keep the VAPID keys: new keys mean every device has to turn readings on again.
 
+## Daily timer (starts the readings at 07:15 UTC)
+
+GitHub's own schedule started the daily job 15-20 hours late, so the helper also has a Cloudflare timer
+(`[triggers]` in `wrangler.toml`) that asks GitHub to start it at 07:15 UTC. GitHub's schedule stays as a backup and
+sends only if no timer-started run succeeded in the last 24 hours.
+
+1. GitHub → Settings → Developer settings → Fine-grained personal access tokens → Generate new token.
+   Name `furnace-watch timer`; repository access: **only** `token-furnace-watch`; permissions: **Actions: Read and
+   write** (nothing else). Copy the token.
+2. In this folder, in your own terminal: `npx wrangler secret put GH_DISPATCH_TOKEN` and paste it at the prompt
+   (Windows without npx on PATH: `& "C:\Program Files\nodejs\npx.cmd" wrangler secret put GH_DISPATCH_TOKEN`).
+3. When the token expires, repeat 1-2. Until it is set (or after it expires) the timer does nothing and the backup
+   schedule sends late; a refused token shows as an error in the Worker's logs.
+
 ## Limits
 
 Free plan: 100,000 requests and 1,000 KV writes a day. Each device writes when it subscribes or changes its
