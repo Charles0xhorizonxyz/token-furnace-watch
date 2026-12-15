@@ -41,7 +41,7 @@ jobs:
       - run: node tools/daily.js
         if: steps.gate.outputs.skip != '1'
         env:
-          SITE_URL: https://charles0xhorizonxyz.github.io/token-furnace-watch/
+          SITE_URL: https://tokenfurnace.org/
           PUSH_API: ${{ vars.PUSH_API }}
           PUSH_ADMIN_TOKEN: ${{ secrets.PUSH_ADMIN_TOKEN }}
           VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}

@@ -1,8 +1,8 @@
-// Token Furnace Watch service worker: shows the daily readings sent by the site (Web Push). It caches nothing.
+// Token Furnace service worker: shows the daily readings sent by the site (Web Push). It caches nothing.
 // A notification opens the page it names, and only pages of this site.
 self.addEventListener('push',e=>{
   let d={};try{d=e.data?e.data.json():{};}catch(x){d={body:e.data?e.data.text():''};}
-  e.waitUntil(self.registration.showNotification(String(d.title||'Token Furnace Watch'),{
+  e.waitUntil(self.registration.showNotification(String(d.title||'Token Furnace'),{
     body:String(d.body||''),tag:d.tag?'tfw-'+String(d.tag):undefined,icon:'icons/icon-192.png',badge:'icons/badge-96.png',
     data:{url:String(d.url||'./')}}));
 });

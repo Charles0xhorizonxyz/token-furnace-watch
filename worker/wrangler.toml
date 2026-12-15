@@ -1,10 +1,10 @@
-# Cloudflare Worker for Token Furnace Watch's daily readings (see worker/README.md). Free plan is enough.
+# Cloudflare Worker for Token Furnace's daily readings (see worker/README.md). Free plan is enough.
 name = "furnace-watch-push"
 main = "worker.mjs"
 compatibility_date = "2026-12-01"
 
 [vars]
-ORIGINS = "https://charles0xhorizonxyz.github.io"
+ORIGINS = "https://tokenfurnace.org,https://charles0xhorizonxyz.github.io"
 GH_REPO = "Charles0xhorizonxyz/token-furnace-watch"
 
 # Starts the "Daily readings" GitHub job at 07:15 UTC (GitHub's own schedule ran 15-20 hours late).

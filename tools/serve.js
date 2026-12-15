@@ -1,4 +1,4 @@
-// Local preview server for Token Furnace Watch. No dependencies. Run: node tools/serve.js [port] [--push]
+// Local preview server for Token Furnace. No dependencies. Run: node tools/serve.js [port] [--push]
 // Serves this folder on http://127.0.0.1:<port>/ (this computer only), so the page can be checked before pushing.
 // --push also runs the push helper (worker/worker.mjs) at /api with in-memory storage and a throwaway key pair,
 // and writes their details to a file in the system temp folder for `node tools/daily.js --local=<file>`.
@@ -33,4 +33,4 @@ http.createServer(async(req,res)=>{
   fs.readFile(file,(err,buf)=>{
     if(err){res.writeHead(404,{'Content-Type':'text/plain'});return res.end('Not found');}
     res.writeHead(200,{'Content-Type':types[path.extname(file).toLowerCase()]||'application/octet-stream','Cache-Control':'no-store'});res.end(buf);});
-}).listen(port,'127.0.0.1',()=>console.log('Token Furnace Watch preview: http://localhost:'+port+'/  (Ctrl+C to stop)'));
+}).listen(port,'127.0.0.1',()=>console.log('Token Furnace preview: http://localhost:'+port+'/  (Ctrl+C to stop)'));

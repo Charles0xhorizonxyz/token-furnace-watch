@@ -1,4 +1,4 @@
-// Token Furnace Watch push helper (Cloudflare Worker + KV). It only keeps the list of devices that turned
+// Token Furnace push helper (Cloudflare Worker + KV). It only keeps the list of devices that turned
 // daily readings on: each entry is an anonymous push address with its keys, the device's favourites, its
 // above / below-usual bars and its mode (every day / unusual days). No names, emails, IPs or API keys.
 // The daily GitHub job reads the list (with ADMIN_TOKEN), encrypts and sends the readings itself, and

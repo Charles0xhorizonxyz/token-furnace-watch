@@ -1,4 +1,4 @@
-# Token Furnace Watch by 0xhorizon — project brief for coding agents
+# Token Furnace by 0xhorizon — project brief for coding agents
 
 A public leaderboard of crypto tokens with **ongoing, revenue-funded buyback-and-burn programmes**,
 ranked by **net burn per year as a % of circulating supply**. Owner: 0xhorizon (GitHub `Charles0xhorizonxyz`).
@@ -127,7 +127,8 @@ To find new candidates: `https://api.llama.fi/overview/fees?dataType=dailyHolder
 ## Status
 
 - Tested: logic with mocked data (`tests/sim.test.js`), each data source live individually.
-- Live since 2026-12-09 at https://charles0xhorizonxyz.github.io/token-furnace-watch/ (publish = one squashed
+- Live since 2026-12-09; renamed Token Furnace and moved to https://tokenfurnace.org on 2026-12-15 (the old github.io
+  address redirects; `CNAME` file in the repo; keep it in every publish). Publish = one squashed
   commit on `main`, founder's typed go; work on `dev`). Checked with a real key in a real browser: all 19 tokens load,
   no console errors, 360px layout OK. Phone notification confirmed on the founder's phone 2026-12-11; an iPhone (home-screen app) not yet.
 - Current state and next steps: `docs/NOW.md`.

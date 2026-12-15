@@ -1,6 +1,6 @@
 {
-  "name": "Token Furnace Watch",
-  "short_name": "Furnace Watch",
+  "name": "Token Furnace",
+  "short_name": "Token Furnace",
   "description": "Crypto tokens ranked by net burn per year, with a daily reading for your favourites.",
   "start_url": "./",
   "scope": "./",

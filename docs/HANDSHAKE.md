@@ -1,4 +1,4 @@
-# Handshake: how work is done on Token Furnace Watch
+# Handshake: how work is done on Token Furnace
 
 Read this, then `docs/NOW.md`, then `CLAUDE.md`, before doing anything.
 

@@ -1,8 +1,8 @@
-# Now: current state of Token Furnace Watch
+# Now: current state of Token Furnace
 
 Rewrite this file at the end of every session.
 
-Last updated: 2026-12-15 by the Token Furnace Watch session (after the tenth publish).
+Last updated: 2026-12-15 by the Token Furnace session (after the eleventh publish).
 
 ## Done
 
@@ -82,10 +82,9 @@ Last updated: 2026-12-15 by the Token Furnace Watch session (after the tenth pub
   FLIP), backing assets (USUAL, RSR) and Bitget's reserves were left for later. Veranta's vault and Gains' gUSDC vault
   checked against the chain. Checked live: all six cards and charts load; UNI has no card.
 
-## On dev, not published
-
-- On the six pages with a deposits card, the burns / fund purchases table now comes last, under that card. On every
-  on-chain token page the table is a 340px box that scrolls with no visible scrollbar and a header row that stays put.
+- Eleventh publish, 2026-12-15, on the founder's go (afb9251): on the six pages with a deposits card, the burns / fund
+  purchases table comes last, under that card; on every on-chain token page it is a 340px box that scrolls with no
+  visible scrollbar and a fixed header row. Checked live on HYPE.
 
 ## Not checked
 

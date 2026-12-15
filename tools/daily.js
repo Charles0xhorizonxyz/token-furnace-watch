@@ -13,7 +13,7 @@ const arg=n=>(process.argv.find(x=>x.startsWith('--'+n+'='))||'').slice(n.length
 const DRY=process.argv.includes('--dry');
 const ONLY=arg('only').toLowerCase().split(',').filter(Boolean);
 const LOCAL=arg('local')?JSON.parse(fs.readFileSync(arg('local'),'utf8')):null;
-const SITE=LOCAL?LOCAL.site:process.env.SITE_URL||'https://charles0xhorizonxyz.github.io/token-furnace-watch/';
+const SITE=LOCAL?LOCAL.site:process.env.SITE_URL||'https://tokenfurnace.org/';
 const API=(LOCAL?LOCAL.api:process.env.PUSH_API||'').replace(/\/$/,'');
 const ADMIN=LOCAL?LOCAL.admin:process.env.PUSH_ADMIN_TOKEN||'';
 const PRIV=LOCAL?LOCAL.privateKey:process.env.VAPID_PRIVATE||'';

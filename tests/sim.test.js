@@ -1,4 +1,4 @@
-// Simulated end-to-end test for Token Furnace Watch. Run: node tests/sim.test.js  (Node 18+)
+// Simulated end-to-end test for Token Furnace. Run: node tests/sim.test.js  (Node 18+)
 // Loads the <script> from index.html, mocks the DOM and every network call, then checks the main behaviours.
 const fs=require('fs'),path=require('path'),assert=require('assert');
 const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');

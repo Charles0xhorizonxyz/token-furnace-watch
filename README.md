@@ -1,4 +1,4 @@
-# Token Furnace Watch by 0xhorizon
+# Token Furnace by 0xhorizon
 
 A leaderboard of crypto tokens with ongoing buyback-and-burn programmes, measured on-chain.
 
@@ -17,8 +17,11 @@ The page suggests, optionally, restricting the key to the site's domain in Alche
    **Branch** to `main` and folder `/ (root)`, then **Save**.
 5. After a minute or two the site is live at `https://charles0xhorizonxyz.github.io/token-furnace-watch/`.
 
-To use your own domain (for example `furnace.0xhorizon.xyz`), enter it under **Settings → Pages → Custom domain**
-and add the CNAME record GitHub shows you at your domain registrar.
+**Live at https://tokenfurnace.org** (registered at Njalla). The `CNAME` file in the repo holds the domain; DNS has
+GitHub Pages' four A and four AAAA records on the root, `www` as a CNAME to `charles0xhorizonxyz.github.io`, and the
+TXT record that verifies the domain for the GitHub account. The old address,
+`https://charles0xhorizonxyz.github.io/token-furnace-watch/`, redirects there. Saved data (key, favourites, checked
+tokens) belongs to the address it was saved under, so visitors from the old address start fresh once.
 
 ## Where the token list comes from
 
