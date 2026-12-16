@@ -2,7 +2,7 @@
 
 Rewrite this file at the end of every session.
 
-Last updated: 2026-12-15 by the Token Furnace session (after the sixteenth publish).
+Last updated: 2026-12-15 by the Token Furnace session (after the seventeenth publish).
 
 ## Done
 
@@ -113,14 +113,21 @@ Last updated: 2026-12-15 by the Token Furnace session (after the sixteenth publi
   (PKCE: tweet.read tweet.write users.read offline.access), with clipboard retries. Test post (run 49639643629):
   Telegram posted, X refresh saved, X posted on @tokenfurnaceorg. The daily post now goes to both every morning.
 
+- Seventeenth publish (2026-12-16, ab3fe6f): phone layout.
+  - Phone layout of the leaderboard header: title, count and ? on one line, the filter box full width below it; the
+  progress bar (thicker, full width) comes before the status line, which is left-aligned on a phone.
+  - Tables on a phone: a thin horizontal scrollbar (still hidden on desktop); nothing pinned, every column scrolls;
+  "Also burning" is 640px wide (scrolls) instead of one word per line, with Token and Chain left-aligned.
+  - The "Most tokens use 90 days; BNB uses 365" line and the swipe hint moved into the leaderboard's ? help ("Time
+  window" bullet; "On a phone, swipe the table sideways"); the Also burning help says it too.
+
 ## On dev, not published (preview: double-click preview.cmd → http://localhost:8080/)
 
-- Phone layout of the leaderboard header: title, count and ? on one line, the filter box full width below it; the
-  progress bar (thicker, full width) comes before the status line, which is left-aligned on a phone.
-- Tables on a phone: a thin horizontal scrollbar (still hidden on desktop); nothing pinned, every column scrolls;
-  "Also burning" is 640px wide (scrolls) instead of one word per line, with Token and Chain left-aligned.
-- The "Most tokens use 90 days; BNB uses 365" line and the swipe hint moved into the leaderboard's ? help ("Time
-  window" bullet; "On a phone, swipe the table sideways"); the Also burning help says it too.
+- Daily readings: never twice a day. On 2026-12-16 the late backup schedule sent at 02:57 (the timer had never run, so
+  its 24-hour check found nothing) and the timer's first run sent again at 07:15: two posts on Telegram and X, two
+  phone readings. Now every non-test run checks whether an earlier run actually posted (its "Post to Telegram and X"
+  step ran; skipped runs also end as success): the backup looks back 24 hours, timer and manual runs to 00:00 UTC.
+- brand/jules-the-stoker.png and .svg: the bot's portrait (Telegram bot renamed "Jules the Stoker" by the founder).
 
 ## Not checked
 

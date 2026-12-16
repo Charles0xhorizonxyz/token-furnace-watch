@@ -2,8 +2,7 @@
 # Secrets (Settings → Secrets and variables → Actions): VAPID_PRIVATE, PUSH_ADMIN_TOKEN. Variable: PUSH_API (the helper's address).
 # Until PUSH_API is set the job only computes the readings. Manual runs: Actions → Daily readings → Run workflow.
 # Started at 07:15 UTC by the push helper's Cloudflare timer (worker/), because GitHub's own schedule ran 15-20 hours
-# late. The schedule below stays as a backup: it sends only if no timer-started (or manual) run succeeded in the last
-# 24 hours, so a device never gets the same day twice.
+# late. The schedule below stays as a backup, and neither ever sends the same day twice (see the "Already sent?" step).
 name: Daily readings
 # A manual run with "post only" sends just the Telegram / X post (a test), without the phone readings. It is named
 # "Test post", and the backup check below ignores it, so it never counts as the day's readings.
@@ -31,15 +30,25 @@ jobs:
       contents: read
       actions: read
     steps:
-      - name: Backup run? Skip if the timer already sent
+      # Never the same day twice. A run counts as "sent" only if its post step ran (a run that skipped here also ends as
+      # success, so success alone says nothing). The backup schedule (often hours late) skips if a run sent in the last
+      # 24 hours; a timer-started or manual run skips if a run sent earlier today (UTC). On 2026-12-16 the late backup
+      # sent at 02:57 and the timer's first run sent again at 07:15; this stops that. Test posts are never skipped.
+      - name: Already sent? Skip if so
         id: gate
-        if: github.event_name == 'schedule'
+        if: ${{ !inputs.post_only }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          since=$(date -u -d '24 hours ago' +%Y-%m-%dT%H:%M:%SZ)
-          n=$(gh run list -R "${{ github.repository }}" -w daily-readings.yml -e workflow_dispatch -s success --created ">=$since" --json displayTitle -q '[.[]|select(.displayTitle!="Test post")]|length' || echo 0)
-          if [ "${n:-0}" -gt 0 ]; then echo "skip=1" >> "$GITHUB_OUTPUT"; echo "already sent by a run started in the last 24 hours"; else echo "no run in the last 24 hours: sending"; fi
+          if [ "${{ github.event_name }}" = "schedule" ]; then since=$(date -u -d '24 hours ago' +%Y-%m-%dT%H:%M:%SZ); why="in the last 24 hours"
+          else since=$(date -u +%Y-%m-%dT00:00:00Z); why="earlier today (UTC)"; fi
+          sent=0
+          for id in $(gh run list -R "${{ github.repository }}" -w daily-readings.yml -s success --created ">=$since" --json databaseId,displayTitle -q '.[]|select(.displayTitle!="Test post")|.databaseId'); do
+            [ "$id" = "${{ github.run_id }}" ] && continue
+            st=$(gh run view "$id" -R "${{ github.repository }}" --json jobs -q '[.jobs[].steps[]|select(.name=="Post to Telegram and X" or (.name|test("tools/social\\.js")))|.conclusion]|first // "none"')
+            if [ "$st" != "skipped" ] && [ "$st" != "none" ]; then sent=1; echo "run $id sent $why"; fi
+          done
+          if [ "$sent" = 1 ]; then echo "skip=1" >> "$GITHUB_OUTPUT"; else echo "nothing sent $why: sending"; fi
       - uses: actions/checkout@v4
         if: steps.gate.outputs.skip != '1'
       - uses: actions/setup-node@v4
@@ -59,7 +68,8 @@ jobs:
           VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
       # The daily post for Telegram and X (tools/social.js). A channel without its secrets is skipped; a failure here
       # never stops the phone readings above.
-      - run: node tests/social.test.js && node tools/social.js
+      - name: Post to Telegram and X
+        run: node tests/social.test.js && node tools/social.js
         if: steps.gate.outputs.skip != '1'
         continue-on-error: true
         env:
