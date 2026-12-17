@@ -172,6 +172,11 @@ charges more for a post with a link; the profile carries the address). A quiet d
   console's "Access Token → Generate": that token has DM scopes but no tweet.write, so X refuses the post (403). If the
   chain ever breaks, the X post fails with that instruction and Telegram still posts.
 - Every link in the Telegram post goes straight to the token's page on the site.
+- The same job writes `data/daily.json` and commits it to `main`: the site's **highlights** above the board: the **Yesterday** card
+  holds the whole daily post (total burned, burns, deposits, leaders), with **Past days** (the last 30) opening under
+  the cards; beside it each token's latest burn and the day's deposit moves. Visitors need no key to see them; with the bot's `ALCHEMY_KEY` they cover all
+  tokens, without it only the keyless ones. Favourites come first there with a ★, and a small dot marks a token that
+  burned since your last visit (only for tokens that burn now and then: a daily burner would always have one).
 - The Telegram bot (@tokenfurnace_bot) shows as **Jules the Stoker**; its portrait is `brand/jules-the-stoker.png` (SVG source beside it).
 - A run sends only once a day: a later run skips if an earlier one already posted (the backup schedule looks back 24 hours, a
   timer-started or manual run looks back to 00:00 UTC). Test posts are never skipped.

@@ -27,7 +27,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
-      contents: read
+      contents: write   # commits data/daily.json, the site's daily highlights
       actions: read
     steps:
       # Never the same day twice. A run counts as "sent" only if its post step ran (a run that skipped here also ends as
@@ -84,6 +84,18 @@ jobs:
           X_REFRESH_TOKEN: ${{ secrets.X_REFRESH_TOKEN }}
           GH_SECRETS_TOKEN: ${{ secrets.GH_SECRETS_TOKEN }}
           ALCHEMY_KEY: ${{ secrets.ALCHEMY_KEY }}
+          DAILY_OUT: data/daily.json
+      # The site's highlights (top of the board, and the "Today's post" page) read data/daily.json from main.
+      - name: Save the day's highlights for the site
+        if: steps.gate.outputs.skip != '1' && hashFiles('data/daily.json') != ''
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
+          git add data/daily.json
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git commit -q -m "Daily highlights $(date -u +%F)"
+          for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && echo "pushed" && exit 0; sleep 5; done
+          echo "could not push the highlights"; exit 1
   # GitHub pauses scheduled workflows in public repos after 60 days without activity. On the 1st of each month this
   # re-enables this one workflow through the API, which resets that clock. No commits; only this job can touch Actions.
   keepalive:

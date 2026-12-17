@@ -2,7 +2,7 @@
 
 Rewrite this file at the end of every session.
 
-Last updated: 2026-12-15 by the Token Furnace session (after the seventeenth publish).
+Last updated: 2026-12-15 by the Token Furnace session (after the eighteenth publish).
 
 ## Done
 
@@ -121,22 +121,32 @@ Last updated: 2026-12-15 by the Token Furnace session (after the seventeenth pub
   - The "Most tokens use 90 days; BNB uses 365" line and the swipe hint moved into the leaderboard's ? help ("Time
   window" bullet; "On a phone, swipe the table sideways"); the Also burning help says it too.
 
-## On dev, not published (preview: double-click preview.cmd → http://localhost:8080/)
-
-- Daily readings: never twice a day. On 2026-12-16 the late backup schedule sent at 02:57 (the timer had never run, so
+- Eighteenth publish (2026-12-16, 2a2785f): never twice a day; Jules's portrait.
+  - Daily readings: never twice a day. On 2026-12-16 the late backup schedule sent at 02:57 (the timer had never run, so
   its 24-hour check found nothing) and the timer's first run sent again at 07:15: two posts on Telegram and X, two
   phone readings. Now every non-test run checks whether an earlier run actually posted (its "Post to Telegram and X"
   step ran; skipped runs also end as success): the backup looks back 24 hours, timer and manual runs to 00:00 UTC.
-- brand/jules-the-stoker.png and .svg: the bot's portrait (Telegram bot renamed "Jules the Stoker" by the founder).
+  - brand/jules-the-stoker.png and .svg: the bot's portrait (Telegram bot renamed "Jules the Stoker" by the founder).
+
+## On dev, not published (preview: double-click preview.cmd → http://localhost:8080/)
+
+- OVER's page: one line on why overtime.io shows more burned (its "Live" counter adds 0.17 OVER/sec to the last
+  real burn; 2026-12-17 it read 16,880,665 vs 16,736,938 in 0x…dEaD, i.e. ~9.8 days at that rate since the 450K burn).
+- Daily post, deposit lines: "$9.96M held, −$1.49M (−13%) in a day" instead of "$9.96M, −13% in a day" (the founder
+  asked whether $9.96M was the withdrawal; it is the balance).
+- Highlights above the board (founder's choices 2026-12-17: all three cards, the post page, favourites first, new-since-
+  last-visit dots): Yesterday (the whole daily post: total $ burned, burns, deposits, leaders, "Your tokens"; Past days ▾), Latest burns (by day), Deposit moves 24h; a swipeable row on phones. Past days (30) opens under the cards; no
+  separate page (founder, 2026-12-17). Data: data/daily.json,
+  written by social.js (DAILY_OUT) and committed to main by the morning job (contents: write). A first file made by hand
+  (keyless) is on dev. Waiting on the founder: the bot's ALCHEMY_KEY (bot-secrets.ps1 choice 2) for all 20 tokens.
 
 ## Not checked
 
 - The first scheduled Monday run of "Dexsport pools data" (2026-12-21, 03:17 UTC): check that it added the new week
   and committed to `main`.
 - iPhone (home-screen app) notifications: not tried on a device yet.
-- The first timer-started readings run (2026-12-16, 07:15 UTC), with the first automatic post to Telegram and X (and a
-  saved refresh token): check Actions shows a
-  "workflow_dispatch" run at about 07:15 and that the late scheduled run skipped sending.
+- 2026-12-17: the late backup run (~03:00 UTC) should log "run … sent in the last 24 hours" and skip; the 07:15
+  timer run should log "nothing sent earlier today (UTC): sending" and post once to Telegram and X.
 
 ## Waiting on the founder
 

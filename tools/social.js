@@ -36,23 +36,32 @@ function loadPage(key){
 const firstSentence=s=>String(s).split(/(?<=\.)\s/)[0];
 async function collect(api,{withKey}){
   await api.refresh();
-  const now=Date.now(),burns=[],ranked=[];
+  const now=Date.now(),burns=[],ranked=[],latest=[],last={},total={usd:0,n:0};
   for(const t of api.TOKENS){
     if(!withKey&&!api.keyless(t))continue;
     const a=api.analyse(t);if(!a||!a.has)continue;
     if(a.yr!=null&&isFinite(a.yr))ranked.push({t,yr:a.yr});
     const day=api.dkey(now-(t.src==='llama'?2:1)*DAY),R=api.reading(t,a,day); // the same day as the phone readings
     if(R&&R.notable)burns.push({sym:t.sym,label:R.label,text:firstSentence(R.text),slug:api.slug(t)});
+    // for the site's highlights: what burned on that day, and each token's latest burn
+    const D=a.D,price=a.price,bd=D[day];
+    if(bd&&bd[0]>0){total.n++;if(price)total.usd+=bd[0]*price;}
+    const ks=Object.keys(D).filter(k=>D[k][0]>0).sort(),lk=ks[ks.length-1];
+    if(lk){const ts=a.since!=null?Math.round(now-a.since*DAY):Date.parse(lk+'T23:59:59Z');
+      latest.push({sym:t.sym,slug:api.slug(t),amount:D[lk][0],usd:price?D[lk][0]*price:null,day:lk,ts});last[api.slug(t)]=ts;}
   }
+  latest.sort((x,y)=>y.day.localeCompare(x.day)||(y.usd||0)-(x.usd||0));
   ranked.sort((x,y)=>y.yr-x.yr);
-  const deposits=[];
+  const deposits=[],moves=[];
   for(const [sym,c] of Object.entries(api.DEP)){
     try{const r=await fetch('https://api.llama.fi/protocol/'+encodeURIComponent(c.slug));if(!r.ok)throw new Error('HTTP '+r.status);
       const m=api.depModel(await r.json());if(!m||m.days.length<3)continue;
-      const mv=depMove(m),t=api.TOKENS.find(x=>x.sym===sym);if(mv)deposits.push({sym,title:c.title,slug:t?api.slug(t):sym.toLowerCase(),...mv});
+      const mv=depMove(m),t=api.TOKENS.find(x=>x.sym===sym),sl=t?api.slug(t):sym.toLowerCase();if(mv)deposits.push({sym,title:c.title,slug:sl,...mv});
+      const n=m.total.length;moves.push({sym,title:c.title,slug:sl,now:m.total[n-1],prev:m.total[n-2]});
     }catch(e){console.log(sym+' deposits: '+e.message);}
   }
-  return {burns,deposits,leaders:withKey?ranked.slice(0,3):[]};
+  moves.sort((x,y)=>Math.abs(y.now-y.prev)-Math.abs(x.now-x.prev));
+  return {burns,deposits,leaders:withKey?ranked.slice(0,3):[],total,latest,moves,last};
 }
 // A move worth a line: ±10% on the day; or a new 90-day high or low, or a new all-time peak, reached by a move of at
 // least 3% on the day (a slow drift sets a "new low" every day and would be noise). m.total ends with "now".
@@ -65,7 +74,7 @@ function depMove(m){
   else if(last90.length>=30&&now>Math.max(...last90))why.push('new 90-day high');
   else if(last90.length>=30&&now<Math.min(...last90))why.push('new 90-day low');
   if(chg!=null&&Math.abs(chg)>=10)why.unshift((chg>0?'+':'−')+Math.abs(chg).toFixed(0)+'% in a day');
-  return why.length?{now,chg,why}:null;
+  return why.length?{now,prev,chg,why}:null;
 }
 
 // ---- the posts ----
@@ -74,6 +83,8 @@ const LBL={'unusually high':'Unusually high burn','unusually low':'Unusually low
 // A token's hashtag (#BONK): on X and Telegram it links to every post about it.
 const tag=sym=>'#'+String(sym).replace(/[^A-Za-z0-9_]/g,'');
 function compose(d,{date,usd}){
+  // "$9.96M held, −$1.49M (−13%) in a day": the balance, then the move in dollars, so a drop never reads as the balance
+  const moves=x=>x.why.map(w=>/ in a day$/.test(w)&&x.prev>0?(x.now>=x.prev?'+':'−')+usd(Math.abs(x.now-x.prev))+' ('+w.replace(/ in a day$/,'')+') in a day':w);
   const head='🔥 Token Furnace · '+date;
   // Telegram: everything; every link goes straight to the token's page on the site
   const tg=[ '<b>'+esc(head)+'</b>',''];
@@ -81,7 +92,7 @@ function compose(d,{date,usd}){
   if(d.burns.length)for(const b of d.burns)tg.push('• <a href="'+esc(SITE+'#'+b.slug)+'">'+esc(b.sym)+'</a>: '+esc(LBL[b.label]||b.label)+'. '+esc(b.text));
   else tg.push('Quiet day: every token burned within its usual range.');
   tg.push('','<b>Deposits</b>');
-  if(d.deposits.length)for(const x of d.deposits)tg.push('• <a href="'+esc(SITE+'#'+x.slug)+'">'+esc(x.title)+'</a>: '+esc(usd(x.now))+', '+esc(x.why.join(', ')));
+  if(d.deposits.length)for(const x of d.deposits)tg.push('• <a href="'+esc(SITE+'#'+x.slug)+'">'+esc(x.title)+'</a>: '+esc(usd(x.now))+' held, '+esc(moves(x).join(', ')));
   else tg.push('No big moves (all within ±10% on the day).');
   if(d.leaders.length)tg.push('','<b>Net burn per year</b>',d.leaders.map((l,i)=>(i+1)+'. '+esc(l.t.sym)+' '+l.yr.toFixed(1)+'%').join(' · '));
   const tags=[...new Set([...d.burns.map(b=>b.sym),...d.deposits.map(x=>x.sym),...d.leaders.map(l=>l.t.sym)].map(tag))];
@@ -90,7 +101,7 @@ function compose(d,{date,usd}){
   // X: the same, short, each token as a hashtag; no link (the profile carries it); lines dropped from the end until it fits
   const xl=[head];
   for(const b of d.burns)xl.push(tag(b.sym)+': '+(LBL[b.label]||b.label).toLowerCase());
-  for(const x of d.deposits)xl.push(tag(x.sym)+' deposits '+usd(x.now)+', '+x.why[0]);
+  for(const x of d.deposits)xl.push(tag(x.sym)+' deposits '+usd(x.now)+', '+moves(x)[0]);
   if(!d.burns.length&&!d.deposits.length)xl.push('Quiet day: burns within their usual range, no big deposit moves.');
   if(d.leaders.length)xl.push('Net burn/yr: '+d.leaders.map(l=>tag(l.t.sym)+' '+l.yr.toFixed(1)+'%').join(' · '));
   let x=xl.join('\n');while(xLen(x)>280&&xl.length>2){xl.splice(xl.length-(d.leaders.length?2:1),1);x=xl.join('\n');}
@@ -136,13 +147,26 @@ function saveRefresh(v){
   console.log('X: new refresh token saved');
 }
 
-module.exports={compose,depMove,xLen,xAccess,sendX};
+// data/daily.json for the site: today's highlights plus the last 30 days of posts (structured, not HTML).
+function dailyFile(prev,d,{day,date,withKey,now=Date.now()}){
+  const rec={day,date,total:d.total,burns:d.burns,deposits:d.deposits,leaders:(d.leaders||[]).map(l=>({sym:l.t.sym,slug:l.slug||l.t.sym.toLowerCase(),yr:l.yr}))};
+  const days=[rec,...((prev&&prev.days)||[]).filter(x=>x.day!==day)].sort((a,b)=>b.day.localeCompare(a.day)).slice(0,30);
+  return {generated:new Date(now).toISOString(),withKey,latest:d.latest.slice(0,12),moves:d.moves,last:d.last,days};
+}
+module.exports={dailyFile,compose,depMove,xLen,xAccess,sendX};
 
 if(require.main===module)(async()=>{
   const key=(E.ALCHEMY_KEY||'').trim(),api=loadPage(key);
   const d=await collect(api,{withKey:!!key});
   const date=new Date(Date.now()-DAY).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
   const p=compose(d,{date,usd:api.usd});
+  if(E.DAILY_OUT){ // the site's daily highlights (the workflow commits it); written before posting, so a failed post still updates the site
+    for(const l of d.leaders)l.slug=api.slug(l.t);
+    let prev=null;try{prev=JSON.parse(fs.readFileSync(E.DAILY_OUT,'utf8'));}catch(e){}
+    fs.mkdirSync(path.dirname(E.DAILY_OUT),{recursive:true});
+    fs.writeFileSync(E.DAILY_OUT,JSON.stringify(dailyFile(prev,d,{day:api.dkey(Date.now()-DAY),date,withKey:!!key}))+'\n');
+    console.log('Site highlights written: '+E.DAILY_OUT);
+  }
   console.log('--- Telegram ---\n'+p.telegram+'\n--- X ('+xLen(p.x)+' characters) ---\n'+p.x);
   if(DRY)return;
   let fail=0;

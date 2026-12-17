@@ -18,6 +18,13 @@ const bnbOne=x=>{if(x.method==='eth_getBlockByNumber'){const b=x.params[0]==='la
   if(x.method==='eth_getBalance')return wei(deadBal(bTs(parseInt(x.params[1],16))));};
 const fillsArr=[];for(let t=now-14*DAY;t<now;t+=30*60e3)fillsArr.push({coin:'@107',side:'B',sz:'200',px:'60',time:t,hash:'0x'+t.toString(16)});
 global.fetch=async(u,o)=>{u=String(u);const b=o&&o.body?JSON.parse(o.body):{};
+ // the morning file for the site's highlights (data/daily.json)
+ if(u.startsWith('data/daily.json')){const k=n=>new Date(now-n*DAY).toISOString().slice(0,10);return {ok:true,status:200,json:async()=>({generated:new Date(now).toISOString(),withKey:true,
+   latest:[{sym:'HYPE',slug:'hype',amount:24588,usd:1.6e6,day:k(0),ts:now-3600e3},{sym:'OVER',slug:'over',amount:450000,usd:70460,day:k(9),ts:now-9*DAY}],
+   moves:[{sym:'AVNT',title:'Veranta USDC vault',slug:'avnt',now:9.96e6,prev:11.45e6},{sym:'ASTER',title:'Aster deposits',slug:'aster',now:4.37e8,prev:4.33e8}],last:{over:now-9*DAY,hype:now-3600e3},
+   days:[{day:k(1),date:'16 Dec 2026',total:{usd:2.4e6,n:12},burns:[{sym:'BONK',slug:'bonk',label:'unusually low',text:'130.31M BONK burned ($235).'}],
+     deposits:[{sym:'AVNT',slug:'avnt',title:'Veranta USDC vault',now:9.96e6,prev:11.45e6,chg:-13,why:['−13% in a day','new 90-day low']}],leaders:[{sym:'PUMP',slug:'pump',yr:19.3}]},
+    {day:k(2),date:'15 Dec 2026',total:{usd:1e6,n:3},burns:[],deposits:[],leaders:[]}]})};}
  // DefiLlama protocol figures for the deposits card: Gains (with staking to leave out), Hyperliquid + HLP, Grvt failing
  if(u.startsWith('https://api.llama.fi/protocol/')){const slug=u.split('/protocol/')[1];depHits.push(slug);if(slug==='grvt-bridge')return {ok:false,status:500,json:async()=>({})};
    const pts=[];for(let d=400;d>=0;d--){const ts=Math.floor((now-d*DAY)/1000);pts.push({date:ts,v:slug==='hyperliquid-hlp'?1.4e8:slug==='hyperliquid-bridge'?5.4e9:d<30?2e6:d===300?5e6:1.6e6});}
@@ -88,7 +95,7 @@ global.fetch=async(u,o)=>{u=String(u);const b=o&&o.body?JSON.parse(o.body):{};
   if(b.method==='eth_call'&&b.params[0].data==='0x06fdde03')return {json:async()=>({result:abi('Test <b>Token</b>')})};}
  const d=b.params[0].data;let r='0x0';if(d==='0x313ce567')r='0x12';else if(d==='0x18160ddd')r='0x'+(10n**27n).toString(16);else if(d==='0x70a08231'+'dead000000000000000042069420694206942069'.padStart(64,'0'))r=b.params[0].to==='0x00000000000000000000000000000000000000a1'?'0x'+(4n*10n**26n).toString(16):'0x0';else if(d.startsWith('0x70a08231'))r='0x'+(10n**25n).toString(16);
  return {json:async()=>({result:r})};};
-eval(code.trim().replace(/^\{/,'').replace(/\}\s*$/,'')+';globalThis.__S=()=>S;globalThis.__depModel=depModel;globalThis.__refresh=refresh;globalThis.__an=analyse;globalThis.__T=TOKENS;globalThis.__check=checkNets;globalThis.__go=go;globalThis.__view=()=>view;globalThis.__step=step;globalThis.__order=rankOrder;globalThis.toggleHelp=toggleHelp;globalThis.__renderAll=renderAll;globalThis.toggleFav=toggleFav;globalThis.__reading=reading;globalThis.__notes=pushNotes;globalThis.__label=labelFor;globalThis.__ckSubmit=ckSubmit;globalThis.__ckPick=pickCoin;globalThis.__reviewUrl=reviewUrl;globalThis.__ckCheck=checkToken;globalThis.__ckIdle=()=>new Promise(ok=>{const w=()=>ckLoading.size?setTimeout(w,5):ok();w();});globalThis.__uncheck=uncheck;globalThis.__abiStr=abiStr;globalThis.__setPending=ids=>{pending=ids==null?null:new Set(ids);};globalThis.__gReset=()=>{geckoCache=null;};');
+eval(code.trim().replace(/^\{/,'').replace(/\}\s*$/,'')+';globalThis.__S=()=>S;globalThis.__depModel=depModel;globalThis.__refresh=refresh;globalThis.__an=analyse;globalThis.__T=TOKENS;globalThis.__check=checkNets;globalThis.__go=go;globalThis.__view=()=>view;globalThis.__step=step;globalThis.__order=rankOrder;globalThis.toggleHelp=toggleHelp;globalThis.__renderAll=renderAll;globalThis.__isNew=isNew;globalThis.toggleFav=toggleFav;globalThis.__reading=reading;globalThis.__notes=pushNotes;globalThis.__label=labelFor;globalThis.__ckSubmit=ckSubmit;globalThis.__ckPick=pickCoin;globalThis.__reviewUrl=reviewUrl;globalThis.__ckCheck=checkToken;globalThis.__ckIdle=()=>new Promise(ok=>{const w=()=>ckLoading.size?setTimeout(w,5):ok();w();});globalThis.__uncheck=uncheck;globalThis.__abiStr=abiStr;globalThis.__setPending=ids=>{pending=ids==null?null:new Set(ids);};globalThis.__gReset=()=>{geckoCache=null;};');
 const rowsTxt=()=>els.lb.tBodies[0].innerHTML.split('</tr>').filter(x=>x.includes('<td')).map(r=>r.replace(/<button class="fav[^>]*>[^<]*<\/button>/g,'').replace(/<span class="src"[^>]*>rev<\/span>/,'[rev]').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim());
 let failures=0;const check=(name,fn)=>{try{fn();console.log('ok   ',name);}catch(e){failures++;console.log('FAIL ',name,'-',e.message);}};
 setTimeout(async()=>{
@@ -381,8 +388,22 @@ check('phone layout: nothing pinned (all columns scroll), filter box on its own 
   check('clearing the box clears the search',()=>{assert(b4);assert.strictEqual(m4,'');});
   type('');}
  check('a token without a DexScreener pair on its chain (OVER) gets its price from DefiLlama',()=>{__go('#over');const d=els.detail.innerHTML;assert(/Net burned, [^<]*<\/span><b>[^<]*<\/b><i>[^<]*· \$/.test(d),(d.match(/Net burned[^]{0,160}/)||[''])[0]);__go('#');});
+ check('highlights above the board: yesterday, latest burns and deposit moves, from the morning file',()=>{__go('#');__renderAll();const h=els.hl.innerHTML;assert(!els.hl.hidden);
+   assert(/Yesterday · /.test(h)&&/\$2\.40M/.test(h)&&/burned across 12 tokens/.test(h),h);assert(/<a href="#bonk">BONK<\/a>: Unusually low burn/.test(h));
+   assert(/Latest burns/.test(h)&&/href="#over"><span><b>OVER<\/b>/.test(h)&&/450\.0K · \$70\.5K · 9 days ago/.test(h),h);
+   assert(/Deposit moves · 24h/.test(h)&&/\$9\.96M · <span class="down">−\$1\.49M \(−13%\)<\/span>/.test(h),h);});
+ check('favourites come first in the highlights, with a star and a "Your tokens" line',()=>{const f=__S().favs.slice();__S().favs=['over'];__renderAll();const h=els.hl.innerHTML;
+   assert(h.indexOf('<b>OVER</b>')<h.indexOf('<b>HYPE</b>'));assert(/<b>OVER<\/b><span class="favmark"/.test(h));assert(/Your tokens:<\/b> <a href="#over">OVER<\/a> 450\.0K/.test(h));__S().favs=f;__renderAll();});
+ check('the Yesterday card holds the whole post; Past days opens under the cards, one day each, with links to token pages',()=>{__go('#');__renderAll();const h=els.hl.innerHTML;
+   assert(/<a href="#bonk">BONK<\/a>: Unusually low burn\. 130\.31M BONK burned/.test(h),h);assert(/Veranta USDC vault<\/a>: \$9\.96M held, −\$1\.49M \(−13%\) in a day, new 90-day low/.test(h));
+   assert(/<a href="#pump">PUMP<\/a> 19\.3%/.test(h));assert(!/Telegram ↗/.test(h)&&!/X ↗/.test(h),'no Telegram / X links in the card');assert(els.hlPast.hidden);
+   els.hlPastBtn.onclick();assert(!els.hlPast.hidden);assert(/<details class="pday"><summary>15 Dec 2026 <span>· \$1\.00M burned<\/span>/.test(els.dPast.innerHTML),els.dPast.innerHTML);
+   els.hlPastX.onclick();assert(els.hlPast.hidden);
+   __go('#daily');assert.strictEqual(__view(),'board');assert(!els.hlPast.hidden,'an old #daily link opens Past days');els.hlPastX.onclick();__go('#');});
+ check('"new since your last visit" dots only for tokens that burn now and then, never for daily burners',()=>{assert(!__isNew(__T.find(t=>t.sym==='HYPE'),null));assert(!__isNew(__T.find(t=>t.sym==='PUMP'),null));});
  check('storage stays small',()=>assert(localStorage._s['furnacewatch.v1'].length<500000,'bytes='+localStorage._s['furnacewatch.v1'].length));
  check('"Clear my data" needs two clicks and then removes key, favourites and saved data',()=>{const k=__S().key;els.wipe.onclick();assert.deepStrictEqual(__S().favs,['desu']);assert(/Click again/.test(els.wipe.textContent));
    els.wipe.onclick();assert.deepStrictEqual(__S().favs,[]);assert.strictEqual(__S().key,'');assert(!localStorage._s['furnacewatch.v1']||!JSON.parse(localStorage._s['furnacewatch.v1']).key);});
- console.log(failures?failures+' check(s) failed':'All checks passed');process.exit(failures?1:0);
+ check('OVER explains why overtime.io shows a higher, live burned figure',()=>assert(/overtime\.io shows a live estimate that keeps rising between burns/.test(html)));
+console.log(failures?failures+' check(s) failed':'All checks passed');process.exit(failures?1:0);
 },20);

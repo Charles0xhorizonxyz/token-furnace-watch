@@ -108,6 +108,26 @@ a.tag.keytag{text-decoration:none;cursor:pointer;border:1px dashed #6a4a2a}a.tag
   <h1>See what is burnt</h1>
   <p class="lede">Ongoing buyback-and-burn programmes, measured on-chain.</p>
 </section>
+<style>
+.hl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 16px}
+.hlc{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;min-width:0}
+.hlc h3{margin:0 0 8px;font-size:13px;color:var(--mute);font-weight:600;display:flex;justify-content:space-between;gap:8px}
+.hlc h3 a{color:var(--fire);text-decoration:none;font-weight:600}
+.hlbig{font-size:28px;font-weight:700;line-height:1.15}.hlsub{color:var(--mute);font-size:13px;margin:2px 0 8px}
+.hlrow{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:6px 0;border-top:1px solid var(--line);font-size:13.5px;color:var(--ink);text-decoration:none}
+.hlrow:first-of-type{border-top:0}.hlrow:hover b{color:var(--fire)}.hlrow .r{text-align:right;color:var(--mute);white-space:nowrap}
+.hlrow .up{color:var(--ok)}.hlrow .down{color:var(--bad)}.hlline{font-size:13.5px;margin:4px 0}.hlline a{color:var(--ink)}
+.hlmore{display:inline-block;margin-top:8px;color:var(--fire);font-size:13.5px;font-weight:600;text-decoration:none}
+.newdot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--fire);margin-left:6px;vertical-align:2px}
+.favmark{color:var(--warn);margin-left:4px;font-size:12px}
+@media(max-width:860px){.hl{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}.hl::-webkit-scrollbar{display:none}.hlc{flex:0 0 86%;scroll-snap-align:start}}
+.post h3{margin:14px 0 4px;font-size:15px}.post ul{margin:0;padding-left:18px}.post li{margin:3px 0}.post li a{color:var(--fire)}
+.post .quiet{color:var(--mute);margin:0}.hlc h4{margin:10px 0 2px;font-size:12.5px;color:var(--mute);font-weight:600}.hlul{margin:0;padding-left:16px;font-size:13.5px}.hlul li{margin:3px 0}.hlul a{color:var(--ink);font-weight:600}
+.hlfoot{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;border-top:1px solid var(--line);margin-top:10px;padding-top:9px;font-size:13.5px}.hlfoot a,.hlfoot button{color:var(--fire);font-weight:600;text-decoration:none;background:none;border:0;padding:0;font:inherit;cursor:pointer}
+.days summary span{color:var(--mute);font-weight:400}.days details{border-top:1px solid var(--line);padding:8px 0}.days summary{cursor:pointer;font-weight:600}
+</style>
+<div id="hl" class="hl" hidden aria-label="Highlights"></div>
+<div id="hlPast" class="card post days" hidden><div class="hd"><h2>Past days</h2><button id="hlPastX" class="small">Close</button></div><div id="dPast"></div></div>
 <div id="readings" class="card" hidden></div>
 
 <style>
@@ -421,7 +441,7 @@ const TOKENS=[
   {chain:'eth',addr:'0x826180541412d574cf1336d22c0c0a287822678a',sym:'FLIP',name:'Chainflip',cg:'chainflip',note:'Network fees buy FLIP and burn it; FLIP also mints validator emissions.'},
   {chain:'bsc',addr:'0x0e09fabb73bd3ade0a17ecc321fd13a19e81ce82',sym:'CAKE',name:'PancakeSwap',src:'llama',slug:'pancakeswap',gecko:'pancakeswap-token',share:1,cont:true,link:'https://bscscan.com/token/0x0e09fabb73bd3ade0a17ecc321fd13a19e81ce82?a=0x000000000000000000000000000000000000dead',note:'Trading fees buy back and burn CAKE. Measured from revenue (DefiLlama daily buyback-and-burn ÷ price), because on-chain CAKE also mints ~60M a week and burns ~60M back: those two transfers nearly cancel, and whichever side falls inside a window would swamp the real burn.'},
   {chain:'bsc',addr:'0x000ae314e2a2172a039b26378814c252734f556a',sym:'ASTER',name:'Aster',cg:'aster-2',note:'Fees buy ASTER; an equal amount of team tokens is burned.'},
-  {chain:'eth',addr:'0x90ce5720c17587d28e4af120ae2d313b3bad1722',sym:'OVER',name:'Overtime',cg:'overtime',note:'Protocol revenue buys back OVER; a team wallet burns it to the dead address on Ethereum about monthly. Burns and mints on OP Mainnet, Base and Arbitrum are bridge traffic and are not counted.'},
+  {chain:'eth',addr:'0x90ce5720c17587d28e4af120ae2d313b3bad1722',sym:'OVER',name:'Overtime',cg:'overtime',note:'Protocol revenue buys back OVER; a team wallet burns it to the dead address on Ethereum about monthly. Burns and mints on OP Mainnet, Base and Arbitrum are bridge traffic and are not counted. overtime.io shows a live estimate that keeps rising between burns (0.17 OVER a second); this page counts only completed burns, so it is a little lower until the next one lands.'},
   {chain:'eth',addr:'0x320623b8e4ff03373931769a31fc52a4e78b5d70',sym:'RSR',name:'Reserve',cg:'reserve-rights-token',note:'RToken revenue buys and burns RSR.'},
   {chain:'bsc',addr:'0x32f1518baace69e85b9e5ff844ebd617c52573ac',sym:'DESU',name:'Dexsport',cg:'dexsport',note:'Platform revenue funds DESU burns to the dead address, roughly every 6–7 weeks.'},
   {chain:'eth',addr:'native',sym:'ETH',name:'Ethereum',src:'supply',cg:'ethereum',cont:true,label:'native coin',link:'https://ultrasound.money/',note:'Every transaction burns its base fee (and blob fees), while new ETH is issued to stakers. Net burn is the change in ETH\'s total supply (ultrasound.money). When issuance is larger than the burn, supply grows and the figure is negative.'},
@@ -717,6 +737,54 @@ const trendCls=v=>v==null?'':v>=0?'up':'down';
 const gapTxt=(g,perDay,cont)=>cont?'Continuous':perDay>=1?fmt(perDay,perDay<10?1:0)+' a day':g==null?'–':g<1?'< 1 day':fmt(g,g<10?1:0)+' days';
 const agoTxt=d=>d==null?'–':d*24<1?fmt(Math.max(1,d*1440),0)+' min ago':d<1?fmt(d*24,0)+' h ago':Math.round(d)===1?'1 day ago':fmt(d,0)+' days ago';
 
+/* ---- daily highlights (data/daily.json, written each morning by the job that posts to Telegram and X) ---- */
+let DAILY=null;
+function loadDaily(){if(typeof fetch!=='function')return;
+  fetch('data/daily.json?d='+dkey(Date.now())).then(r=>r.ok?r.json():null).then(j=>{if(j&&Array.isArray(j.days)){DAILY=j;renderHl();renderPast();renderBoard();}}).catch(()=>{});}
+const DLBL={'unusually high':'Unusually high burn','unusually low':'Unusually low burn','burn day':'Burn day','overdue':'Overdue'};
+const favSlug=s=>S.favs.includes(s);
+// the latest burn time we know of: this browser's data or the morning file
+function lastBurnTs(t,a){const mine=a&&a.has&&a.since!=null?Date.now()-a.since*DAY:0,theirs=DAILY&&DAILY.last?+DAILY.last[slug(t)]||0:0;return Math.max(mine,theirs)||null;}
+// only for tokens that burn now and then: a token that burns every day would always be "new"
+function isNew(t,a){if(!prevVisit||t.cont||t.src==='llama'||t.src==='supply'||t.src==='deadbal')return false;
+  if(a&&a.gap!=null&&a.gap<2)return false;const ts=lastBurnTs(t,a);return !!ts&&ts>prevVisit;}
+const moveTxt=x=>x.prev>0?(x.now>=x.prev?'+':'−')+usd(Math.abs(x.now-x.prev)).replace(/^−/,'')+' ('+(x.now>=x.prev?'+':'−')+fmt(Math.abs((x.now/x.prev-1)*100),Math.abs(x.now/x.prev-1)<.1?1:0)+'%)':'';
+// by day: revenue-based tokens only have daily figures, so hours would be invented
+const dayAgo=k=>{const n=Math.round((Date.parse(dkey(Date.now())+'T00:00:00Z')-Date.parse(k+'T00:00:00Z'))/DAY);return n<=0?'today':n===1?'yesterday':n+' days ago';};
+const dayLbl=k=>new Date(k+'T12:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'});
+function renderHl(){
+  const el=$('hl');if(!DAILY||!DAILY.days.length){el.hidden=true;return;}
+  const d=DAILY.days[0],now=Date.now(),favFirst=l=>[...l.filter(x=>favSlug(x.slug)),...l.filter(x=>!favSlug(x.slug))];
+  const tk=s=>TOKENS.find(t=>slug(t)===s),star=s=>favSlug(s)?'<span class="favmark" title="In your favourites">★</span>':'';
+  const mine=(DAILY.latest||[]).filter(x=>favSlug(x.slug));
+  const c1=`<div class="hlc"><h3><span>Yesterday · ${esc(dayLbl(d.day))}</span></h3>
+    <div class="hlbig">${d.total&&d.total.usd?esc(usd(d.total.usd)):'–'}</div><div class="hlsub">burned across ${d.total?d.total.n:0} token${d.total&&d.total.n===1?'':'s'}</div>
+    ${postBody(d,true)}
+    ${mine.length?'<p class="hlline"><b>Your tokens:</b> '+mine.slice(0,3).map(x=>`<a href="#${esc(x.slug)}">${esc(x.sym)}</a> ${esc(fm(x.amount))}`).join(' · ')+'</p>':''}
+    ${DAILY.days.length>1?`<div class="hlfoot"><button id="hlPastBtn" aria-expanded="${hlPastOpen}" aria-controls="hlPast">Past days ${hlPastOpen?'▴':'▾'}</button></div>`:''}</div>`;
+  const c2=`<div class="hlc"><h3><span>Latest burns</span></h3>${favFirst(DAILY.latest||[]).slice(0,6).map(x=>{const t=tk(x.slug),a=t&&analyse(t);
+    return `<a class="hlrow" href="#${esc(x.slug)}"><span><b>${esc(x.sym)}</b>${star(x.slug)}${t&&isNew(t,a)?'<span class="newdot" title="Burned since your last visit"></span>':''}</span><span class="r">${esc(fm(x.amount))}${x.usd?' · '+esc(usd(x.usd)):''} · ${esc(dayAgo(x.day))}</span></a>`;}).join('')}</div>`;
+  const c3=`<div class="hlc"><h3><span>Deposit moves · 24h</span></h3>${favFirst(DAILY.moves||[]).slice(0,6).map(x=>
+    `<a class="hlrow" href="#${esc(x.slug)}"><span><b>${esc(x.sym)}</b>${star(x.slug)}</span><span class="r">${esc(usd(x.now))} · <span class="${x.now>=x.prev?'up':'down'}">${esc(moveTxt(x))}</span></span></a>`).join('')}</div>`;
+  el.innerHTML=c1+c2+c3;el.hidden=false;
+  const b=$('hlPastBtn');if(b)b.onclick=()=>{hlPastOpen=!hlPastOpen;renderHl();renderPast();if(hlPastOpen)$('hlPast').scrollIntoView({block:'nearest'});};
+}
+function postBody(d,card){
+  const ul=card?'<ul class="hlul">':'<ul>';
+  const b=d.burns.length?ul+d.burns.map(x=>`<li><a href="#${esc(x.slug)}">${esc(x.sym)}</a>: ${esc(DLBL[x.label]||x.label)}. ${esc(x.text)}</li>`).join('')+'</ul>':'<p class="quiet">Quiet day: every token burned within its usual range.</p>';
+  const dp=d.deposits.length?ul+d.deposits.map(x=>{const mv=x.why.map(w=>/ in a day$/.test(w)&&x.prev>0?moveTxt(x)+' in a day':w);
+    return `<li><a href="#${esc(x.slug)}">${esc(x.title)}</a>: ${esc(usd(x.now))} held, ${esc(mv.join(', '))}</li>`;}).join('')+'</ul>':'<p class="quiet">No big moves (all within ±10% on the day).</p>';
+  const h=card?'h4':'h3',ld=d.leaders&&d.leaders.length?`<${h}>Net burn per year</${h}><p class="hlline">`+d.leaders.map((l,i)=>`${i+1}. <a href="#${esc(l.slug)}">${esc(l.sym)}</a> ${fmt(l.yr,1)}%`).join(' · ')+'</p>':'';
+  return `<${h}>Burns</${h}>${b}<${h}>Deposits</${h}>${dp}${ld}`;
+}
+let hlPastOpen=false;
+function renderPast(){
+  const el=$('hlPast');if(!DAILY||DAILY.days.length<2||!hlPastOpen||view!=='board'){el.hidden=true;return;}
+  const sum=p=>[p.total&&p.total.usd?usd(p.total.usd)+' burned':null,...p.burns.slice(0,1).map(x=>x.sym+' '+(DLBL[x.label]||x.label).toLowerCase()),...p.deposits.slice(0,1).map(x=>x.sym+' deposits '+x.why[0])].filter(Boolean).join(' · ')||'Quiet day';
+  $('dPast').innerHTML=DAILY.days.slice(1).map(p=>`<details class="pday"><summary>${esc(p.date)} <span>· ${esc(sum(p))}</span></summary>${p.total&&p.total.usd?`<p><b>${esc(usd(p.total.usd))}</b> burned across ${p.total.n} tokens.</p>`:''}${postBody(p)}</details>`).join('');
+  $('hlPastX').onclick=()=>{hlPastOpen=false;renderHl();renderPast();};
+  el.hidden=false;
+}
 /* ---- leaderboard ---- */
 let sortK='rank', sortDir=1, query='', ckLast='';
 // "Needs key" links to the key box in Settings (#key)
@@ -772,7 +840,7 @@ function renderBoard(){
   $('lb').tBodies[0].innerHTML=rows.map(({t,a,rank},i)=>{const lastFav=isFav(t)&&!(rows[i+1]&&isFav(rows[i+1].t));
     const p=a.price, w=a.yr==null?0:Math.min(100,Math.abs(a.yr)/max*100), ld=isPending(t), sk=!a.has&&ld, dash=sk?'<i class="sk" aria-hidden="true"></i>':'–';
     return `<tr tabindex="0" data-id="${esc(t.id)}" class="${t.id===S.sel?'sel':''}${lastFav?' lastfav':''}">
-      <td class="rank">${rank??'–'}</td><td class="tok"><div class="tokc">${favBtn(t)}${logo(t)}<div><b>${esc(t.sym)}</b>${t.src==='llama'?'<span class="src" title="Estimated from revenue (DefiLlama), not counted from on-chain transfers">rev</span>':''}<span>${esc(t.name)}</span></div></div></td>
+      <td class="rank">${rank??'–'}</td><td class="tok"><div class="tokc">${favBtn(t)}${logo(t)}<div><b>${esc(t.sym)}</b>${isNew(t,a)?'<span class="newdot" title="Burned since your last visit"></span>':''}${t.src==='llama'?'<span class="src" title="Estimated from revenue (DefiLlama), not counted from on-chain transfers">rev</span>':''}<span>${esc(t.name)}</span></div></div></td>
       <td>${a.st[0]==='Needs key'?keyTag:`<span class="tag ${a.st[1]}"${ld&&a.has?' title="Updating"':''}>${ld?'<i class="spin" aria-hidden="true"></i>':''}${a.st[0]}</span>`}</td><td>${esc(CHAINS[t.chain].name)}</td>
       <td><div class="yield">${a.fragile?'<span class="warn" title="Large mint and burn flows nearly cancel out, so this figure is sensitive to timing">⚠</span>':''}<span class="${a.yr<0?'neg-txt':''}">${a.yr==null?dash:fmt(a.yr,a.yr!==0&&Math.abs(a.yr)<1?2:1)+'%'}</span><div class="bar ${a.yr<0?'neg':''}" style="width:${(w*0.6).toFixed(1)}px"></div></div>${estTxt(t)?`<span class="sub est">${estTxt(t)}</span>`:''}${t.win?`<span class="sub">${t.win}-day average</span>`:a.has&&a.win<89.5?`<span class="sub">${paceTxt(t,a)}</span>`:''}${savedTxt(t)?`<span class="sub stale">${savedTxt(t)}</span>`:''}</td>
       <td class="${trendCls(a.trend)}">${sk?dash:trendTxt(a.trend)}</td>
@@ -1252,6 +1320,7 @@ function route(h){
   if(h.startsWith('watch=')){const l=parseWatch(h);shared=l.length?l:null;}
   if(h.startsWith('sync=')){const l=parseSync(h);shared=l.length?l:null;}
 
+  if(h==='daily')hlPastOpen=true; // old links to the post page: the board, with Past days open
   view=h==='settings'||h==='profile'||h==='key'?'settings':t?'token':'board';
   if(t&&S.sel!==t.id){S.sel=t.id;save();}
   showInvite();$('vBoard').hidden=view!=='board';$('vToken').hidden=view!=='token';$('vSettings').hidden=view!=='settings';
@@ -1345,7 +1414,7 @@ function profileHtml(t,ch){
     ${ok&&P.cats.length?`<div class="cats">${P.cats.map(c=>`<span class="tag t-mute">${esc(c)}</span>`).join('')}</div>`:''}
     <div class="plinks">${links.map(([n,u])=>`<a class="btnlink small" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(n)} ↗</a>`).join('')}</div></div></div>`;
 }
-function renderAll(){renderProg();renderBoard();renderCheck();renderReadings();renderSettings();renderPush();if(view==='token'){renderRail();renderDetail();}moreHints();helpOpen.forEach(placeHelp);}
+function renderAll(){renderProg();renderHl();renderPast();renderBoard();renderCheck();renderReadings();renderSettings();renderPush();if(view==='token'){renderRail();renderDetail();}moreHints();helpOpen.forEach(placeHelp);}
 
 /* ---- network checklist for the visitor's key ---- */
 let netState={};
@@ -1571,6 +1640,7 @@ if(window.addEventListener)window.addEventListener('resize',moreHints);
 if(window.addEventListener)window.addEventListener('hashchange',()=>{const run=()=>route(location.hash);if(document.startViewTransition)document.startViewTransition(run);else run();});
 route(typeof location!=='undefined'?location.hash:'');
 refresh();
+loadDaily();
 pushSync(); // keeps the helper's copy current, and notices if the browser dropped the subscription
 }
 </script>

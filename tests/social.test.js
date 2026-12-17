@@ -1,6 +1,6 @@
 // Checks the daily social post (tools/social.js): X's OAuth 2.0 token refresh, the 280-character limit, escaping for Telegram,
 // and which deposit moves make a line. No network. Run: node tests/social.test.js
-const assert=require('assert'),{compose,depMove,xLen,sendX}=require('../tools/social.js');
+const assert=require('assert'),{compose,depMove,xLen,sendX,dailyFile}=require('../tools/social.js');
 let failures=0;const check=(name,fn)=>{try{fn();console.log('ok    '+name);}catch(e){failures++;console.log('FAIL  '+name+' - '+e.message);}};
 
 
@@ -22,6 +22,16 @@ check('deposit moves: ±10% in a day, new highs and lows on a 3% move; slow drif
   assert.deepStrictEqual(depMove(series([...flat,88])).why,['−12% in a day','new 90-day low']);
   assert.deepStrictEqual(depMove(series([...flat,150])).why,['+50% in a day','new all-time high']);
   assert.deepStrictEqual(depMove(series([200,...flat,105])).why,['new 90-day high']);assert.deepStrictEqual(depMove(series([...flat,95])).why,['new 90-day low']);});
+check('a deposit move shows the balance held and the change in dollars, so a drop never reads as the balance',()=>{
+  const p=compose({burns:[],leaders:[],deposits:[{sym:'AVNT',title:'Veranta USDC vault',slug:'avnt',now:9.96e6,prev:11.45e6,chg:-13,why:['−13% in a day','new 90-day low']}]},{date:'17 Dec 2026',usd:v=>'$'+(v/1e6).toFixed(2)+'M'});
+  assert(p.telegram.includes('$9.96M held, −$1.49M (−13%) in a day, new 90-day low'),p.telegram);
+  assert(p.x.includes('#AVNT deposits $9.96M, −$1.49M (−13%) in a day'),p.x);});
+check('the site file keeps one entry per day, newest first, at most 30, and replaces a re-run of the same day',()=>{
+  const d={burns:[],deposits:[],leaders:[],total:{usd:1,n:1},latest:[],moves:[],last:{}};
+  let f=null;for(let i=1;i<=35;i++)f=dailyFile(f,d,{day:'2026-11-'+String(i).padStart(2,'0'),date:'x',withKey:true});
+  assert.strictEqual(f.days.length,30);assert.strictEqual(f.days[0].day,'2026-11-35');
+  f=dailyFile(f,{...d,total:{usd:9,n:2}},{day:'2026-11-35',date:'x',withKey:true});
+  assert.strictEqual(f.days.length,30);assert.strictEqual(f.days[0].total.usd,9);assert.strictEqual(f.days.filter(x=>x.day==='2026-11-35').length,1);});
 // X, OAuth 2.0: the refresh token is traded for an access token, the new refresh token is saved before posting,
 // and a failed refresh posts nothing. fetch is mocked.
 const acheck=async(name,fn)=>{try{await fn();console.log('ok    '+name);}catch(e){failures++;console.log('FAIL  '+name+' - '+e.message);}};
