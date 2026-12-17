@@ -6,7 +6,7 @@
 name: Daily readings
 # A manual run with "post only" sends just the Telegram / X post (a test), without the phone readings. It is named
 # "Test post", and the backup check below ignores it, so it never counts as the day's readings.
-run-name: ${{ inputs.post_only && 'Test post' || 'Daily readings' }}
+run-name: ${{ inputs.dry_run && 'Dry run' || inputs.post_only && 'Test post' || 'Daily readings' }}
 on:
   schedule:
     - cron: '15 7 * * *'
@@ -14,6 +14,10 @@ on:
     inputs:
       post_only:
         description: 'Post only (Telegram / X test): no phone readings'
+        type: boolean
+        default: false
+      dry_run:
+        description: 'Dry run: compute and print the post and the highlights, send and save nothing'
         type: boolean
         default: false
 permissions:
@@ -25,7 +29,7 @@ concurrency:
 jobs:
   send:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20   # with the bot's key the post reads a year of history for every token, each run
     permissions:
       contents: write   # commits data/daily.json, the site's daily highlights
       actions: read
@@ -36,7 +40,7 @@ jobs:
       # sent at 02:57 and the timer's first run sent again at 07:15; this stops that. Test posts are never skipped.
       - name: Already sent? Skip if so
         id: gate
-        if: ${{ !inputs.post_only }}
+        if: ${{ !inputs.post_only && !inputs.dry_run }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -60,7 +64,7 @@ jobs:
       - run: node tests/push.test.js
         if: steps.gate.outputs.skip != '1'
       - run: node tools/daily.js
-        if: steps.gate.outputs.skip != '1' && !inputs.post_only
+        if: steps.gate.outputs.skip != '1' && !inputs.post_only && !inputs.dry_run
         env:
           SITE_URL: https://tokenfurnace.org/
           PUSH_API: ${{ vars.PUSH_API }}
@@ -68,9 +72,19 @@ jobs:
           VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
       # The daily post for Telegram and X (tools/social.js). A channel without its secrets is skipped; a failure here
       # never stops the phone readings above.
+      - name: Dry run (nothing sent, nothing saved)
+        if: inputs.dry_run
+        env:
+          ALCHEMY_KEY: ${{ secrets.ALCHEMY_KEY }}
+          DAILY_OUT: ${{ runner.temp }}/daily.json
+        run: |
+          start=$(date +%s)
+          node tools/social.js --dry
+          echo "took $(( $(date +%s) - start )) seconds"
+          node -e "const j=require(process.argv[1]),d=j.days[0];console.log('highlights: '+j.latest.length+' latest burns, '+j.moves.length+' deposit moves; day total USD '+Math.round(d.total.usd)+' across '+d.total.n+' tokens; leaders: '+d.leaders.map(l=>l.sym).join(', '))" "$DAILY_OUT"
       - name: Post to Telegram and X
         run: node tests/social.test.js && node tools/social.js
-        if: steps.gate.outputs.skip != '1'
+        if: steps.gate.outputs.skip != '1' && !inputs.dry_run
         continue-on-error: true
         env:
           SITE_URL: https://tokenfurnace.org/
@@ -87,7 +101,7 @@ jobs:
           DAILY_OUT: data/daily.json
       # The site's highlights (top of the board, and the "Today's post" page) read data/daily.json from main.
       - name: Save the day's highlights for the site
-        if: steps.gate.outputs.skip != '1' && hashFiles('data/daily.json') != ''
+        if: steps.gate.outputs.skip != '1' && !inputs.dry_run && hashFiles('data/daily.json') != ''
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email 'github-actions[bot]@users.noreply.github.com'

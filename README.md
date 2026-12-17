@@ -180,6 +180,8 @@ charges more for a post with a link; the profile carries the address). A quiet d
 - The Telegram bot (@tokenfurnace_bot) shows as **Jules the Stoker**; its portrait is `brand/jules-the-stoker.png` (SVG source beside it).
 - A run sends only once a day: a later run skips if an earlier one already posted (the backup schedule looks back 24 hours, a
   timer-started or manual run looks back to 00:00 UTC). Test posts are never skipped.
+- Actions → Daily readings → Run workflow with **Dry run**: the same with the bot's key, on GitHub; prints the post, the
+  highlights summary and how long it took; sends and saves nothing.
 - `node tools/social.js --dry` prints both posts with today's data and sends nothing. `tests/social.test.js` checks the
   X token refresh (mocked: the new refresh token is saved before posting), the 280-character limit and the escaping.
 

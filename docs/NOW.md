@@ -2,7 +2,7 @@
 
 Rewrite this file at the end of every session.
 
-Last updated: 2026-12-15 by the Token Furnace session (after the eighteenth publish).
+Last updated: 2026-12-15 by the Token Furnace session (after the nineteenth publish).
 
 ## Done
 
@@ -128,20 +128,27 @@ Last updated: 2026-12-15 by the Token Furnace session (after the eighteenth publ
   step ran; skipped runs also end as success): the backup looks back 24 hours, timer and manual runs to 00:00 UTC.
   - brand/jules-the-stoker.png and .svg: the bot's portrait (Telegram bot renamed "Jules the Stoker" by the founder).
 
-## On dev, not published (preview: double-click preview.cmd → http://localhost:8080/)
-
-- OVER's page: one line on why overtime.io shows more burned (its "Live" counter adds 0.17 OVER/sec to the last
+- Nineteenth publish (2026-12-17, 1bb40e8): highlights; checked live in a real browser (cards show, file served as JSON).
+  - OVER's page: one line on why overtime.io shows more burned (its "Live" counter adds 0.17 OVER/sec to the last
   real burn; 2026-12-17 it read 16,880,665 vs 16,736,938 in 0x…dEaD, i.e. ~9.8 days at that rate since the 450K burn).
-- Daily post, deposit lines: "$9.96M held, −$1.49M (−13%) in a day" instead of "$9.96M, −13% in a day" (the founder
+  - Daily post, deposit lines: "$9.96M held, −$1.49M (−13%) in a day" instead of "$9.96M, −13% in a day" (the founder
   asked whether $9.96M was the withdrawal; it is the balance).
-- Highlights above the board (founder's choices 2026-12-17: all three cards, the post page, favourites first, new-since-
+  - Highlights above the board (founder's choices 2026-12-17: all three cards, the post page, favourites first, new-since-
   last-visit dots): Yesterday (the whole daily post: total $ burned, burns, deposits, leaders, "Your tokens"; Past days ▾), Latest burns (by day), Deposit moves 24h; a swipeable row on phones. Past days (30) opens under the cards; no
   separate page (founder, 2026-12-17). Data: data/daily.json,
   written by social.js (DAILY_OUT) and committed to main by the morning job (contents: write). A first file made by hand
   (keyless) is on dev. Waiting on the founder: the bot's ALCHEMY_KEY (bot-secrets.ps1 choice 2) for all 20 tokens.
 
+## On dev, not published (preview: double-click preview.cmd → http://localhost:8080/)
+
+- Daily readings: a "Dry run" option (prints the post and highlights with the bot's key and the time taken; sends and
+  saves nothing) and a 20-minute limit, because with ALCHEMY_KEY (stored 2026-12-17 22:56 UTC) every run reads a year
+  of history for all 20 tokens.
+
 ## Not checked
 
+- 2026-12-18 07:15 UTC: the first morning run that commits data/daily.json to main (log "Site highlights written",
+  then "pushed"); the site's Yesterday card should then read 17 Dec. Before the next publish, bring data/ from origin/main into dev.
 - The first scheduled Monday run of "Dexsport pools data" (2026-12-21, 03:17 UTC): check that it added the new week
   and committed to `main`.
 - iPhone (home-screen app) notifications: not tried on a device yet.
