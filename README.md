@@ -178,6 +178,7 @@ charges more for a post with a link; the profile carries the address). A quiet d
   tokens, without it only the keyless ones. Favourites come first there with a ★, and a small dot marks a token that
   burned since your last visit (only for tokens that burn now and then: a daily burner would always have one).
 - The Telegram bot (@tokenfurnace_bot) shows as **Jules the Stoker**; its portrait is `brand/jules-the-stoker.png` (SVG source beside it).
+- A link to the site pasted on X, Telegram or elsewhere shows `brand/share-card.png` (1200×630, the furnace logo; the `og:` / `twitter:` tags in index.html). Its source is `brand/share-card.html`: edit it, then render it at 1200×630 with headless Chrome. X and Telegram keep an old preview for a while; X refreshes when the link is posted again after a few days.
 - A run sends only once a day: a later run skips if an earlier one already posted (the backup schedule looks back 24 hours, a
   timer-started or manual run looks back to 00:00 UTC). Test posts are never skipped.
 - Actions → Daily readings → Run workflow with **Dry run**: the same with the bot's key, on GitHub; prints the post, the

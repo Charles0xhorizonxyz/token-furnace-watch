@@ -1,0 +1,29 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;width:1200px;height:630px;overflow:hidden}
+body{background:radial-gradient(70% 70% at 62% 118%,rgba(201,86,42,.42),transparent 70%),#150e0b;font-family:Figtree,sans-serif;color:#f5efea;position:relative}
+.brand{position:absolute;left:72px;top:64px;display:flex;align-items:center;gap:22px}
+.brand svg{width:96px;height:96px}
+.brand b{font-size:54px;font-weight:800;letter-spacing:-.01em}
+h1{position:absolute;left:72px;top:218px;margin:0;font-size:60px;line-height:1.12;font-weight:800;width:620px}
+h1 span{color:#ff8a3d}
+p{position:absolute;left:74px;top:384px;margin:0;font-size:25px;color:#b8a69b;white-space:nowrap;line-height:1.35}
+.url{position:absolute;left:74px;bottom:62px;font-size:30px;font-weight:600}
+.bars{position:absolute;right:72px;bottom:70px;display:flex;align-items:flex-end;gap:12px}
+.bars i{display:block;width:28px;border-radius:5px 5px 0 0;background:linear-gradient(#ffc04d,#ff8a3d 55%,#c9562a)}
+.base{position:absolute;right:62px;bottom:68px;width:452px;height:2px;background:#3a2a22}
+.dot{position:absolute;border-radius:50%;background:#ff8a3d}
+</style></head><body>
+<div class="brand"><svg viewBox="0 0 32 32"><rect x="19" y=".5" width="4" height="8" rx="1" fill="#7a6556"/><path d="M5 28V14a11 11 0 0 1 22 0v14z" fill="#3a2a22" stroke="#ff8a3d" stroke-width="2"/><path d="M10.5 28v-6.5a5.5 5.5 0 0 1 11 0V28z" fill="#140a06"/><path d="M16 27c-2.4 0-3.7-1.7-3.1-3.7.4-1.3 1.5-2 1.7-3.7 1.5 1 2.1 2.2 2 3.3.6-.4 1-1 1.1-1.7 1.1 1.1 1.5 2.4 1.2 3.4-.4 1.5-1.5 2.4-2.9 2.4z" fill="#ffc04d"/><rect x="3" y="27" width="26" height="3" rx="1.5" fill="#ff8a3d"/></svg><b>Token Furnace</b></div>
+<h1>Which tokens really <span>shrink their supply?</span></h1>
+<p>Daily burns and deposit moves, measured on-chain</p>
+<div class="url">tokenfurnace.org</div>
+<div class="base"></div>
+<div class="bars" id="bars"></div>
+<script>
+const h=[400,368,340,312,288,262,240,222,204,190,176];
+const b=document.getElementById('bars');h.forEach((v,i)=>{const e=document.createElement('i');e.style.height=v+'px';e.style.opacity=1-i*.035;b.appendChild(e)});
+let s=7;const r=()=>(s=(s*9301+49297)%233280)/233280;
+for(let i=0;i<38;i++){const d=document.createElement('div');d.className='dot';const z=1.5+r()*3;Object.assign(d.style,{left:(480+r()*700)+'px',top:(20+r()*560)+'px',width:z+'px',height:z+'px',opacity:.15+r()*.45});document.body.appendChild(d)}
+</script></body></html>

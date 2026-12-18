@@ -2,7 +2,7 @@
 
 Rewrite this file at the end of every session.
 
-Last updated: 2026-12-15 by the Token Furnace session (after the nineteenth publish).
+Last updated: 2026-12-15 by the Token Furnace session (after the twentieth publish).
 
 ## Done
 
@@ -139,11 +139,15 @@ Last updated: 2026-12-15 by the Token Furnace session (after the nineteenth publ
   written by social.js (DAILY_OUT) and committed to main by the morning job (contents: write). A first file made by hand
   (keyless) is on dev. Waiting on the founder: the bot's ALCHEMY_KEY (bot-secrets.ps1 choice 2) for all 20 tokens.
 
-## On dev, not published (preview: double-click preview.cmd → http://localhost:8080/)
-
-- Daily readings: a "Dry run" option (prints the post and highlights with the bot's key and the time taken; sends and
+- Twentieth publish (2026-12-17, 84cd6bf): Dry run option, 20-minute limit. Dry run 50182089381 with the bot's key: 184 s,
+  13 tokens burned that day ($2.91M), 12 latest burns, 6 deposit moves, leaders DESU, PUMP, OVER.
+  - Daily readings: a "Dry run" option (prints the post and highlights with the bot's key and the time taken; sends and
   saves nothing) and a 20-minute limit, because with ALCHEMY_KEY (stored 2026-12-17 22:56 UTC) every run reads a year
   of history for all 20 tokens.
+
+## On dev, not published (preview: double-click preview.cmd → http://localhost:8080/)
+
+- Share card: a link to tokenfurnace.org pasted on X or Telegram now shows a 1200×630 image with the furnace logo (`brand/share-card.png`, `og:` / `twitter:` tags). Shows only once published.
 
 ## Not checked
 
@@ -160,7 +164,6 @@ Last updated: 2026-12-15 by the Token Furnace session (after the nineteenth publ
 - On tokenfurnace.org: paste the Alchemy key again, set favourites again, turn phone notifications on again (saved
   data stayed with the old address). Then delete the old subscription from the Worker's KV (one key, from the old
   address; it would otherwise send a second copy of each reading).
-- Optional: ALCHEMY_KEY (a separate free key for the bot) for the full board and the leaders line.
 - "Join the community" link to t.me/tokenfurnace on the site (footer, Settings) and on the 0xHorizon card: proposed.
 
 - Whether to store an Alchemy key in GitHub secrets so phone readings can include UNI, BNB and the other key tokens.

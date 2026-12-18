@@ -405,5 +405,6 @@ check('phone layout: nothing pinned (all columns scroll), filter box on its own 
  check('"Clear my data" needs two clicks and then removes key, favourites and saved data',()=>{const k=__S().key;els.wipe.onclick();assert.deepStrictEqual(__S().favs,['desu']);assert(/Click again/.test(els.wipe.textContent));
    els.wipe.onclick();assert.deepStrictEqual(__S().favs,[]);assert.strictEqual(__S().key,'');assert(!localStorage._s['furnacewatch.v1']||!JSON.parse(localStorage._s['furnacewatch.v1']).key);});
  check('OVER explains why overtime.io shows a higher, live burned figure',()=>assert(/overtime\.io shows a live estimate that keeps rising between burns/.test(html)));
+  check('shared links show the card with the furnace logo (1200x630, file in the repo)',()=>{const m=html.match(/property="og:image" content="https:\/\/tokenfurnace\.org\/([^"]+)"/);assert(m&&fs.existsSync(path.join(__dirname,'..',m[1])));assert(/name="twitter:card" content="summary_large_image"/.test(html));const b=fs.readFileSync(path.join(__dirname,'..',m[1]));assert.strictEqual(b.readUInt32BE(16),1200);assert.strictEqual(b.readUInt32BE(20),630);});
 console.log(failures?failures+' check(s) failed':'All checks passed');process.exit(failures?1:0);
 },20);
