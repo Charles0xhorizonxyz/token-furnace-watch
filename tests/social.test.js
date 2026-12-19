@@ -1,6 +1,6 @@
 // Checks the daily social post (tools/social.js): X's OAuth 2.0 token refresh, the 280-character limit, escaping for Telegram,
 // and which deposit moves make a line. No network. Run: node tests/social.test.js
-const assert=require('assert'),{compose,depMove,xLen,sendX,dailyFile}=require('../tools/social.js');
+const assert=require('assert'),{compose,depMove,xLen,sendX,sendTelegram,dailyFile}=require('../tools/social.js');
 let failures=0;const check=(name,fn)=>{try{fn();console.log('ok    '+name);}catch(e){failures++;console.log('FAIL  '+name+' - '+e.message);}};
 
 
@@ -74,5 +74,9 @@ function mockX(tokenReply){const log=[];globalThis.fetch=async(url,o)=>{log.push
     const log=mockX({body:{access_token:'AT',refresh_token:'RT9'}});
     await assert.rejects(sendX('hello',{clientId:'c',clientSecret:'s',refresh:'RT8',save:async()=>{throw new Error('save failed');}}),/save failed/);
     assert.strictEqual(log.length,1);});
+  await acheck('Telegram: the site\'s share card (the logo picture) shows under the post, not a token page preview',async()=>{
+    let body;globalThis.fetch=async(u,o)=>{body=JSON.parse(o.body);return {ok:true,status:200,json:async()=>({ok:true})};};
+    await sendTelegram('hi');assert.deepStrictEqual(body.link_preview_options,{url:'https://tokenfurnace.org/',prefer_large_media:true,show_above_text:false});
+    assert(!('disable_web_page_preview' in body));});
   console.log(failures?failures+' check(s) failed':'All checks passed');process.exit(failures?1:0);
 })();

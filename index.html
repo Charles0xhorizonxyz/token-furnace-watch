@@ -124,10 +124,13 @@ a.tag.keytag{text-decoration:none;cursor:pointer;border:1px dashed #6a4a2a}a.tag
 .hlc{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;min-width:0}
 .hlc h3{margin:0 0 8px;font-size:13px;color:var(--mute);font-weight:600;display:flex;justify-content:space-between;gap:8px}
 .hlc h3 a{color:var(--fire);text-decoration:none;font-weight:600}
+.hlc.yd{display:flex;flex-direction:column;min-height:240px}.hlc.yd .hlin{flex:1 1 0;contain:size;overflow-y:auto;scrollbar-width:none;margin-right:-6px;padding-right:6px}.hlc.yd .hlin::-webkit-scrollbar{display:none}
+.hlc.yd.more .hlin{-webkit-mask-image:linear-gradient(#000 calc(100% - 28px),transparent);mask-image:linear-gradient(#000 calc(100% - 28px),transparent)}.hlc.yd h3{align-items:baseline}.hlc.yd h3 button{color:var(--fire);font-weight:600;background:none;border:0;padding:0;font:inherit;font-size:13px;line-height:inherit;cursor:pointer}.hlc.yd .hlbig{margin:0 0 4px}.hlc.yd .hlbig .hlsub{font-size:13px;font-weight:400;margin:0 0 0 6px}
+.hlc.yd .hlin .hlline{margin:8px 0 0}
 .hlbig{font-size:28px;font-weight:700;line-height:1.15}.hlsub{color:var(--mute);font-size:13px;margin:2px 0 8px}
 .hlrow{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:6px 0;border-top:1px solid var(--line);font-size:13.5px;color:var(--ink);text-decoration:none}
-.hlrow:first-of-type{border-top:0}.hlrow:hover b{color:var(--fire)}.hlrow .r{text-align:right;color:var(--mute);white-space:nowrap}
-.hlrow .up{color:var(--ok)}.hlrow .down{color:var(--bad)}.hlline{font-size:13.5px;margin:4px 0}.hlline a{color:var(--ink)}
+.hlrow:first-of-type,.hlin>.hlrow:first-child{border-top:0}.hlrow .r a{color:var(--ink)}.hlrow:hover b{color:var(--fire)}.hlrow .r{text-align:right;color:var(--mute);white-space:nowrap}
+.hlrow .hlk{color:var(--mute);font-size:12.5px;margin-left:4px}.hlrow .up{color:var(--ok)}.hlrow .down{color:var(--bad)}.hlline{font-size:13.5px;margin:4px 0}.hlline a{color:var(--ink)}
 .hlmore{display:inline-block;margin-top:8px;color:var(--fire);font-size:13.5px;font-weight:600;text-decoration:none}
 .newdot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--fire);margin-left:6px;vertical-align:2px}
 .favmark{color:var(--warn);margin-left:4px;font-size:12px}
@@ -404,7 +407,7 @@ th[aria-sort] {color:var(--ink)}
   </div>
 </section>
 
-<footer class="foot note">Built by <a href="https://0xhorizon.xyz" target="_blank" rel="noopener noreferrer">0xHorizon</a> · on-chain data via your Alchemy key, public RPCs, Hyperliquid, DefiLlama, CoinGecko and DexScreener · <span id="ver">Version 0.0.10.5</span></footer>
+<footer class="foot note">Built by <a href="https://0xhorizon.xyz" target="_blank" rel="noopener noreferrer">0xHorizon</a> · on-chain data via your Alchemy key, public RPCs, Hyperliquid, DefiLlama, CoinGecko and DexScreener · <span id="ver">Version 0.0.10.7</span></footer>
 </div>
 
 <script>
@@ -772,17 +775,41 @@ function renderHl(){
   const d=DAILY.days[0],now=Date.now(),favFirst=l=>[...l.filter(x=>favSlug(x.slug)),...l.filter(x=>!favSlug(x.slug))];
   const tk=s=>TOKENS.find(t=>slug(t)===s),star=s=>favSlug(s)?'<span class="favmark" title="In your favourites">★</span>':'';
   const mine=(DAILY.latest||[]).filter(x=>favSlug(x.slug));
-  const c1=`<div class="hlc"><h3><span>Yesterday · ${esc(dayLbl(d.day))}</span></h3>
-    <div class="hlbig">${d.total&&d.total.usd?esc(usd(d.total.usd)):'–'}</div><div class="hlsub">burned across ${d.total?d.total.n:0} token${d.total&&d.total.n===1?'':'s'}</div>
-    ${postBody(d,true)}
-    ${mine.length?'<p class="hlline"><b>Your tokens:</b> '+mine.slice(0,3).map(x=>`<a href="#${esc(x.slug)}">${esc(x.sym)}</a> ${esc(fm(x.amount))}`).join(' · ')+'</p>':''}
-    ${DAILY.days.length>1?`<div class="hlfoot"><button id="hlPastBtn" aria-expanded="${hlPastOpen}" aria-controls="hlPast">Past days ${hlPastOpen?'▴':'▾'}</button></div>`:''}</div>`;
+  const c1=`<div class="hlc yd"><h3><span>Yesterday · ${esc(dayLbl(d.day))}</span>${DAILY.days.length>1?`<button id="hlPastBtn" aria-expanded="${hlPastOpen}" aria-controls="hlPast">Past days ${hlPastOpen?'▴':'▾'}</button>`:''}</h3>
+    <div class="hlbig">${d.total&&d.total.usd?esc(usd(d.total.usd)):'–'}<span class="hlsub">burned across ${d.total?d.total.n:0} token${d.total&&d.total.n===1?'':'s'}</span></div>
+    <div class="hlin">${postRows(d)}
+    ${mine.length?'<p class="hlline"><b>Your tokens:</b> '+mine.slice(0,3).map(x=>`<a href="#${esc(x.slug)}">${esc(x.sym)}</a> ${esc(fm(x.amount))}`).join(' · ')+'</p>':''}</div></div>`;
   const c2=`<div class="hlc"><h3><span>Latest burns</span></h3>${favFirst(DAILY.latest||[]).slice(0,6).map(x=>{const t=tk(x.slug),a=t&&analyse(t);
     return `<a class="hlrow" href="#${esc(x.slug)}"><span><b>${esc(x.sym)}</b>${star(x.slug)}${t&&isNew(t,a)?'<span class="newdot" title="Burned since your last visit"></span>':''}</span><span class="r">${esc(fm(x.amount))}${x.usd?' · '+esc(usd(x.usd)):''} · ${esc(dayAgo(x.day))}</span></a>`;}).join('')}</div>`;
   const c3=`<div class="hlc"><h3><span>Deposit moves · 24h</span></h3>${favFirst(DAILY.moves||[]).slice(0,6).map(x=>
     `<a class="hlrow" href="#${esc(x.slug)}"><span><b>${esc(x.sym)}</b>${star(x.slug)}</span><span class="r">${esc(usd(x.now))} · <span class="${x.now>=x.prev?'up':'down'}">${esc(moveTxt(x))}</span></span></a>`).join('')}</div>`;
+  // the board redraws these cards while it loads: keep where the reader had scrolled the Yesterday card
+  const old=el.querySelector&&el.querySelector('.yd .hlin'),top=old?old.scrollTop:0;
   el.innerHTML=c1+c2+c3;el.hidden=false;
+  // a soft fade at the bottom when the Yesterday card has more to scroll
+  const yd=el.querySelector&&el.querySelector('.yd'),inn=yd&&yd.querySelector('.hlin');
+  if(inn){if(top)inn.scrollTop=top;const f=()=>yd.classList.toggle('more',inn.scrollHeight-inn.scrollTop-inn.clientHeight>4);f();inn.onscroll=f;if(window.requestAnimationFrame)requestAnimationFrame(f);}
   const b=$('hlPastBtn');if(b)b.onclick=()=>{hlPastOpen=!hlPastOpen;renderHl();renderPast();if(hlPastOpen)$('hlPast').scrollIntoView({block:'nearest'});};
+}
+// The Yesterday card: one short row per item, like the other two cards; the full sentences stay in Past days and the posts.
+// Records from 19 Dec 2026 on carry the figures; older ones only the sentence, so those are read back from it.
+function burnFig(x){
+  const $=v=>x.price?' · '+usd(Math.abs(v)*x.price):'';
+  if(x.kind==='gap')return x.since!=null?x.since+' days since the last':'';
+  if(x.kind==='burn'&&x.burned>0)return fm(x.burned)+$(x.burned);
+  if(x.kind==='steady'&&x.net!=null)return (x.net<0?fm(-x.net)+' minted':fm(x.net))+$(x.net);
+  const m=String(x.text||'').match(/([\d.,]+[KMBT]?) \S+ (?:net )?burned|grew ([\d.,]+[KMBT]?)/),u=String(x.text||'').match(/\((\$[^)]+)\)/);
+  return m?(m[1]||m[2]+' minted')+(u?' · '+u[1]:''):'';
+}
+function postRows(d){
+  const row=(href,l,r)=>`<a class="hlrow" href="#${esc(href)}"><span>${l}</span><span class="r">${r}</span></a>`;
+  const b=d.burns.length?d.burns.map(x=>row(x.slug,`<b>${esc(x.sym)}</b> <span class="hlk">${esc(x.label)}</span>`,esc(burnFig(x)))).join('')
+    :'<div class="hlrow"><span class="hlk" style="margin:0">Quiet day: every burn within its usual range</span></div>';
+  const dp=d.deposits.length?d.deposits.map(x=>row(x.slug,`<b>${esc(x.sym)}</b> <span class="hlk">deposits</span>`,
+    esc(usd(x.now))+(x.prev>0?` · <span class="${x.now>=x.prev?'up':'down'}">${esc(moveTxt(x))}</span>`:' · '+esc(x.why[0]||'')))).join('')
+    :'<div class="hlrow"><span class="hlk" style="margin:0">Deposits: no big moves (all within ±10%)</span></div>';
+  const ld=d.leaders&&d.leaders.length?'<div class="hlrow"><span class="hlk" style="margin:0">Net burn / yr</span><span class="r">'+d.leaders.map(l=>`<a href="#${esc(l.slug)}">${esc(l.sym)}</a> ${fmt(l.yr,1)}%`).join(' · ')+'</span></div>':'';
+  return `${b}${dp}${ld}`;
 }
 function postBody(d,card){
   const ul=card?'<ul class="hlul">':'<ul>';

@@ -2,7 +2,7 @@
 
 Rewrite this file at the end of every session.
 
-Last updated: 2026-12-19 by the Token Furnace session (after the twenty-second publish).
+Last updated: 2026-12-19 by the Token Furnace session (after the twenty-third publish).
 
 ## Done
 
@@ -148,13 +148,16 @@ Last updated: 2026-12-19 by the Token Furnace session (after the twenty-second p
   1200×630) through `og:` / `twitter:` tags; checked live (page tags and image served). Daily posts don't show it: X has no
   link, Telegram previews are off.
 - Twenty-second publish (2026-12-19, 1ad8c21): Sector column (`SECTORS`), version in the footer, 0.0.10.3. Checked live.
+- Twenty-third publish (2026-12-19, 4c05bb2): X post gives figures for each burn (amount, dollars, ×/vs a typical day);
+  version 0.0.10.5. Checked live. First real post with figures: 2026-12-20 07:15 UTC.
 
 ## On dev, not published (preview: double-click preview.cmd → http://localhost:8080/)
 
-- Version 0.0.10.5.
-- X post gives figures: "#BONK: unusually high burn, 3.34B burned ($6.9K), 11× a typical day" (typical day = median of
-  the previous 90; low days read "vs 25.0K on a typical day"; burn day gives the amount; overdue gives days since and the usual gap).
-  If the lines pass 280 characters, the comparisons go first, then whole lines. `reading()` now also returns burned, minted, mid, since, gap.
+- Version 0.0.10.7.
+- Telegram post shows the site's share card under it (`link_preview_options`, url = the site, large picture, below the text).
+- Yesterday card: one short row per item (`postRows()`, `burnFig()`), like the other two cards; total on one line, Past days
+  beside the title. It never sets the row height (`.hlin` has `contain:size`): it takes the other cards' height and scrolls
+  inside, no visible bar, a fade when more is below, scroll position kept while the board loads. Full sentences stay in Past days.
 
 ## Not checked
 

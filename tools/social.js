@@ -128,7 +128,9 @@ const xLen=s=>[...s].reduce((n,c)=>n+(c.codePointAt(0)>0x2fff?2:1),0);
 // ---- sending ----
 async function sendTelegram(text){
   const r=await fetch('https://api.telegram.org/bot'+E.TELEGRAM_BOT_TOKEN+'/sendMessage',{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({chat_id:E.TELEGRAM_CHAT,...(E.TELEGRAM_THREAD?{message_thread_id:Number(E.TELEGRAM_THREAD)}:{}),text,parse_mode:'HTML',disable_web_page_preview:true})});
+    body:JSON.stringify({chat_id:E.TELEGRAM_CHAT,...(E.TELEGRAM_THREAD?{message_thread_id:Number(E.TELEGRAM_THREAD)}:{}),text,parse_mode:'HTML',
+      // the site's share card under the post (the logo picture), not a preview of the first token link in the text
+      link_preview_options:{url:SITE,prefer_large_media:true,show_above_text:false}})});
   const j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)throw new Error('Telegram '+r.status+' '+(j.description||''));
 }
 // X, OAuth 2.0 (apps made since Dec 2026 can't use OAuth 1.0a). The access token lasts ~2 hours, so each run trades the
@@ -168,7 +170,7 @@ function dailyFile(prev,d,{day,date,withKey,now=Date.now()}){
   const days=[rec,...((prev&&prev.days)||[]).filter(x=>x.day!==day)].sort((a,b)=>b.day.localeCompare(a.day)).slice(0,30);
   return {generated:new Date(now).toISOString(),withKey,latest:d.latest.slice(0,12),moves:d.moves,last:d.last,days};
 }
-module.exports={dailyFile,compose,depMove,xLen,xAccess,sendX};
+module.exports={dailyFile,compose,depMove,xLen,xAccess,sendX,sendTelegram};
 
 if(require.main===module)(async()=>{
   const key=(E.ALCHEMY_KEY||'').trim(),api=loadPage(key);
