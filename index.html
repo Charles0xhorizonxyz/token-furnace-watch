@@ -404,7 +404,7 @@ th[aria-sort] {color:var(--ink)}
   </div>
 </section>
 
-<footer class="foot note">Built by <a href="https://0xhorizon.xyz" target="_blank" rel="noopener noreferrer">0xHorizon</a> · on-chain data via your Alchemy key, public RPCs, Hyperliquid, DefiLlama, CoinGecko and DexScreener · <span id="ver">Version 0.0.10.3</span></footer>
+<footer class="foot note">Built by <a href="https://0xhorizon.xyz" target="_blank" rel="noopener noreferrer">0xHorizon</a> · on-chain data via your Alchemy key, public RPCs, Hyperliquid, DefiLlama, CoinGecko and DexScreener · <span id="ver">Version 0.0.10.5</span></footer>
 </div>
 
 <script>
@@ -1158,10 +1158,10 @@ function reading(t,a,day){
   const d=get(day),net=d[0]-d[1],sym=t.sym,mint=t.src==='supply'?'issued':'minted',val=v=>a.price?' ('+usd(v*a.price)+')':'';
   const pace=a.trend!=null?' 30-day pace '+trendTxt(a.trend)+'.':'';
   const steady=t.cont||t.src==='supply'||t.src==='deadbal'||prev.filter(x=>x[0]>0||x[1]>0).length>=prev.length/2;
-  const B=BARS;let p=null,label,cls,notable=false,text;
+  const B=BARS;let p=null,label,cls,notable=false,text,mid=null,since=null;
   if(steady){
     const nets=prev.map(x=>x[0]-x[1]).sort((x,y)=>x-y),below=nets.filter(x=>x<net).length,same=nets.filter(x=>x===net).length;
-    p=Math.round(100*(below+same/2)/nets.length);const mid=nets[nets.length>>1];
+    p=Math.round(100*(below+same/2)/nets.length);mid=nets[nets.length>>1];
     notable=p>=97||p<=3;
     [label,cls]=p>=97?['unusually high','t-ok']:p<=3?['unusually low','t-bad']:p>=B.hi?['above usual','t-ok']:p<=B.lo?['below usual','t-warn']:['usual','t-mute'];
     const what=net<0?`Supply grew ${fm(-net)} ${sym}${val(-net)}: ${fm(d[0])} burned, ${fm(d[1])} ${mint}.`:d[1]>0?`${fm(net)} ${sym} net burned${val(net)}: ${fm(d[0])} burned, ${fm(d[1])} ${mint}.`:`${fm(d[0])} ${sym} burned${val(d[0])}.`;
@@ -1172,13 +1172,14 @@ function reading(t,a,day){
     [label,cls]=['burn day','t-ok'];
     text=`${fm(d[0])} ${sym} burned${val(d[0])}${d[1]>0?', '+fm(d[1])+' '+mint:''}. ${p==null?'First burn in the past year.':'Bigger than '+fmt(p,0)+'% of its '+sizes.length+' other burns this year.'}`;
   }else{
-    const ks=Object.keys(a.D).filter(k=>k<day&&a.D[k][0]>0).sort(),last=ks[ks.length-1],since=last?Math.round((T-Date.parse(last+'T00:00:00Z'))/DAY):null,g=a.gap||null,due=g?Math.max(2*g,3):null;
+    const ks=Object.keys(a.D).filter(k=>k<day&&a.D[k][0]>0).sort(),last=ks[ks.length-1];since=last?Math.round((T-Date.parse(last+'T00:00:00Z'))/DAY):null,g=a.gap||null,due=g?Math.max(2*g,3):null;
     const over=since!=null&&due!=null&&since>due;notable=over&&since-1<=due; // the first overdue day
     [label,cls]=over?['overdue','t-warn']:['no burn','t-mute'];
     text=`No burn${d[1]>0?'; '+fm(d[1])+' '+sym+' '+mint:''}. ${since==null?'No burn in the past year.':'Last one '+since+(since===1?' day':' days')+' earlier'+(g?'; usually every '+fmt(g,0)+' days.':'.')}`;
   }
   if(estTxt(t))text+=' Figures '+estTxt(t)+'.'; // revenue-based amounts say so, on the site and on the phone
-  return {t,day,p,label,cls,notable,text,net,kind:steady?'steady':d[0]>0?'burn':'gap',key:slug(t)+'|'+day};
+  // the figures too, so a short post (X) can quote them: the day's amounts and a typical day (median of the previous 90)
+  return {t,day,p,label,cls,notable,text,net,burned:d[0],minted:d[1],mid,since,gap:a.gap||null,kind:steady?'steady':d[0]>0?'burn':'gap',key:slug(t)+'|'+day};
 
 }
 

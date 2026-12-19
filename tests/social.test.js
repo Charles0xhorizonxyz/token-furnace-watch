@@ -12,6 +12,24 @@ const P=compose(many,{date:'14 Dec 2026',usd});
 check('the X post stays within 280 characters, keeps the leaders, and tags each token with a hashtag',()=>{assert(xLen(P.x)<=280,xLen(P.x));assert(/Net burn\/yr: #PUMP 19\.3%/.test(P.x));assert(/^#TOK0: burn day$/m.test(P.x));assert(!/https?:\/\//.test(P.x),'no link');});
 check('the Telegram post ends with one hashtag per token, without repeats',()=>{assert(/\n#TOK0 #TOK1 [^\n]*#ASTER #PUMP #OVER #BONK\n/.test(P.telegram));assert.strictEqual((P.telegram.match(/#ASTER\b/g)||[]).length,1);});
 check('the Telegram post escapes names and links each token, deposits included, to its page',()=>{assert(/<a href="https:\/\/tokenfurnace\.org\/#aster">Aster &lt;deposits&gt;<\/a>/.test(P.telegram)&&!/<deposits>/.test(P.telegram));assert(/<a href="https:\/\/tokenfurnace\.org\/#tok0">TOK0<\/a>: Burn day/.test(P.telegram));});
+{const k=v=>v>=1e9?(v/1e9).toFixed(2)+'B':v>=1e6?(v/1e6).toFixed(2)+'M':v>=1e3?(v/1e3).toFixed(1)+'K':String(Math.round(v)),$=v=>'$'+k(v);
+ const B=(o)=>({slug:'x',text:'.',...o});
+ const d={burns:[B({sym:'BONK',label:'unusually high',kind:'steady',net:1.21e9,burned:1.21e9,minted:0,mid:3.9e8,price:2.5e-5}),
+   B({sym:'FLIP',label:'unusually low',kind:'steady',net:2100,burned:2100,minted:0,mid:25000,price:0.23}),
+   B({sym:'GNS',label:'unusually low',kind:'steady',net:-50200,burned:1000,minted:51200,mid:8000,price:1.6}),
+   B({sym:'DESU',label:'burn day',kind:'burn',net:5e7,burned:5e7,minted:0,price:0.0143}),
+   B({sym:'BGB',label:'overdue',kind:'gap',net:0,burned:0,minted:0,since:190,gap:91,price:5})],deposits:[],leaders:[{t:{sym:'DESU'},yr:56.8}]};
+ const X=compose({...d,burns:d.burns.slice(0,3)},{date:'18 Dec 2026',usd:$,fm:k}).x+'\n'+compose({...d,burns:d.burns.slice(3)},{date:'18 Dec 2026',usd:$,fm:k}).x;
+ check('X lines give the figures, not only "unusually high / low"',()=>{
+  assert(/^#BONK: unusually high burn, 1\.21B burned \(\$30\.3K\), 3\.1× a typical day$/m.test(X),X);
+  assert(/^#FLIP: unusually low burn, 2\.1K burned \(\$483\) vs 25\.0K on a typical day$/m.test(X),X);
+  assert(/^#GNS: unusually low burn, 50\.2K net minted \(\$80\.3K\) vs 8\.0K on a typical day$/m.test(X),X);
+  assert(/^#DESU: burn day, 50\.00M burned \(\$715\.0K\)$/m.test(X),X);
+  assert(/^#BGB: overdue, last burn 190 days ago, usually every 91$/m.test(X),X);});
+ const many2={burns:Array.from({length:4},(_,i)=>B({sym:'TOK'+i,label:'unusually high',kind:'steady',net:1.21e9,burned:1.21e9,minted:0,mid:3.9e8,price:2.5e-5})),deposits:[],leaders:[{t:{sym:'DESU'},yr:56.8}]};
+ const Y=compose(many2,{date:'18 Dec 2026',usd:$,fm:k}).x;
+ check('a long day drops the comparisons before dropping any token, and keeps the figures',()=>{assert(xLen(Y)<=280,xLen(Y));assert(/^#TOK3: unusually high burn, 1\.21B burned \(\$30\.3K\)$/m.test(Y),Y);assert(!/typical/.test(Y));assert(/Net burn\/yr/.test(Y));});
+}
 const quiet=compose({burns:[],deposits:[],leaders:[]},{date:'14 Dec 2026',usd});
 check('a quiet day still posts, and says so',()=>{assert(/Quiet day/.test(quiet.telegram)&&/Quiet day/.test(quiet.x));assert(!/Net burn per year/.test(quiet.telegram),'no leaders without a key');});
 

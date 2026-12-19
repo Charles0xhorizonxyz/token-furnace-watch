@@ -42,7 +42,8 @@ async function collect(api,{withKey}){
     const a=api.analyse(t);if(!a||!a.has)continue;
     if(a.yr!=null&&isFinite(a.yr))ranked.push({t,yr:a.yr});
     const day=api.dkey(now-(t.src==='llama'?2:1)*DAY),R=api.reading(t,a,day); // the same day as the phone readings
-    if(R&&R.notable)burns.push({sym:t.sym,label:R.label,text:firstSentence(R.text),slug:api.slug(t)});
+    if(R&&R.notable)burns.push({sym:t.sym,label:R.label,text:firstSentence(R.text),slug:api.slug(t),
+      kind:R.kind,net:R.net,burned:R.burned,minted:R.minted,mid:R.mid,since:R.since,gap:R.gap,price:a.price||null});
     // for the site's highlights: what burned on that day, and each token's latest burn
     const D=a.D,price=a.price,bd=D[day];
     if(bd&&bd[0]>0){total.n++;if(price)total.usd+=bd[0]*price;}
@@ -82,7 +83,19 @@ const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'
 const LBL={'unusually high':'Unusually high burn','unusually low':'Unusually low burn','burn day':'Burn day','overdue':'Overdue'};
 // A token's hashtag (#BONK): on X and Telegram it links to every post about it.
 const tag=sym=>'#'+String(sym).replace(/[^A-Za-z0-9_]/g,'');
-function compose(d,{date,usd}){
+// One X line per notable burn, with its figures: "#BONK: unusually high burn, 1.21B burned ($30.1K), 3.1× a typical day".
+// short=true leaves out the comparison, for days when the full lines don't fit in 280 characters.
+function xBurn(b,{usd,fm},short){
+  const head=tag(b.sym)+': '+(LBL[b.label]||b.label).toLowerCase(),$=v=>b.price?' ('+usd(Math.abs(v)*b.price)+')':'';
+  if(b.kind==='gap')return b.since!=null?head+', last burn '+b.since+' days ago'+(b.gap&&!short?', usually every '+Math.round(b.gap):''):head;
+  if(b.kind==='burn'&&b.burned>0)return head+', '+fm(b.burned)+' burned'+$(b.burned);
+  if(b.kind!=='steady'||b.net==null)return head; // an older record without figures
+  const amt=b.net<0?fm(-b.net)+' net minted':fm(b.net)+(b.minted>0?' net':'')+' burned';
+  let cmp='';if(!short&&b.mid!=null){const r=b.mid>0&&b.net>0?b.net/b.mid:0;
+    cmp=r>=2?', '+(r>=10?Math.round(r):r.toFixed(1))+'× a typical day':' vs '+(b.mid<0?fm(-b.mid)+' net minted':fm(b.mid))+' on a typical day';}
+  return head+', '+amt+$(b.net)+cmp;
+}
+function compose(d,{date,usd,fm=v=>String(Math.round(v))}){
   // "$9.96M held, −$1.49M (−13%) in a day": the balance, then the move in dollars, so a drop never reads as the balance
   const moves=x=>x.why.map(w=>/ in a day$/.test(w)&&x.prev>0?(x.now>=x.prev?'+':'−')+usd(Math.abs(x.now-x.prev))+' ('+w.replace(/ in a day$/,'')+') in a day':w);
   const head='🔥 Token Furnace · '+date;
@@ -100,11 +113,13 @@ function compose(d,{date,usd}){
   tg.push('','<a href="'+esc(SITE)+'">tokenfurnace.org</a> · on-chain data');
   // X: the same, short, each token as a hashtag; no link (the profile carries it); lines dropped from the end until it fits
   const xl=[head];
-  for(const b of d.burns)xl.push(tag(b.sym)+': '+(LBL[b.label]||b.label).toLowerCase());
+  const nb=d.burns.length;for(const b of d.burns)xl.push(xBurn(b,{usd,fm}));
   for(const x of d.deposits)xl.push(tag(x.sym)+' deposits '+usd(x.now)+', '+moves(x)[0]);
   if(!d.burns.length&&!d.deposits.length)xl.push('Quiet day: burns within their usual range, no big deposit moves.');
   if(d.leaders.length)xl.push('Net burn/yr: '+d.leaders.map(l=>tag(l.t.sym)+' '+l.yr.toFixed(1)+'%').join(' · '));
-  let x=xl.join('\n');while(xLen(x)>280&&xl.length>2){xl.splice(xl.length-(d.leaders.length?2:1),1);x=xl.join('\n');}
+  let x=xl.join('\n');
+  if(xLen(x)>280){for(let i=0;i<nb;i++)xl[i+1]=xBurn(d.burns[i],{usd,fm},true);x=xl.join('\n');} // shorter lines before dropping any
+  while(xLen(x)>280&&xl.length>2){xl.splice(xl.length-(d.leaders.length?2:1),1);x=xl.join('\n');}
   return {telegram:tg.join('\n'),x};
 }
 // X counts most emoji and CJK as 2 characters; everything else here is 1
@@ -159,7 +174,7 @@ if(require.main===module)(async()=>{
   const key=(E.ALCHEMY_KEY||'').trim(),api=loadPage(key);
   const d=await collect(api,{withKey:!!key});
   const date=new Date(Date.now()-DAY).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
-  const p=compose(d,{date,usd:api.usd});
+  const p=compose(d,{date,usd:api.usd,fm:api.fm});
   if(E.DAILY_OUT){ // the site's daily highlights (the workflow commits it); written before posting, so a failed post still updates the site
     for(const l of d.leaders)l.slug=api.slug(l.t);
     let prev=null;try{prev=JSON.parse(fs.readFileSync(E.DAILY_OUT,'utf8'));}catch(e){}

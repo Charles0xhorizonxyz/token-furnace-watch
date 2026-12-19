@@ -2,7 +2,7 @@
 
 Rewrite this file at the end of every session.
 
-Last updated: 2026-12-18 by the Token Furnace session (after the twenty-first publish).
+Last updated: 2026-12-19 by the Token Furnace session (after the twenty-second publish).
 
 ## Done
 
@@ -147,12 +147,14 @@ Last updated: 2026-12-18 by the Token Furnace session (after the twenty-first pu
 - Twenty-first publish (2026-12-18, b17504a): share card. Links to tokenfurnace.org show `brand/share-card.png` (furnace logo,
   1200×630) through `og:` / `twitter:` tags; checked live (page tags and image served). Daily posts don't show it: X has no
   link, Telegram previews are off.
+- Twenty-second publish (2026-12-19, 1ad8c21): Sector column (`SECTORS`), version in the footer, 0.0.10.3. Checked live.
 
 ## On dev, not published (preview: double-click preview.cmd → http://localhost:8080/)
 
-- Version in the footer: "Version 0.0.10.3"; the last number goes up by 1 with each round of changes here and with each publish.
-- Sector column on the leaderboard, after Chain (`SECTORS` above `TOKENS`): Perps, Betting, DEX, Launchpad, Meme, Stablecoin,
-  News, DePIN, AI, L1, Exchange. Sortable; typing a sector in the filter box (e.g. "perps") shows only those tokens.
+- Version 0.0.10.5.
+- X post gives figures: "#BONK: unusually high burn, 3.34B burned ($6.9K), 11× a typical day" (typical day = median of
+  the previous 90; low days read "vs 25.0K on a typical day"; burn day gives the amount; overdue gives days since and the usual gap).
+  If the lines pass 280 characters, the comparisons go first, then whole lines. `reading()` now also returns burned, minted, mid, since, gap.
 
 ## Not checked
 
