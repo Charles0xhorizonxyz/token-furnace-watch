@@ -212,6 +212,7 @@ th[aria-sort] {color:var(--ink)}
     <li><b>Net burn / yr</b>: the last 90 days of net burning, annualised, divided by circulating supply (total supply minus tokens in dead addresses). BNB uses the last 365 days, because its main burn comes once a quarter. A very active token whose history is still short uses the days loaded so far, and says how many.</li>
     <li><b>Trend</b> compares the daily net-burn pace of the last 30 days with the 90 days before (▲ accelerating, ▼ slowing); it is noisy for tokens that burn in large, occasional batches.</li>
     <li><b>Status</b> is <b>Regular</b> with at least 3 burns in the last year and the latest one not overdue (under twice the usual gap).</li>
+    <li><b>Sector</b>: what the protocol behind the token does (Perps = perpetual futures exchange, Betting = sports betting, L1 = a blockchain's own coin). Type a sector in the filter box, for example "perps", to see only those tokens.</li>
     <li><b>Time window</b>: most tokens use 90 days; BNB uses 365 because it burns quarterly.</li>
     <li>Click a row to open the token's page. Click a column title to sort; token amounts sort by dollar value. On a phone, swipe the table sideways to see all the columns.</li>
    </ul>
@@ -242,7 +243,7 @@ th[aria-sort] {color:var(--ink)}
   <div id="prog" class="prog" hidden><span id="progTxt"></span><span class="pbar"><i id="progBar" style="width:0"></i></span></div>
   <div id="status">Loading on-chain supply and prices…</div>
   <div class="scroll"><table id="lb"><thead><tr>
-    <th data-k="rank"><button class="sort">#</button></th><th data-k="sym"><button class="sort">Token</button></th><th data-k="st"><button class="sort">Status</button></th><th data-k="chain"><button class="sort">Chain</button></th><th data-k="yr"><button class="sort">Net burn / yr<span class="sub">% of supply</span></button></th><th data-k="trend"><button class="sort">Trend<span class="sub">30d vs prior 90d</span></button></th><th data-k="net30"><button class="sort">Net burned 30d<span class="sub">sorted by $</span></button></th><th data-k="b30"><button class="sort">Burned 30d<span class="sub">sorted by $</span></button></th><th data-k="m30"><button class="sort">Minted 30d<span class="sub">sorted by $</span></button></th><th data-k="n1y"><button class="sort">Burns 1y</button></th><th data-k="gap"><button class="sort">Rhythm</button></th><th data-k="since"><button class="sort">Last burn</button></th>
+    <th data-k="rank"><button class="sort">#</button></th><th data-k="sym"><button class="sort">Token</button></th><th data-k="st"><button class="sort">Status</button></th><th data-k="chain"><button class="sort">Chain</button></th><th data-k="sector"><button class="sort">Sector</button></th><th data-k="yr"><button class="sort">Net burn / yr<span class="sub">% of supply</span></button></th><th data-k="trend"><button class="sort">Trend<span class="sub">30d vs prior 90d</span></button></th><th data-k="net30"><button class="sort">Net burned 30d<span class="sub">sorted by $</span></button></th><th data-k="b30"><button class="sort">Burned 30d<span class="sub">sorted by $</span></button></th><th data-k="m30"><button class="sort">Minted 30d<span class="sub">sorted by $</span></button></th><th data-k="n1y"><button class="sort">Burns 1y</button></th><th data-k="gap"><button class="sort">Rhythm</button></th><th data-k="since"><button class="sort">Last burn</button></th>
   </tr></thead><tbody></tbody></table></div>
   <div id="ckWrap" hidden><p class="note" style="margin:12px 0 4px">Your checked tokens (not ranked):</p><ul class="favs" id="ckList"></ul></div>
 </div>
@@ -403,7 +404,7 @@ th[aria-sort] {color:var(--ink)}
   </div>
 </section>
 
-<footer class="foot note">Built by <a href="https://0xhorizon.xyz" target="_blank" rel="noopener noreferrer">0xHorizon</a> · on-chain data via your Alchemy key, public RPCs, Hyperliquid, DefiLlama, CoinGecko and DexScreener</footer>
+<footer class="foot note">Built by <a href="https://0xhorizon.xyz" target="_blank" rel="noopener noreferrer">0xHorizon</a> · on-chain data via your Alchemy key, public RPCs, Hyperliquid, DefiLlama, CoinGecko and DexScreener · <span id="ver">Version 0.0.10.3</span></footer>
 </div>
 
 <script>
@@ -437,6 +438,9 @@ const CHAINS={
 // Networks visitors should enable in their Alchemy app, and what each one is used for
 const NETS=[['eth','Ethereum','UNI, FLIP, RSR, BGB, USUAL, TREE, GRVT, OVER'],['bsc','BNB Smart Chain','BNB, ASTER, DESU'],['base','Base','VVV, AVNT'],['arb','Arbitrum','GNS'],['polygon','Polygon PoS','GEOD'],['sol','Solana','on-chain supply for PUMP and BONK']];
 // Curated list: burns verified on-chain as recurring (December 2026)
+// What each protocol does, shown in the Sector column (every curated token needs one; the test checks)
+const SECTORS={HYPE:'Perps',GRVT:'Perps',GNS:'Perps',AVNT:'Perps',ASTER:'Perps',PUMP:'Launchpad',BONK:'Meme',USUAL:'Stablecoin',RSR:'Stablecoin',
+  TREE:'News',GEOD:'DePIN',UNI:'DEX',CAKE:'DEX',FLIP:'DEX',VVV:'AI',OVER:'Betting',DESU:'Betting',ETH:'L1',BNB:'L1',BGB:'Exchange'};
 const TOKENS=[
   {chain:'hl',addr:'0xfefefefefefefefefefefefefefefefefefefefe',sym:'HYPE',name:'Hyperliquid',cg:'hyperliquid',cont:true,link:'https://hypurrscan.io/address/0xfefefefefefefefefefefefefefefefefefefefe',note:'The Assistance Fund buys HYPE with ~99% of trading fees, around the clock; HYPE it holds is formally counted as burned. Read from Hyperliquid\'s public API (no key needed). Daily figures come from DefiLlama\'s Hyperliquid holders revenue ÷ the day\'s HYPE price; the last ~2 weeks use the fund\'s exact trades. Staking emissions are not counted as minting.'},
   {chain:'sol',addr:'pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn',sym:'PUMP',name:'Pump.fun',src:'llama',slug:'pump.fun',gecko:'pump-fun',share:1,cont:true,link:'https://solscan.io/token/pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn',note:'Since April 2026, half of net revenue from Pump.fun, PumpSwap and Terminal buys PUMP and burns it immediately (earlier buybacks were held, then all burned in April 2026). Measured from revenue: DefiLlama daily buybacks ÷ price.'},
@@ -458,7 +462,7 @@ const TOKENS=[
   {chain:'eth',addr:'native',sym:'ETH',name:'Ethereum',src:'supply',cg:'ethereum',cont:true,label:'native coin',link:'https://ultrasound.money/',note:'Every transaction burns its base fee (and blob fees), while new ETH is issued to stakers. Net burn is the change in ETH\'s total supply (ultrasound.money). When issuance is larger than the burn, supply grows and the figure is negative.'},
   {chain:'bsc',addr:'native',sym:'BNB',name:'BNB',src:'deadbal',cg:'binancecoin',win:365,cont:true,label:'native coin · dead address',link:'https://bscscan.com/address/0x000000000000000000000000000000000000dead',note:'Two burns, both landing in the dead address: the quarterly Auto-Burn (about 1.6M BNB, set by a formula from BNB\'s price and the blocks produced) and part of every transaction fee (BEP-95). Net burn is the growth of the dead address\'s BNB balance, read day by day through your key. No new BNB is issued, so nothing is subtracted. The Auto-Burn comes once a quarter, so BNB\'s yearly figure uses the last 365 days instead of 90.'},
   {chain:'eth',addr:'0x54d2252757e1672eead234d27b1270728ff90581',sym:'BGB',name:'Bitget',cg:'bitget-token',site:'https://www.bitget.com/',note:'Quarterly burn funded by exchange profits.'}
-].map(t=>({...t,id:t.chain+':'+t.addr}));
+].map(t=>({...t,sector:SECTORS[t.sym],id:t.chain+':'+t.addr}));
 /* ---- "check any token": an ERC-20 by chain and contract, read like the curated on-chain tokens, never ranked ---- */
 const CHECK_CHAINS=['eth','base','arb','bsc','polygon','avax','op','linea','zksync','scroll','unichain','world','ink','soneium','bera','celo','gnosis'], CHECK_MAX=10;
 // Networks only "Check any token" uses: the key panel lists them as optional, and they are in the setup prompt
@@ -807,6 +811,7 @@ function sortVal(k,r){
     case 'rank':return r.rank??1e9;
     case 'sym':return r.t.sym.toLowerCase();
     case 'chain':return CHAINS[r.t.chain].name.toLowerCase();
+    case 'sector':return r.t.sector?r.t.sector.toLowerCase():null;
     case 'yr':return a.yr;
     case 'trend':return a.trend;
     case 'net30':return a.has&&p?a.net30*p:null;
@@ -839,8 +844,8 @@ const rankOrder=()=>ranked().sort((x,y)=>(x.rank??1e9)-(y.rank??1e9)||x.t.sym.lo
 function renderBoard(){
   const all=ranked();
   const q=query.trim().toLowerCase();
-  const rows=all.filter(r=>!q||[r.t.sym,r.t.name,CHAINS[r.t.chain].name,r.a.st[0],r.t.src==='llama'?'revenue':'on-chain'].join(' ').toLowerCase().includes(q));
-  const textual=k=>k==='sym'||k==='chain';
+  const rows=all.filter(r=>!q||[r.t.sym,r.t.name,CHAINS[r.t.chain].name,r.t.sector||'',r.a.st[0],r.t.src==='llama'?'revenue':'on-chain'].join(' ').toLowerCase().includes(q));
+  const textual=k=>k==='sym'||k==='chain'||k==='sector';
   // favourites stay at the top, in the chosen order; the rest follow
   rows.sort((x,y)=>{const f=isFav(y.t)-isFav(x.t);if(f)return f;const a=sortVal(sortK,x),b=sortVal(sortK,y);
     if(a==null&&b==null)return 0;if(a==null)return 1;if(b==null)return -1; // blanks always last
@@ -852,11 +857,11 @@ function renderBoard(){
     const p=a.price, w=a.yr==null?0:Math.min(100,Math.abs(a.yr)/max*100), ld=isPending(t), sk=!a.has&&ld, dash=sk?'<i class="sk" aria-hidden="true"></i>':'–';
     return `<tr tabindex="0" data-id="${esc(t.id)}" class="${t.id===S.sel?'sel':''}${lastFav?' lastfav':''}">
       <td class="rank">${rank??'–'}</td><td class="tok"><div class="tokc">${favBtn(t)}${logo(t)}<div><b>${esc(t.sym)}</b>${isNew(t,a)?'<span class="newdot" title="Burned since your last visit"></span>':''}${t.src==='llama'?'<span class="src" title="Estimated from revenue (DefiLlama), not counted from on-chain transfers">rev</span>':''}<span>${esc(t.name)}</span></div></div></td>
-      <td>${a.st[0]==='Needs key'?keyTag:`<span class="tag ${a.st[1]}"${ld&&a.has?' title="Updating"':''}>${ld?'<i class="spin" aria-hidden="true"></i>':''}${a.st[0]}</span>`}</td><td>${esc(CHAINS[t.chain].name)}</td>
+      <td>${a.st[0]==='Needs key'?keyTag:`<span class="tag ${a.st[1]}"${ld&&a.has?' title="Updating"':''}>${ld?'<i class="spin" aria-hidden="true"></i>':''}${a.st[0]}</span>`}</td><td>${esc(CHAINS[t.chain].name)}</td><td class="sector">${t.sector?esc(t.sector):'–'}</td>
       <td><div class="yield">${a.fragile?'<span class="warn" title="Large mint and burn flows nearly cancel out, so this figure is sensitive to timing">⚠</span>':''}<span class="${a.yr<0?'neg-txt':''}">${a.yr==null?dash:fmt(a.yr,a.yr!==0&&Math.abs(a.yr)<1?2:1)+'%'}</span><div class="bar ${a.yr<0?'neg':''}" style="width:${(w*0.6).toFixed(1)}px"></div></div>${estTxt(t)?`<span class="sub est">${estTxt(t)}</span>`:''}${t.win?`<span class="sub">${t.win}-day average</span>`:a.has&&a.win<89.5?`<span class="sub">${paceTxt(t,a)}</span>`:''}${savedTxt(t)?`<span class="sub stale">${savedTxt(t)}</span>`:''}</td>
       <td class="${trendCls(a.trend)}">${sk?dash:trendTxt(a.trend)}</td>
       <td class="${a.net30<0?'neg-txt':''}">${a.has?fm(a.net30):dash}<span class="sub">${a.has&&p?usd(a.net30*p):''}</span>${a.has&&a.w30<29.5?`<span class="sub">${w30Txt(a)}</span>`:''}</td>
-      <td>${a.has?fm(a.b30):dash}<span class="sub">${a.has&&p?usd(a.b30*p):''}</span></td><td>${a.has?fm(a.m30):dash}<span class="sub">${a.has&&p&&a.m30?usd(a.m30*p):''}</span></td><td>${a.has&&!t.cont?fmt(a.n1y):dash}</td><td>${sk?dash:gapTxt(a.gap,a.perDay,t.cont)}</td><td>${sk?dash:agoTxt(a.since)}</td></tr>`;}).join('')||`<tr><td colspan="12" class="empty">No token matches “${esc(query)}”.</td></tr>`;
+      <td>${a.has?fm(a.b30):dash}<span class="sub">${a.has&&p?usd(a.b30*p):''}</span></td><td>${a.has?fm(a.m30):dash}<span class="sub">${a.has&&p&&a.m30?usd(a.m30*p):''}</span></td><td>${a.has&&!t.cont?fmt(a.n1y):dash}</td><td>${sk?dash:gapTxt(a.gap,a.perDay,t.cont)}</td><td>${sk?dash:agoTxt(a.since)}</td></tr>`;}).join('')||`<tr><td colspan="13" class="empty">No token matches “${esc(query)}”.</td></tr>`;
 }
 
 /* ---- detail ---- */
@@ -1607,7 +1612,7 @@ renderNets();
 const pick=tr=>{const t=TOKENS.find(x=>x.id===tr.dataset.id);if(t)go('#'+slug(t));};
 $('lb').onclick=e=>{
   const th=e.target.closest('th[data-k]');
-  if(th){const k=th.dataset.k;if(k===sortK)sortDir=-sortDir;else{sortK=k;sortDir=(k==='rank'||k==='sym'||k==='chain'||k==='since'||k==='gap'||k==='st')?1:-1;}renderBoard();th.querySelector('button').focus();return;}
+  if(th){const k=th.dataset.k;if(k===sortK)sortDir=-sortDir;else{sortK=k;sortDir=(k==='rank'||k==='sym'||k==='chain'||k==='sector'||k==='since'||k==='gap'||k==='st')?1:-1;}renderBoard();th.querySelector('button').focus();return;}
   if(e.target.closest('a.keytag'))return; // "Needs key" goes to the key box
   if(e.target.closest('[data-fav]'))return; // the star is handled below, without opening the token
   const tr=e.target.closest('tr[data-id]');if(tr)pick(tr);};

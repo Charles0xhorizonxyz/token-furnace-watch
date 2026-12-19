@@ -159,6 +159,8 @@ check('phone layout: nothing pinned (all columns scroll), filter box on its own 
  check('sort by token name A→Z',()=>{click('rank');click('sym');const syms=rowsTxt().map(r=>r.split(' ')[1]);assert.deepStrictEqual(syms,[...syms].sort());});
  check('aria-sort set on the active header only',()=>{const on=els.lb.tHead.rows[0].cells.filter(c=>c.attrs['aria-sort']);assert(on.length===1&&on[0].dataset.k==='sym');});
  check('search filters by chain',()=>{els.q.oninput({target:{value:'solana'}});const syms=rowsTxt().map(r=>r.split(' ')[1]).sort();assert.deepStrictEqual(syms,['BONK','PUMP']);});
+ check('every curated token has a sector, shown in its own column after Chain',()=>{els.q.oninput({target:{value:''}});assert(__T.every(t=>t.sector),'missing: '+__T.filter(t=>!t.sector).map(t=>t.sym));assert(/data-k="chain">[\s\S]*?<\/th><th data-k="sector">/.test(html));__go('#');__renderAll();assert((els.lb.tBodies[0].innerHTML.match(/<td class="sector">/g)||[]).length===__T.length);});
+ check('search filters by sector',()=>{els.q.oninput({target:{value:'perps'}});const syms=rowsTxt().map(r=>r.split(' ')[1]).sort();assert.deepStrictEqual(syms,['ASTER','AVNT','GNS','GRVT','HYPE']);els.q.oninput({target:{value:''}});});
  check('search with no match shows a message',()=>{els.q.oninput({target:{value:'zzz'}});assert(/No token matches/.test(els.lb.tBodies[0].innerHTML));els.q.oninput({target:{value:''}});});
  check('no undefined/NaN rendered',()=>{assert(!/undefined|NaN/.test(els.lb.tBodies[0].innerHTML));assert(!/undefined|NaN/.test(els.detail.innerHTML));assert(!/undefined|NaN/.test(els.railList.innerHTML+els.tokNav.innerHTML));});
  check('every revenue-based token is labelled as an estimate on the board',()=>{const r=rowsTxt();
@@ -406,5 +408,6 @@ check('phone layout: nothing pinned (all columns scroll), filter box on its own 
    els.wipe.onclick();assert.deepStrictEqual(__S().favs,[]);assert.strictEqual(__S().key,'');assert(!localStorage._s['furnacewatch.v1']||!JSON.parse(localStorage._s['furnacewatch.v1']).key);});
  check('OVER explains why overtime.io shows a higher, live burned figure',()=>assert(/overtime\.io shows a live estimate that keeps rising between burns/.test(html)));
   check('shared links show the card with the furnace logo (1200x630, file in the repo)',()=>{const m=html.match(/property="og:image" content="https:\/\/tokenfurnace\.org\/([^"]+)"/);assert(m&&fs.existsSync(path.join(__dirname,'..',m[1])));assert(/name="twitter:card" content="summary_large_image"/.test(html));const b=fs.readFileSync(path.join(__dirname,'..',m[1]));assert.strictEqual(b.readUInt32BE(16),1200);assert.strictEqual(b.readUInt32BE(20),630);});
+  check('the footer shows the version (four numbers)',()=>assert(/<footer[^>]*>.*<span id="ver">Version \d+\.\d+\.\d+\.\d+<\/span><\/footer>/.test(html)));
 console.log(failures?failures+' check(s) failed':'All checks passed');process.exit(failures?1:0);
 },20);

@@ -2,7 +2,7 @@
 
 Rewrite this file at the end of every session.
 
-Last updated: 2026-12-15 by the Token Furnace session (after the twentieth publish).
+Last updated: 2026-12-18 by the Token Furnace session (after the twenty-first publish).
 
 ## Done
 
@@ -144,10 +144,15 @@ Last updated: 2026-12-15 by the Token Furnace session (after the twentieth publi
   - Daily readings: a "Dry run" option (prints the post and highlights with the bot's key and the time taken; sends and
   saves nothing) and a 20-minute limit, because with ALCHEMY_KEY (stored 2026-12-17 22:56 UTC) every run reads a year
   of history for all 20 tokens.
+- Twenty-first publish (2026-12-18, b17504a): share card. Links to tokenfurnace.org show `brand/share-card.png` (furnace logo,
+  1200×630) through `og:` / `twitter:` tags; checked live (page tags and image served). Daily posts don't show it: X has no
+  link, Telegram previews are off.
 
 ## On dev, not published (preview: double-click preview.cmd → http://localhost:8080/)
 
-- Share card: a link to tokenfurnace.org pasted on X or Telegram now shows a 1200×630 image with the furnace logo (`brand/share-card.png`, `og:` / `twitter:` tags). Shows only once published.
+- Version in the footer: "Version 0.0.10.3"; the last number goes up by 1 with each round of changes here and with each publish.
+- Sector column on the leaderboard, after Chain (`SECTORS` above `TOKENS`): Perps, Betting, DEX, Launchpad, Meme, Stablecoin,
+  News, DePIN, AI, L1, Exchange. Sortable; typing a sector in the filter box (e.g. "perps") shows only those tokens.
 
 ## Not checked
 

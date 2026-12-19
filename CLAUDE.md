@@ -45,7 +45,7 @@ ranked by **net burn per year as a % of circulating supply**. Owner: 0xhorizon (
 
 ## Architecture (all inside the `<script>` at the end of index.html)
 
-`TOKENS` array = the curated list (20 tokens). Each token has one of these data adapters (plus ETH and BNB, below):
+`TOKENS` array = the curated list (20 tokens); `SECTORS` above it gives each one its Sector column label (a new token needs one: a test checks). Each token has one of these data adapters (plus ETH and BNB, below):
 
 1. **On-chain EVM** (default): `alchemy_getAssetTransfers` with the visitor's key.
    - Burned = ERC-20 transfers **to** `0x…dEaD` or `0x0`. Minted = transfers **from** `0x0`. Also `DEAD_MORE`
@@ -140,6 +140,8 @@ To find new candidates: `https://api.llama.fi/overview/fees?dataType=dailyHolder
   address redirects; `CNAME` file in the repo; keep it in every publish). Publish = one squashed
   commit on `main`, founder's typed go; work on `dev`). Checked with a real key in a real browser: all 19 tokens load,
   no console errors, 360px layout OK. Phone notification confirmed on the founder's phone 2026-12-11; an iPhone (home-screen app) not yet.
+- **Version** (decided by the owner 2026-12-18): the footer shows `Version a.b.c.d` (`#ver` in index.html), started at 0.0.10.1.
+  Add 1 to the last number for each round of changes made on dev, and again on each publish (bump it on dev before squashing).
 - Current state and next steps: `docs/NOW.md`.
 
 ## Roadmap (owner's priorities, in order)
