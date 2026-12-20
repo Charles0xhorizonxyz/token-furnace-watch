@@ -130,7 +130,9 @@ a.tag.keytag{text-decoration:none;cursor:pointer;border:1px dashed #6a4a2a}a.tag
 .hlbig{font-size:28px;font-weight:700;line-height:1.15}.hlsub{color:var(--mute);font-size:13px;margin:2px 0 8px}
 .hlrow{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:6px 0;border-top:1px solid var(--line);font-size:13.5px;color:var(--ink);text-decoration:none}
 .hlrow:first-of-type,.hlin>.hlrow:first-child{border-top:0}.hlrow .r a{color:var(--ink)}.hlrow:hover b{color:var(--fire)}.hlrow .r{text-align:right;color:var(--mute);white-space:nowrap}
-.hlrow .hlk{color:var(--mute);font-size:12.5px;margin-left:4px}.hlrow .up{color:var(--ok)}.hlrow .down{color:var(--bad)}.hlline{font-size:13.5px;margin:4px 0}.hlline a{color:var(--ink)}
+.hlrow .hlk{color:var(--mute);font-size:12.5px;margin-left:4px}.hlrow .hlk.up{color:var(--ok)}.hlrow .hlk.down{color:var(--bad)}
+.hlrow .vs{font-size:12px;font-weight:600;margin-left:7px;white-space:nowrap}.hlrow .vs.up{color:var(--ok)}.hlrow .vs.down{color:var(--bad)}.hlrow .vs.flat{color:var(--mute);font-weight:400}.hlvs{font-weight:400}
+.hlrow .up{color:var(--ok)}.hlrow .down{color:var(--bad)}.hlline{font-size:13.5px;margin:4px 0}.hlline a{color:var(--ink)}
 .hlmore{display:inline-block;margin-top:8px;color:var(--fire);font-size:13.5px;font-weight:600;text-decoration:none}
 .newdot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--fire);margin-left:6px;vertical-align:2px}
 .favmark{color:var(--warn);margin-left:4px;font-size:12px}
@@ -407,7 +409,7 @@ th[aria-sort] {color:var(--ink)}
   </div>
 </section>
 
-<footer class="foot note">Built by <a href="https://0xhorizon.xyz" target="_blank" rel="noopener noreferrer">0xHorizon</a> · on-chain data via your Alchemy key, public RPCs, Hyperliquid, DefiLlama, CoinGecko and DexScreener · <span id="ver">Version 0.0.10.7</span></footer>
+<footer class="foot note">Built by <a href="https://0xhorizon.xyz" target="_blank" rel="noopener noreferrer">0xHorizon</a> · on-chain data via your Alchemy key, public RPCs, Hyperliquid, DefiLlama, CoinGecko and DexScreener · <span id="ver">Version 0.0.10.9</span></footer>
 </div>
 
 <script>
@@ -779,8 +781,8 @@ function renderHl(){
     <div class="hlbig">${d.total&&d.total.usd?esc(usd(d.total.usd)):'–'}<span class="hlsub">burned across ${d.total?d.total.n:0} token${d.total&&d.total.n===1?'':'s'}</span></div>
     <div class="hlin">${postRows(d)}
     ${mine.length?'<p class="hlline"><b>Your tokens:</b> '+mine.slice(0,3).map(x=>`<a href="#${esc(x.slug)}">${esc(x.sym)}</a> ${esc(fm(x.amount))}`).join(' · ')+'</p>':''}</div></div>`;
-  const c2=`<div class="hlc"><h3><span>Latest burns</span></h3>${favFirst(DAILY.latest||[]).slice(0,6).map(x=>{const t=tk(x.slug),a=t&&analyse(t);
-    return `<a class="hlrow" href="#${esc(x.slug)}"><span><b>${esc(x.sym)}</b>${star(x.slug)}${t&&isNew(t,a)?'<span class="newdot" title="Burned since your last visit"></span>':''}</span><span class="r">${esc(fm(x.amount))}${x.usd?' · '+esc(usd(x.usd)):''} · ${esc(dayAgo(x.day))}</span></a>`;}).join('')}</div>`;
+  const c2=`<div class="hlc"><h3><span>Latest burns</span><span class="hlvs">vs usual</span></h3>${favFirst(DAILY.latest||[]).slice(0,6).map(x=>{const t=tk(x.slug),a=t&&analyse(t);
+    return `<a class="hlrow" href="#${esc(x.slug)}"><span><b>${esc(x.sym)}</b>${star(x.slug)}${vsChip(vsOf(x,t,a))}${t&&isNew(t,a)?'<span class="newdot" title="Burned since your last visit"></span>':''}</span><span class="r">${esc(fm(x.amount))}${x.usd?' · '+esc(usd(x.usd)):''} · ${esc(dayAgo(x.day))}</span></a>`;}).join('')}</div>`;
   const c3=`<div class="hlc"><h3><span>Deposit moves · 24h</span></h3>${favFirst(DAILY.moves||[]).slice(0,6).map(x=>
     `<a class="hlrow" href="#${esc(x.slug)}"><span><b>${esc(x.sym)}</b>${star(x.slug)}</span><span class="r">${esc(usd(x.now))} · <span class="${x.now>=x.prev?'up':'down'}">${esc(moveTxt(x))}</span></span></a>`).join('')}</div>`;
   // the board redraws these cards while it loads: keep where the reader had scrolled the Yesterday card
@@ -793,6 +795,23 @@ function renderHl(){
 }
 // The Yesterday card: one short row per item, like the other two cards; the full sentences stay in Past days and the posts.
 // Records from 19 Dec 2026 on carry the figures; older ones only the sentence, so those are read back from it.
+// Is this burn good news? Its size against the token's usual: net burn against a typical day (median of the 90 before) for
+// daily burners, the burn against its other burns this year for occasional ones. Worked out by the morning job (vs, in %).
+// Files written before 20 Dec 2026 have no vs: then it is worked out here, for tokens this browser has loaded
+function vsOf(x,t,a){
+  if(x.vs!=null||!t||!a||!a.has)return x;
+  if(x.day>=dkey(Date.now()))return x; // a day still running is never judged
+  const L=reading(t,a,x.day),base=L&&(L.kind==='burn'?L.burned:L.net),vs=L&&L.mid?(base-L.mid)/Math.abs(L.mid)*100:null;
+  return vs!=null&&isFinite(vs)?{...x,vs,kind:L.kind}:x;
+}
+function vsChip(x){
+  if(x.vs==null||!isFinite(x.vs))return '';
+  const v=x.vs,cls=v>=15?'up':v<=-15?'down':'flat',txt=v>=100?'▲ '+fmt(1+v/100,1)+'×':v>=15?'▲ +'+fmt(v,0)+'%':v<=-15?'▼ −'+fmt(-v,0)+'%':'≈ usual';
+  const why=(x.kind==='burn'?'Against its other burns this year':'Net burn that day against a typical day (median of the 90 before)')+': '+(v>=15?'more than usual':v<=-15?'less than usual':'about usual');
+  return `<span class="vs ${cls}" title="${esc(why)}">${txt}</span>`;
+}
+// a reading's label coloured by what it means: green for more burning than usual, red for less
+const lblCls=l=>/high|burn day/.test(l)?'up':/low|overdue/.test(l)?'down':'';
 function burnFig(x){
   const $=v=>x.price?' · '+usd(Math.abs(v)*x.price):'';
   if(x.kind==='gap')return x.since!=null?x.since+' days since the last':'';
@@ -803,7 +822,7 @@ function burnFig(x){
 }
 function postRows(d){
   const row=(href,l,r)=>`<a class="hlrow" href="#${esc(href)}"><span>${l}</span><span class="r">${r}</span></a>`;
-  const b=d.burns.length?d.burns.map(x=>row(x.slug,`<b>${esc(x.sym)}</b> <span class="hlk">${esc(x.label)}</span>`,esc(burnFig(x)))).join('')
+  const b=d.burns.length?d.burns.map(x=>row(x.slug,`<b>${esc(x.sym)}</b> <span class="hlk ${lblCls(x.label)}">${esc(x.label)}</span>`,esc(burnFig(x)))).join('')
     :'<div class="hlrow"><span class="hlk" style="margin:0">Quiet day: every burn within its usual range</span></div>';
   const dp=d.deposits.length?d.deposits.map(x=>row(x.slug,`<b>${esc(x.sym)}</b> <span class="hlk">deposits</span>`,
     esc(usd(x.now))+(x.prev>0?` · <span class="${x.now>=x.prev?'up':'down'}">${esc(moveTxt(x))}</span>`:' · '+esc(x.why[0]||'')))).join('')
@@ -1196,6 +1215,7 @@ function reading(t,a,day){
   }else if(d[0]>0){
     const lo=dkey(T-365*DAY),sizes=Object.keys(a.D).filter(k=>k<day&&k>=lo&&a.D[k][0]>0).map(k=>a.D[k][0]);
     p=sizes.length?Math.round(100*sizes.filter(x=>x<d[0]).length/sizes.length):null;notable=true;
+    if(sizes.length){const z=sizes.slice().sort((x,y)=>x-y);mid=z[z.length>>1];}
     [label,cls]=['burn day','t-ok'];
     text=`${fm(d[0])} ${sym} burned${val(d[0])}${d[1]>0?', '+fm(d[1])+' '+mint:''}. ${p==null?'First burn in the past year.':'Bigger than '+fmt(p,0)+'% of its '+sizes.length+' other burns this year.'}`;
   }else{

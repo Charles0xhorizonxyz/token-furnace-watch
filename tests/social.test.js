@@ -10,7 +10,7 @@ const many={burns:Array.from({length:12},(_,i)=>({sym:'TOK'+i,label:'burn day',t
   deposits:[{sym:'ASTER',title:'Aster <deposits>',slug:'aster',now:4e8,chg:-12,why:['−12% in a day']}],leaders:[{t:{sym:'PUMP'},yr:19.3},{t:{sym:'OVER'},yr:16.2},{t:{sym:'BONK'},yr:8.5}]};
 const P=compose(many,{date:'14 Dec 2026',usd});
 check('the X post stays within 280 characters, keeps the leaders, and tags each token with a hashtag',()=>{assert(xLen(P.x)<=280,xLen(P.x));assert(/Net burn\/yr: #PUMP 19\.3%/.test(P.x));assert(/^#TOK0: burn day$/m.test(P.x));assert(!/https?:\/\//.test(P.x),'no link');});
-check('the Telegram post ends with one hashtag per token, without repeats',()=>{assert(/\n#TOK0 #TOK1 [^\n]*#ASTER #PUMP #OVER #BONK\n/.test(P.telegram));assert.strictEqual((P.telegram.match(/#ASTER\b/g)||[]).length,1);});
+check('the Telegram post ends with one hashtag per token, without repeats',()=>{assert(/\n#TOK0 #TOK1 [^\n]*#ASTER #PUMP #OVER #BONK$/.test(P.telegram));assert.strictEqual((P.telegram.match(/#ASTER\b/g)||[]).length,1);});
 check('the Telegram post escapes names and links each token, deposits included, to its page',()=>{assert(/<a href="https:\/\/tokenfurnace\.org\/#aster">Aster &lt;deposits&gt;<\/a>/.test(P.telegram)&&!/<deposits>/.test(P.telegram));assert(/<a href="https:\/\/tokenfurnace\.org\/#tok0">TOK0<\/a>: Burn day/.test(P.telegram));});
 {const k=v=>v>=1e9?(v/1e9).toFixed(2)+'B':v>=1e6?(v/1e6).toFixed(2)+'M':v>=1e3?(v/1e3).toFixed(1)+'K':String(Math.round(v)),$=v=>'$'+k(v);
  const B=(o)=>({slug:'x',text:'.',...o});
@@ -30,6 +30,8 @@ check('the Telegram post escapes names and links each token, deposits included, 
  const Y=compose(many2,{date:'18 Dec 2026',usd:$,fm:k}).x;
  check('a long day drops the comparisons before dropping any token, and keeps the figures',()=>{assert(xLen(Y)<=280,xLen(Y));assert(/^#TOK3: unusually high burn, 1\.21B burned \(\$30\.3K\)$/m.test(Y),Y);assert(!/typical/.test(Y));assert(/Net burn\/yr/.test(Y));});
 }
+check('Telegram: no tokenfurnace.org footer when the post has token links (the card links to the site); a quiet day keeps it',()=>{
+  assert(!/on-chain data/.test(P.telegram),P.telegram);assert(/<a href="https:\/\/tokenfurnace\.org\/">tokenfurnace\.org<\/a> · on-chain data/.test(compose({burns:[],deposits:[],leaders:[]},{date:'x',usd}).telegram));});
 const quiet=compose({burns:[],deposits:[],leaders:[]},{date:'14 Dec 2026',usd});
 check('a quiet day still posts, and says so',()=>{assert(/Quiet day/.test(quiet.telegram)&&/Quiet day/.test(quiet.x));assert(!/Net burn per year/.test(quiet.telegram),'no leaders without a key');});
 
@@ -76,7 +78,8 @@ function mockX(tokenReply){const log=[];globalThis.fetch=async(url,o)=>{log.push
     assert.strictEqual(log.length,1);});
   await acheck('Telegram: the site\'s share card (the logo picture) shows under the post, not a token page preview',async()=>{
     let body;globalThis.fetch=async(u,o)=>{body=JSON.parse(o.body);return {ok:true,status:200,json:async()=>({ok:true})};};
-    await sendTelegram('hi');assert.deepStrictEqual(body.link_preview_options,{url:'https://tokenfurnace.org/',prefer_large_media:true,show_above_text:false});
+    await sendTelegram('• <a href="https://tokenfurnace.org/#flip">FLIP</a>');assert.deepStrictEqual(body.link_preview_options,{url:'https://tokenfurnace.org/#flip',prefer_large_media:true,show_above_text:false});
+    await sendTelegram('quiet');assert.strictEqual(body.link_preview_options.url,'https://tokenfurnace.org/');
     assert(!('disable_web_page_preview' in body));});
   console.log(failures?failures+' check(s) failed':'All checks passed');process.exit(failures?1:0);
 })();

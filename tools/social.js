@@ -47,9 +47,12 @@ async function collect(api,{withKey}){
     // for the site's highlights: what burned on that day, and each token's latest burn
     const D=a.D,price=a.price,bd=D[day];
     if(bd&&bd[0]>0){total.n++;if(price)total.usd+=bd[0]*price;}
-    const ks=Object.keys(D).filter(k=>D[k][0]>0).sort(),lk=ks[ks.length-1];
+    // complete days only: a day still running (today, UTC) understates the burn and can't be set against a usual day
+    const ks=Object.keys(D).filter(k=>D[k][0]>0&&k<api.dkey(now)).sort(),lk=ks[ks.length-1];
     if(lk){const ts=a.since!=null?Math.round(now-a.since*DAY):Date.parse(lk+'T23:59:59Z');
-      latest.push({sym:t.sym,slug:api.slug(t),amount:D[lk][0],usd:price?D[lk][0]*price:null,day:lk,ts});last[api.slug(t)]=ts;}
+      // vs: that burn against the token's usual, in % (the site's green / red marker); null when there is too little history
+      const L=api.reading(t,a,lk),base=L&&(L.kind==='burn'?L.burned:L.net),vs=L&&L.mid?Math.round((base-L.mid)/Math.abs(L.mid)*100):null;
+      latest.push({sym:t.sym,slug:api.slug(t),amount:D[lk][0],usd:price?D[lk][0]*price:null,day:lk,ts,vs:vs!=null&&isFinite(vs)?vs:null,kind:L?L.kind:null});last[api.slug(t)]=ts;}
   }
   latest.sort((x,y)=>y.day.localeCompare(x.day)||(y.usd||0)-(x.usd||0));
   ranked.sort((x,y)=>y.yr-x.yr);
@@ -110,7 +113,8 @@ function compose(d,{date,usd,fm=v=>String(Math.round(v))}){
   if(d.leaders.length)tg.push('','<b>Net burn per year</b>',d.leaders.map((l,i)=>(i+1)+'. '+esc(l.t.sym)+' '+l.yr.toFixed(1)+'%').join(' · '));
   const tags=[...new Set([...d.burns.map(b=>b.sym),...d.deposits.map(x=>x.sym),...d.leaders.map(l=>l.t.sym)].map(tag))];
   if(tags.length)tg.push('',tags.join(' '));
-  tg.push('','<a href="'+esc(SITE)+'">tokenfurnace.org</a> · on-chain data');
+  // The site's card under the post links to it, so no footer line; a quiet day with no token link keeps one for the card to use
+  if(!tg.some(l=>l.includes('<a href=')))tg.push('','<a href="'+esc(SITE)+'">tokenfurnace.org</a> · on-chain data');
   // X: the same, short, each token as a hashtag; no link (the profile carries it); lines dropped from the end until it fits
   const xl=[head];
   const nb=d.burns.length;for(const b of d.burns)xl.push(xBurn(b,{usd,fm}));
@@ -129,8 +133,8 @@ const xLen=s=>[...s].reduce((n,c)=>n+(c.codePointAt(0)>0x2fff?2:1),0);
 async function sendTelegram(text){
   const r=await fetch('https://api.telegram.org/bot'+E.TELEGRAM_BOT_TOKEN+'/sendMessage',{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({chat_id:E.TELEGRAM_CHAT,...(E.TELEGRAM_THREAD?{message_thread_id:Number(E.TELEGRAM_THREAD)}:{}),text,parse_mode:'HTML',
-      // the site's share card under the post (the logo picture), not a preview of the first token link in the text
-      link_preview_options:{url:SITE,prefer_large_media:true,show_above_text:false}})});
+      // the site's share card under the post (the logo picture): every link in the post is a page of the site, so any gives that card
+      link_preview_options:{url:(text.match(/<a href="([^"]+)"/)||[,SITE])[1].replace(/&amp;/g,'&'),prefer_large_media:true,show_above_text:false}})});
   const j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)throw new Error('Telegram '+r.status+' '+(j.description||''));
 }
 // X, OAuth 2.0 (apps made since Dec 2026 can't use OAuth 1.0a). The access token lasts ~2 hours, so each run trades the

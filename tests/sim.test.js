@@ -20,7 +20,7 @@ const fillsArr=[];for(let t=now-14*DAY;t<now;t+=30*60e3)fillsArr.push({coin:'@10
 global.fetch=async(u,o)=>{u=String(u);const b=o&&o.body?JSON.parse(o.body):{};
  // the morning file for the site's highlights (data/daily.json)
  if(u.startsWith('data/daily.json')){const k=n=>new Date(now-n*DAY).toISOString().slice(0,10);return {ok:true,status:200,json:async()=>({generated:new Date(now).toISOString(),withKey:true,
-   latest:[{sym:'HYPE',slug:'hype',amount:24588,usd:1.6e6,day:k(0),ts:now-3600e3},{sym:'OVER',slug:'over',amount:450000,usd:70460,day:k(9),ts:now-9*DAY}],
+   latest:[{sym:'HYPE',slug:'hype',amount:24588,usd:1.6e6,day:k(1),ts:now-3600e3},{sym:'OVER',slug:'over',amount:450000,usd:70460,day:k(9),ts:now-9*DAY}],
    moves:[{sym:'AVNT',title:'Veranta USDC vault',slug:'avnt',now:9.96e6,prev:11.45e6},{sym:'ASTER',title:'Aster deposits',slug:'aster',now:4.37e8,prev:4.33e8}],last:{over:now-9*DAY,hype:now-3600e3},
    days:[{day:k(1),date:'16 Dec 2026',total:{usd:2.4e6,n:12},burns:[{sym:'BONK',slug:'bonk',label:'unusually low',text:'130.31M BONK burned ($235).'}],
      deposits:[{sym:'AVNT',slug:'avnt',title:'Veranta USDC vault',now:9.96e6,prev:11.45e6,chg:-13,why:['−13% in a day','new 90-day low']}],leaders:[{sym:'PUMP',slug:'pump',yr:19.3}]},
@@ -95,7 +95,7 @@ global.fetch=async(u,o)=>{u=String(u);const b=o&&o.body?JSON.parse(o.body):{};
   if(b.method==='eth_call'&&b.params[0].data==='0x06fdde03')return {json:async()=>({result:abi('Test <b>Token</b>')})};}
  const d=b.params[0].data;let r='0x0';if(d==='0x313ce567')r='0x12';else if(d==='0x18160ddd')r='0x'+(10n**27n).toString(16);else if(d==='0x70a08231'+'dead000000000000000042069420694206942069'.padStart(64,'0'))r=b.params[0].to==='0x00000000000000000000000000000000000000a1'?'0x'+(4n*10n**26n).toString(16):'0x0';else if(d.startsWith('0x70a08231'))r='0x'+(10n**25n).toString(16);
  return {json:async()=>({result:r})};};
-eval(code.trim().replace(/^\{/,'').replace(/\}\s*$/,'')+';globalThis.__S=()=>S;globalThis.__depModel=depModel;globalThis.__refresh=refresh;globalThis.__an=analyse;globalThis.__T=TOKENS;globalThis.__check=checkNets;globalThis.__go=go;globalThis.__view=()=>view;globalThis.__step=step;globalThis.__order=rankOrder;globalThis.toggleHelp=toggleHelp;globalThis.__renderAll=renderAll;globalThis.__isNew=isNew;globalThis.__burnFig=burnFig;globalThis.toggleFav=toggleFav;globalThis.__reading=reading;globalThis.__notes=pushNotes;globalThis.__label=labelFor;globalThis.__ckSubmit=ckSubmit;globalThis.__ckPick=pickCoin;globalThis.__reviewUrl=reviewUrl;globalThis.__ckCheck=checkToken;globalThis.__ckIdle=()=>new Promise(ok=>{const w=()=>ckLoading.size?setTimeout(w,5):ok();w();});globalThis.__uncheck=uncheck;globalThis.__abiStr=abiStr;globalThis.__setPending=ids=>{pending=ids==null?null:new Set(ids);};globalThis.__gReset=()=>{geckoCache=null;};');
+eval(code.trim().replace(/^\{/,'').replace(/\}\s*$/,'')+';globalThis.__S=()=>S;globalThis.__depModel=depModel;globalThis.__refresh=refresh;globalThis.__an=analyse;globalThis.__T=TOKENS;globalThis.__check=checkNets;globalThis.__go=go;globalThis.__view=()=>view;globalThis.__step=step;globalThis.__order=rankOrder;globalThis.toggleHelp=toggleHelp;globalThis.__renderAll=renderAll;globalThis.__isNew=isNew;globalThis.__burnFig=burnFig;globalThis.__vsChip=vsChip;globalThis.__vsOf=vsOf;globalThis.__dkey=dkey;globalThis.toggleFav=toggleFav;globalThis.__reading=reading;globalThis.__notes=pushNotes;globalThis.__label=labelFor;globalThis.__ckSubmit=ckSubmit;globalThis.__ckPick=pickCoin;globalThis.__reviewUrl=reviewUrl;globalThis.__ckCheck=checkToken;globalThis.__ckIdle=()=>new Promise(ok=>{const w=()=>ckLoading.size?setTimeout(w,5):ok();w();});globalThis.__uncheck=uncheck;globalThis.__abiStr=abiStr;globalThis.__setPending=ids=>{pending=ids==null?null:new Set(ids);};globalThis.__gReset=()=>{geckoCache=null;};');
 const rowsTxt=()=>els.lb.tBodies[0].innerHTML.split('</tr>').filter(x=>x.includes('<td')).map(r=>r.replace(/<button class="fav[^>]*>[^<]*<\/button>/g,'').replace(/<span class="src"[^>]*>rev<\/span>/,'[rev]').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim());
 let failures=0;const check=(name,fn)=>{try{fn();console.log('ok   ',name);}catch(e){failures++;console.log('FAIL ',name,'-',e.message);}};
 setTimeout(async()=>{
@@ -391,7 +391,7 @@ check('phone layout: nothing pinned (all columns scroll), filter box on its own 
   type('');}
  check('a token without a DexScreener pair on its chain (OVER) gets its price from DefiLlama',()=>{__go('#over');const d=els.detail.innerHTML;assert(/Net burned, [^<]*<\/span><b>[^<]*<\/b><i>[^<]*· \$/.test(d),(d.match(/Net burned[^]{0,160}/)||[''])[0]);__go('#');});
  check('highlights above the board: yesterday, latest burns and deposit moves, from the morning file',()=>{__go('#');__renderAll();const h=els.hl.innerHTML;assert(!els.hl.hidden);
-   assert(/Yesterday · /.test(h)&&/\$2\.40M/.test(h)&&/burned across 12 tokens/.test(h),h);assert(/href="#bonk"><span><b>BONK<\/b> <span class="hlk">unusually low<\/span><\/span><span class="r">130\.31M · \$235<\/span>/.test(h),h);
+   assert(/Yesterday · /.test(h)&&/\$2\.40M/.test(h)&&/burned across 12 tokens/.test(h),h);assert(/href="#bonk"><span><b>BONK<\/b> <span class="hlk down">unusually low<\/span><\/span><span class="r">130\.31M · \$235<\/span>/.test(h),h);
    assert(/Latest burns/.test(h)&&/href="#over"><span><b>OVER<\/b>/.test(h)&&/450\.0K · \$70\.5K · 9 days ago/.test(h),h);
    assert(/Deposit moves · 24h/.test(h)&&/\$9\.96M · <span class="down">−\$1\.49M \(−13%\)<\/span>/.test(h),h);});
  check('favourites come first in the highlights, with a star and a "Your tokens" line',()=>{const f=__S().favs.slice();__S().favs=['over'];__renderAll();const h=els.hl.innerHTML;
@@ -410,6 +410,14 @@ check('phone layout: nothing pinned (all columns scroll), filter box on its own 
    assert.strictEqual(__burnFig({kind:'burn',burned:5e7,price:null}),'50.00M');assert.strictEqual(__burnFig({kind:'gap',since:40}),'40 days since the last');
    assert.strictEqual(__burnFig({text:'Supply grew 9.2K FLIP ($2.1K): 0 burned, 9.2K minted.'}),'9.2K minted · $2.1K');
    assert.strictEqual(__burnFig({text:'185.8K CAKE burned ($269.5K).'}),'185.8K · $269.5K');});
+ check('Latest burns: each burn says whether it is more or less than usual, in green or red',()=>{
+   assert(/<span class="vs up" title="[^"]*more than usual">▲ 2\.1×<\/span>/.test(__vsChip({vs:110,kind:'steady'})));
+   assert(/class="vs up"[^>]*>▲ \+40%</.test(__vsChip({vs:40})));assert(/class="vs down"[^>]*>▼ −35%</.test(__vsChip({vs:-35})));
+   assert(/class="vs flat"[^>]*>≈ usual</.test(__vsChip({vs:8})));assert.strictEqual(__vsChip({vs:null}),'');
+   assert(/Against its other burns this year: less than usual/.test(__vsChip({vs:-50,kind:'burn'})));
+   __go('#');__renderAll();assert(/Latest burns<\/span><span class="hlvs">vs usual<\/span>/.test(els.hl.innerHTML));
+   assert(/<b>HYPE<\/b>(<span class="favmark"[^>]*>★<\/span>)?<span class="vs (up|down|flat)"/.test(els.hl.innerHTML),'worked out in the browser when the file has none');
+   const h=__T.find(t=>t.sym==='HYPE'),x={sym:'HYPE',slug:'hype',day:__dkey(Date.now())};assert.strictEqual(__vsOf(x,h,__an(h)),x,'a day still running is never judged');});
  check('"new since your last visit" dots only for tokens that burn now and then, never for daily burners',()=>{assert(!__isNew(__T.find(t=>t.sym==='HYPE'),null));assert(!__isNew(__T.find(t=>t.sym==='PUMP'),null));});
  check('storage stays small',()=>assert(localStorage._s['furnacewatch.v1'].length<500000,'bytes='+localStorage._s['furnacewatch.v1'].length));
  check('"Clear my data" needs two clicks and then removes key, favourites and saved data',()=>{const k=__S().key;els.wipe.onclick();assert.deepStrictEqual(__S().favs,['desu']);assert(/Click again/.test(els.wipe.textContent));

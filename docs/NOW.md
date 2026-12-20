@@ -2,7 +2,7 @@
 
 Rewrite this file at the end of every session.
 
-Last updated: 2026-12-19 by the Token Furnace session (after the twenty-third publish).
+Last updated: 2026-12-19 by the Token Furnace session (after the twenty-fourth publish).
 
 ## Done
 
@@ -150,14 +150,20 @@ Last updated: 2026-12-19 by the Token Furnace session (after the twenty-third pu
 - Twenty-second publish (2026-12-19, 1ad8c21): Sector column (`SECTORS`), version in the footer, 0.0.10.3. Checked live.
 - Twenty-third publish (2026-12-19, 4c05bb2): X post gives figures for each burn (amount, dollars, ×/vs a typical day);
   version 0.0.10.5. Checked live. First real post with figures: 2026-12-20 07:15 UTC.
+- Twenty-fourth publish (2026-12-19, 476c312): Yesterday card in short rows, same height as the other two (scrolls
+  inside, no visible bar); Telegram post shows the share card. Version 0.0.10.7. Checked live. First Telegram post with the
+  card: 2026-12-20 07:15 UTC.
 
 ## On dev, not published (preview: double-click preview.cmd → http://localhost:8080/)
 
-- Version 0.0.10.7.
-- Telegram post shows the site's share card under it (`link_preview_options`, url = the site, large picture, below the text).
-- Yesterday card: one short row per item (`postRows()`, `burnFig()`), like the other two cards; total on one line, Past days
-  beside the title. It never sets the row height (`.hlin` has `contain:size`): it takes the other cards' height and scrolls
-  inside, no visible bar, a fade when more is below, scroll position kept while the board loads. Full sentences stay in Past days.
+- Version 0.0.10.9.
+- Latest burns card: a green / red marker per row against the token's usual (`vsChip()`): ▲ 2.1× / ▲ +40% / ▼ −35% /
+  ≈ usual (within ±15%). Daily burners: net burn that day vs the median of the 90 days before; occasional burners: the burn
+  vs the median of their other burns this year (`reading()` now returns that median as `mid` for burn days). The morning
+  job writes it (`latest[].vs`); older files are worked out in the browser (`vsOf()`). Rows now show complete days only
+  (a day still running understated the burn: DefiLlama's today fills in later). Yesterday card labels green / red too.
+- Telegram post: no "tokenfurnace.org · on-chain data" footer (the share card links to the site; the card now comes from the
+  first token link in the post). A quiet day without any token link keeps the footer so the card still has a link.
 
 ## Not checked
 
