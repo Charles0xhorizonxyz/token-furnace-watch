@@ -2,7 +2,7 @@
 
 Rewrite this file at the end of every session.
 
-Last updated: 2026-12-19 by the Token Furnace session (after the twenty-fourth publish).
+Last updated: 2026-12-20 by the Token Furnace session (after the twenty-fifth publish).
 
 ## Done
 
@@ -153,17 +153,19 @@ Last updated: 2026-12-19 by the Token Furnace session (after the twenty-fourth p
 - Twenty-fourth publish (2026-12-19, 476c312): Yesterday card in short rows, same height as the other two (scrolls
   inside, no visible bar); Telegram post shows the share card. Version 0.0.10.7. Checked live. First Telegram post with the
   card: 2026-12-20 07:15 UTC.
+- Twenty-fifth publish (2026-12-20, a5a5773): Latest burns green / red marker vs usual (complete days only), Yesterday
+  labels coloured, Telegram post without the footer line. Version 0.0.10.9. Checked live. Morning run 2026-12-20: Telegram
+  card shown (confirmed by the founder), X with figures (comparisons dropped to fit 280).
 
 ## On dev, not published (preview: double-click preview.cmd → http://localhost:8080/)
 
-- Version 0.0.10.9.
-- Latest burns card: a green / red marker per row against the token's usual (`vsChip()`): ▲ 2.1× / ▲ +40% / ▼ −35% /
-  ≈ usual (within ±15%). Daily burners: net burn that day vs the median of the 90 days before; occasional burners: the burn
-  vs the median of their other burns this year (`reading()` now returns that median as `mid` for burn days). The morning
-  job writes it (`latest[].vs`); older files are worked out in the browser (`vsOf()`). Rows now show complete days only
-  (a day still running understated the burn: DefiLlama's today fills in later). Yesterday card labels green / red too.
-- Telegram post: no "tokenfurnace.org · on-chain data" footer (the share card links to the site; the card now comes from the
-  first token link in the post). A quiet day without any token link keeps the footer so the card still has a link.
+- Version 0.0.10.11.
+- Telegram post: no link card and no tokenfurnace.org footer (owner, 2026-12-21); it ends with its hashtags.
+- Dust is not a burn: an occasional burner's day under 1% of its median burn this year (e.g. a speck sent to the dead address)
+  is no "burn day" in `reading()` (posts, phone readings), and is skipped in the bot's Latest burns list. Seen 2026-12-21:
+  "ASTER: Burn day. 0.00 ASTER burned ($0.00)" went out on Telegram and X.
+- Note: DefiLlama's BONK.fun holders revenue fell from ~$7.3K/day to $7-54/day since 18 Dec 2026 (BONK ▼ −99%). Real drop
+  or a broken DefiLlama adapter: worth checking against bonk.fun before trusting BONK's figures.
 
 ## Not checked
 

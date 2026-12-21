@@ -48,7 +48,9 @@ async function collect(api,{withKey}){
     const D=a.D,price=a.price,bd=D[day];
     if(bd&&bd[0]>0){total.n++;if(price)total.usd+=bd[0]*price;}
     // complete days only: a day still running (today, UTC) understates the burn and can't be set against a usual day
-    const ks=Object.keys(D).filter(k=>D[k][0]>0&&k<api.dkey(now)).sort(),lk=ks[ks.length-1];
+    // dust (under 1% of the token's median burn this year, like a speck sent to the dead address) is not a burn, as in reading()
+    const zs=Object.keys(D).filter(k=>D[k][0]>0&&k>=api.dkey(now-365*DAY)).map(k=>D[k][0]).sort((x,y)=>x-y),med=zs.length?zs[zs.length>>1]:0;
+    const ks=Object.keys(D).filter(k=>D[k][0]>0&&D[k][0]>=med/100&&k<api.dkey(now)).sort(),lk=ks[ks.length-1];
     if(lk){const ts=a.since!=null?Math.round(now-a.since*DAY):Date.parse(lk+'T23:59:59Z');
       // vs: that burn against the token's usual, in % (the site's green / red marker); null when there is too little history
       const L=api.reading(t,a,lk),base=L&&(L.kind==='burn'?L.burned:L.net),vs=L&&L.mid?Math.round((base-L.mid)/Math.abs(L.mid)*100):null;
@@ -113,8 +115,7 @@ function compose(d,{date,usd,fm=v=>String(Math.round(v))}){
   if(d.leaders.length)tg.push('','<b>Net burn per year</b>',d.leaders.map((l,i)=>(i+1)+'. '+esc(l.t.sym)+' '+l.yr.toFixed(1)+'%').join(' · '));
   const tags=[...new Set([...d.burns.map(b=>b.sym),...d.deposits.map(x=>x.sym),...d.leaders.map(l=>l.t.sym)].map(tag))];
   if(tags.length)tg.push('',tags.join(' '));
-  // The site's card under the post links to it, so no footer line; a quiet day with no token link keeps one for the card to use
-  if(!tg.some(l=>l.includes('<a href=')))tg.push('','<a href="'+esc(SITE)+'">tokenfurnace.org</a> · on-chain data');
+  // no site footer and no link card (decided by the owner 2026-12-21): the post ends with its hashtags
   // X: the same, short, each token as a hashtag; no link (the profile carries it); lines dropped from the end until it fits
   const xl=[head];
   const nb=d.burns.length;for(const b of d.burns)xl.push(xBurn(b,{usd,fm}));
@@ -133,8 +134,7 @@ const xLen=s=>[...s].reduce((n,c)=>n+(c.codePointAt(0)>0x2fff?2:1),0);
 async function sendTelegram(text){
   const r=await fetch('https://api.telegram.org/bot'+E.TELEGRAM_BOT_TOKEN+'/sendMessage',{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({chat_id:E.TELEGRAM_CHAT,...(E.TELEGRAM_THREAD?{message_thread_id:Number(E.TELEGRAM_THREAD)}:{}),text,parse_mode:'HTML',
-      // the site's share card under the post (the logo picture): every link in the post is a page of the site, so any gives that card
-      link_preview_options:{url:(text.match(/<a href="([^"]+)"/)||[,SITE])[1].replace(/&amp;/g,'&'),prefer_large_media:true,show_above_text:false}})});
+      link_preview_options:{is_disabled:true}})}); // no link card under the post
   const j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)throw new Error('Telegram '+r.status+' '+(j.description||''));
 }
 // X, OAuth 2.0 (apps made since Dec 2026 can't use OAuth 1.0a). The access token lasts ~2 hours, so each run trades the

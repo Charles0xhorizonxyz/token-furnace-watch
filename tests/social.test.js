@@ -30,8 +30,8 @@ check('the Telegram post escapes names and links each token, deposits included, 
  const Y=compose(many2,{date:'18 Dec 2026',usd:$,fm:k}).x;
  check('a long day drops the comparisons before dropping any token, and keeps the figures',()=>{assert(xLen(Y)<=280,xLen(Y));assert(/^#TOK3: unusually high burn, 1\.21B burned \(\$30\.3K\)$/m.test(Y),Y);assert(!/typical/.test(Y));assert(/Net burn\/yr/.test(Y));});
 }
-check('Telegram: no tokenfurnace.org footer when the post has token links (the card links to the site); a quiet day keeps it',()=>{
-  assert(!/on-chain data/.test(P.telegram),P.telegram);assert(/<a href="https:\/\/tokenfurnace\.org\/">tokenfurnace\.org<\/a> · on-chain data/.test(compose({burns:[],deposits:[],leaders:[]},{date:'x',usd}).telegram));});
+check('Telegram: no tokenfurnace.org footer, even on a quiet day',()=>{
+  assert(!/on-chain data/.test(P.telegram),P.telegram);assert(!/on-chain data/.test(compose({burns:[],deposits:[],leaders:[]},{date:'x',usd}).telegram));});
 const quiet=compose({burns:[],deposits:[],leaders:[]},{date:'14 Dec 2026',usd});
 check('a quiet day still posts, and says so',()=>{assert(/Quiet day/.test(quiet.telegram)&&/Quiet day/.test(quiet.x));assert(!/Net burn per year/.test(quiet.telegram),'no leaders without a key');});
 
@@ -76,10 +76,9 @@ function mockX(tokenReply){const log=[];globalThis.fetch=async(url,o)=>{log.push
     const log=mockX({body:{access_token:'AT',refresh_token:'RT9'}});
     await assert.rejects(sendX('hello',{clientId:'c',clientSecret:'s',refresh:'RT8',save:async()=>{throw new Error('save failed');}}),/save failed/);
     assert.strictEqual(log.length,1);});
-  await acheck('Telegram: the site\'s share card (the logo picture) shows under the post, not a token page preview',async()=>{
+  await acheck('Telegram: no link card under the post',async()=>{
     let body;globalThis.fetch=async(u,o)=>{body=JSON.parse(o.body);return {ok:true,status:200,json:async()=>({ok:true})};};
-    await sendTelegram('• <a href="https://tokenfurnace.org/#flip">FLIP</a>');assert.deepStrictEqual(body.link_preview_options,{url:'https://tokenfurnace.org/#flip',prefer_large_media:true,show_above_text:false});
-    await sendTelegram('quiet');assert.strictEqual(body.link_preview_options.url,'https://tokenfurnace.org/');
+    await sendTelegram('• <a href="https://tokenfurnace.org/#flip">FLIP</a>');assert.deepStrictEqual(body.link_preview_options,{is_disabled:true});
     assert(!('disable_web_page_preview' in body));});
   console.log(failures?failures+' check(s) failed':'All checks passed');process.exit(failures?1:0);
 })();
