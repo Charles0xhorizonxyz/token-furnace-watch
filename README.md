@@ -74,15 +74,19 @@ Only add tokens whose burns are recurring on-chain transfers to the dead (`0x…
 Visitors' Alchemy apps should enable Ethereum, BNB Smart Chain, Base, Arbitrum, Polygon PoS and Solana.
 The key is set on the page's **Settings** (top right, or `#settings`; old `#profile` links still work). First-time visitors without a key are invited
 to set it up there, in three steps: get a key, paste it, check the networks. The networks are checked automatically when the page opens; the "Check" button runs it again.
-HYPE, PUMP, BONK, CAKE and ETH load without a key.
+HYPE, PUMP, CAKE and ETH load without a key.
 
-## Revenue-based tokens (Solana)
+## Revenue-based tokens
 
-PUMP, BONK and CAKE are marked "rev" on the board: their burns are **estimates**, not counted transfers: DefiLlama's daily holders revenue
+PUMP and CAKE are marked "rev" on the board: their burns are **estimates**, not counted transfers: DefiLlama's daily holders revenue
 (dollars spent buying the token) times the share that is burned, divided by that day's price (DefiLlama prices).
 Circulating supply comes from CoinGecko. If the visitor's key has Solana enabled, total supply is also read on-chain.
 To add another revenue-based token, give it `src:'llama'`, the DefiLlama `slug`, the CoinGecko id (`gecko`),
 and `share` (the fraction of holders revenue that is burned).
+
+BONK was on the board until 2026-12-23. BONK.fun's buy-and-burn went from 35% of fees to 0% in December 2025 (see the timeline on
+revenue.letsbonk.fun; 51% now buys BONK for the treasury of Bonk, Inc.), but DefiLlama only corrected its split on 2026-12-18,
+so the board had been counting burns that no longer happened. It is listed under "Also burning, not on the board yet".
 
 CAKE is revenue-based because on-chain it mints ~60M a week and burns ~60M back; those near-cancelling transfers
 would swamp its real fee-funded burn (about 0.4M a week). Any on-chain token whose mints and burns nearly cancel
@@ -128,7 +132,7 @@ Each favourite gets a **reading** of its latest full day on the board ("Your fav
 ### Phone readings (the site's own notifications)
 
 In Settings, **Turn on** asks the browser for permission and subscribes it to the site's notifications (Web Push).
-Each morning the device gets the reading for each favourite that loads without a key (HYPE, ETH, PUMP, BONK, CAKE);
+Each morning the device gets the reading for each favourite that loads without a key (HYPE, ETH, PUMP, CAKE);
 three or more favourites arrive as one notification. The visitor chooses **Every day** or **Only unusual days**
 (notable readings). Tapping a notification opens the token page (or the board for a digest).
 Favourites that need an Alchemy key are named in the card and not included yet.
@@ -138,7 +142,7 @@ How it works:
 - `worker/worker.mjs`, a small Cloudflare Worker, keeps the list of subscribed devices: an anonymous push address,
   its keys, favourites and mode. No names, emails, IPs or API keys. **Turn off** deletes the entry.
 - `tools/daily.js` runs the page's own script in Node without a browser or key, reads a fixed day for every keyless
-  token (HYPE and ETH: yesterday; PUMP, BONK, CAKE: the day before, because of DefiLlama's lag), then sends each device
+  token (HYPE and ETH: yesterday; PUMP, CAKE: the day before, because of DefiLlama's lag), then sends each device
   its notifications, encrypted for that browser (RFC 8291) and signed with the site's VAPID key (RFC 8292), which only
   the GitHub job holds, so nobody else can send in the site's name. Devices the push service reports as gone are removed.
   Readings built from revenue estimates end with "Figures (partly) estimated from revenue."
@@ -153,8 +157,8 @@ GitHub pauses scheduled workflows in public repositories after 60 days without c
 ### Daily posts (Telegram group and X)
 
 After the phone readings, the same morning job runs `tools/social.js`: one post with the notable burn days of the day
-(unusually high or low, burn day, overdue), big deposit moves on the six deposits cards (±10% in a day, or a new 90-day
-high or low or all-time high reached by a move of at least 3%), and, when a key is available, the top three by net burn
+(unusually high or low, burn day, overdue), deposit moves on the six deposits cards (±1% in a day, largest in dollars
+first; a new 90-day high or low or all-time high is mentioned when the move is at least 3%), and, when a key is available, the top three by net burn
 per year. Telegram gets the full post with a link per token; X gets a version under 280 characters without links (X
 charges more for a post with a link; the profile carries the address). A quiet day still posts and says so.
 

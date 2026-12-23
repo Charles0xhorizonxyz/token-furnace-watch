@@ -235,7 +235,7 @@ th[aria-sort] {color:var(--ink)}
     <li><b>HYPE</b> lives on Hyperliquid's own chain: the HYPE held by its Assistance Fund (0xfefe…fefe) is formally counted as burned. It is read from Hyperliquid's public API and DefiLlama, with no key needed. Its daily figures are <b>partly estimated</b>: DefiLlama's holders revenue ÷ the day's price, with the fund's exact trades replacing the last ~2 weeks.</li>
     <li><b>⚠</b> next to a figure means the token mints and burns large amounts that nearly cancel out, so its net figure depends on timing; read it with care.</li>
     <li><b>CAKE</b> is estimated from revenue too: on-chain it mints about 60M a week and burns about 60M back, and the real burn (fee buybacks) is under 1% of those flows.</li>
-    <li><b>PUMP and BONK</b> (Solana, marked <span class="src">rev</span>): their burns are <b>estimated from revenue</b>, not counted from transfers — DefiLlama's daily holders revenue (the dollars spent buying the token) × the share that is burned, divided by that day's price from DefiLlama. PUMP: everything bought back is burned (since April 2026 immediately; before that it was held and burned in April 2026). BONK.fun: 50 of the 58 percentage points of fees DefiLlama counts go to buy-and-burn. Circulating supply comes from CoinGecko; with Solana enabled in your key, total supply is also read on-chain.</li>
+    <li><b>PUMP</b> (Solana, marked <span class="src">rev</span>): its burns are <b>estimated from revenue</b>, not counted from transfers — DefiLlama's daily holders revenue (the dollars spent buying the token) × the share that is burned, divided by that day's price from DefiLlama. PUMP: everything bought back is burned (since April 2026 immediately; before that it was held and burned in April 2026). Circulating supply comes from CoinGecko; with Solana enabled in your key, total supply is also read on-chain.</li>
     <li><b>ETH</b> burns base fees and blob fees inside the protocol, not by transfer, and issues new ETH to stakers. Its net burn is the change in total supply, read from ultrasound.money (no key needed); when issuance is larger than the burn, the figure is negative. The 30-day burned and issued figures match ultrasound.money's exact 30-day burn; the day-by-day split before that uses one issuance rate.</li>
     <li><b>BNB</b> burns in two ways, both into the dead address (0x…dEaD) on BNB Chain: the quarterly Auto-Burn (about 1.6M BNB each time) and part of every transaction fee. Its net burn is the growth of that address's BNB balance, read day by day through your key (BNB Chain must be enabled). BNB has no new issuance. Because one Auto-Burn would sit inside a 90-day window some days and not others, BNB's yearly figure uses the last 365 days, and it shows no trend.</li>
     <li><b>Trend</b>: daily net-burn pace over the last 30 days compared with the 90 days before.</li>
@@ -275,6 +275,7 @@ th[aria-sort] {color:var(--ink)}
   <div class="scroll"><table class="known"><thead><tr><th>Token</th><th>Chain</th><th style="text-align:left">How it burns</th><th style="text-align:left">Why it isn't ranked yet</th></tr></thead><tbody>
 
 
+    <tr><td><b>BONK</b></td><td>Solana</td><td style="text-align:left">BONK.fun fees bought and burned BONK until December 2025</td><td style="text-align:left">Those burns ended: the fees now buy BONK for a company treasury (Bonk, Inc.)</td></tr>
     <tr><td><b>AVAX</b></td><td>Avalanche</td><td style="text-align:left">Transaction fees burned</td><td style="text-align:left">New AVAX from staking rewards outweighs the burn, so supply grows</td></tr>
     <tr><td><b>TRX</b></td><td>Tron</td><td style="text-align:left">Network fees burned</td><td style="text-align:left">Tron isn't supported by Alchemy</td></tr>
     <tr><td><b>ORE</b></td><td>Solana</td><td style="text-align:left">90% of bought-back ORE is "buried"</td><td style="text-align:left">Buried ORE can be re-minted and new ORE is mined every round</td></tr>
@@ -409,7 +410,7 @@ th[aria-sort] {color:var(--ink)}
   </div>
 </section>
 
-<footer class="foot note">Built by <a href="https://0xhorizon.xyz" target="_blank" rel="noopener noreferrer">0xHorizon</a> · on-chain data via your Alchemy key, public RPCs, Hyperliquid, DefiLlama, CoinGecko and DexScreener · <span id="ver">Version 0.0.10.11</span></footer>
+<footer class="foot note">Built by <a href="https://0xhorizon.xyz" target="_blank" rel="noopener noreferrer">0xHorizon</a> · on-chain data via your Alchemy key, public RPCs, Hyperliquid, DefiLlama, CoinGecko and DexScreener · <span id="ver">Version 0.0.10.13</span></footer>
 </div>
 
 <script>
@@ -441,15 +442,14 @@ const CHAINS={
   hl:{name:'Hyperliquid',ex:'https://hypurrscan.io',exn:'Hypurrscan'},
   sol:{name:'Solana',al:'solana-mainnet',ex:'https://solscan.io',exn:'Solscan'}};
 // Networks visitors should enable in their Alchemy app, and what each one is used for
-const NETS=[['eth','Ethereum','UNI, FLIP, RSR, BGB, USUAL, TREE, GRVT, OVER'],['bsc','BNB Smart Chain','BNB, ASTER, DESU'],['base','Base','VVV, AVNT'],['arb','Arbitrum','GNS'],['polygon','Polygon PoS','GEOD'],['sol','Solana','on-chain supply for PUMP and BONK']];
+const NETS=[['eth','Ethereum','UNI, FLIP, RSR, BGB, USUAL, TREE, GRVT, OVER'],['bsc','BNB Smart Chain','BNB, ASTER, DESU'],['base','Base','VVV, AVNT'],['arb','Arbitrum','GNS'],['polygon','Polygon PoS','GEOD'],['sol','Solana','on-chain supply for PUMP']];
 // Curated list: burns verified on-chain as recurring (December 2026)
 // What each protocol does, shown in the Sector column (every curated token needs one; the test checks)
-const SECTORS={HYPE:'Perps',GRVT:'Perps',GNS:'Perps',AVNT:'Perps',ASTER:'Perps',PUMP:'Launchpad',BONK:'Meme',USUAL:'Stablecoin',RSR:'Stablecoin',
+const SECTORS={HYPE:'Perps',GRVT:'Perps',GNS:'Perps',AVNT:'Perps',ASTER:'Perps',PUMP:'Launchpad',USUAL:'Stablecoin',RSR:'Stablecoin',
   TREE:'News',GEOD:'DePIN',UNI:'DEX',CAKE:'DEX',FLIP:'DEX',VVV:'AI',OVER:'Betting',DESU:'Betting',ETH:'L1',BNB:'L1',BGB:'Exchange'};
 const TOKENS=[
   {chain:'hl',addr:'0xfefefefefefefefefefefefefefefefefefefefe',sym:'HYPE',name:'Hyperliquid',cg:'hyperliquid',cont:true,link:'https://hypurrscan.io/address/0xfefefefefefefefefefefefefefefefefefefefe',note:'The Assistance Fund buys HYPE with ~99% of trading fees, around the clock; HYPE it holds is formally counted as burned. Read from Hyperliquid\'s public API (no key needed). Daily figures come from DefiLlama\'s Hyperliquid holders revenue ÷ the day\'s HYPE price; the last ~2 weeks use the fund\'s exact trades. Staking emissions are not counted as minting.'},
   {chain:'sol',addr:'pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn',sym:'PUMP',name:'Pump.fun',src:'llama',slug:'pump.fun',gecko:'pump-fun',share:1,cont:true,link:'https://solscan.io/token/pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn',note:'Since April 2026, half of net revenue from Pump.fun, PumpSwap and Terminal buys PUMP and burns it immediately (earlier buybacks were held, then all burned in April 2026). Measured from revenue: DefiLlama daily buybacks ÷ price.'},
-  {chain:'sol',addr:'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263',sym:'BONK',name:'BONK.fun',src:'llama',slug:'bonk.fun-launchpad',gecko:'bonk',share:50/58,cont:true,link:'https://solscan.io/token/DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263',note:'Half of BONK.fun launchpad fees buy BONK and burn it. Measured from revenue: DefiLlama daily holders revenue × 50/58 (the burn share) ÷ price. BONK has a very large supply, so the yield is small.'},
   {chain:'eth',addr:'0xc4441c2be5d8fa8126822b9929ca0b81ea0de38e',sym:'USUAL',name:'Usual',cg:'usual',note:'Revenue from the USD0 stablecoin buys back and burns USUAL, almost daily.'},
   {chain:'eth',addr:'0xba25b2281214300e4e649fead9a6d6acd25f1c0a',sym:'TREE',name:'Tree News',cg:'tree-capital',note:'Buyback and burn from Tree News revenue. Many sending wallets, so some burns may come from users rather than the protocol.'},
   {chain:'polygon',addr:'0xac0f66379a6d7801d7726d5a943356a172549adb',sym:'GEOD',name:'Geodnet',cg:'geodnet',note:'Data-subscription revenue buys GEOD and burns it.'},
@@ -759,8 +759,13 @@ const agoTxt=d=>d==null?'–':d*24<1?fmt(Math.max(1,d*1440),0)+' min ago':d<1?fm
 
 /* ---- daily highlights (data/daily.json, written each morning by the job that posts to Telegram and X) ---- */
 let DAILY=null;
+// a token taken off the board (BONK, 2026-12-23) also leaves the saved days, whose figures for it were wrong
+function onBoard(j){const ok=x=>TOKENS.some(t=>slug(t)===x.slug),f=l=>(l||[]).filter(ok);
+  return {...j,latest:f(j.latest),moves:f(j.moves),days:j.days.map(d=>({...d,burns:f(d.burns),deposits:f(d.deposits),leaders:f(d.leaders)}))};}
+// the smallest deposit move the day's post counted: 1% since 23 Dec 2026, 10% before
+const depMin=d=>d.depMin||10;
 function loadDaily(){if(typeof fetch!=='function')return;
-  fetch('data/daily.json?d='+dkey(Date.now())).then(r=>r.ok?r.json():null).then(j=>{if(j&&Array.isArray(j.days)){DAILY=j;renderHl();renderPast();renderBoard();}}).catch(()=>{});}
+  fetch('data/daily.json?d='+dkey(Date.now())).then(r=>r.ok?r.json():null).then(j=>{if(j&&Array.isArray(j.days)){DAILY=onBoard(j);renderHl();renderPast();renderBoard();}}).catch(()=>{});}
 const DLBL={'unusually high':'Unusually high burn','unusually low':'Unusually low burn','burn day':'Burn day','overdue':'Overdue'};
 const favSlug=s=>S.favs.includes(s);
 // the latest burn time we know of: this browser's data or the morning file
@@ -806,6 +811,8 @@ function vsOf(x,t,a){
 }
 function vsChip(x){
   if(x.vs==null||!isFinite(x.vs))return '';
+  // more than 100% below usual is only possible when more was minted than burned: say that, a percentage means nothing there
+  if(x.vs<-100)return '<span class="vs down" title="More was minted than burned that day">▼ net minted</span>';
   const v=x.vs,cls=v>=15?'up':v<=-15?'down':'flat',txt=v>=100?'▲ '+fmt(1+v/100,1)+'×':v>=15?'▲ +'+fmt(v,0)+'%':v<=-15?'▼ −'+fmt(-v,0)+'%':'≈ usual';
   const why=(x.kind==='burn'?'Against its other burns this year':'Net burn that day against a typical day (median of the 90 before)')+': '+(v>=15?'more than usual':v<=-15?'less than usual':'about usual');
   return `<span class="vs ${cls}" title="${esc(why)}">${txt}</span>`;
@@ -826,7 +833,7 @@ function postRows(d){
     :'<div class="hlrow"><span class="hlk" style="margin:0">Quiet day: every burn within its usual range</span></div>';
   const dp=d.deposits.length?d.deposits.map(x=>row(x.slug,`<b>${esc(x.sym)}</b> <span class="hlk">deposits</span>`,
     esc(usd(x.now))+(x.prev>0?` · <span class="${x.now>=x.prev?'up':'down'}">${esc(moveTxt(x))}</span>`:' · '+esc(x.why[0]||'')))).join('')
-    :'<div class="hlrow"><span class="hlk" style="margin:0">Deposits: no big moves (all within ±10%)</span></div>';
+    :'<div class="hlrow"><span class="hlk" style="margin:0">Deposits: no big moves (all within ±'+depMin(d)+'%)</span></div>';
   const ld=d.leaders&&d.leaders.length?'<div class="hlrow"><span class="hlk" style="margin:0">Net burn / yr</span><span class="r">'+d.leaders.map(l=>`<a href="#${esc(l.slug)}">${esc(l.sym)}</a> ${fmt(l.yr,1)}%`).join(' · ')+'</span></div>':'';
   return `${b}${dp}${ld}`;
 }
@@ -834,7 +841,7 @@ function postBody(d,card){
   const ul=card?'<ul class="hlul">':'<ul>';
   const b=d.burns.length?ul+d.burns.map(x=>`<li><a href="#${esc(x.slug)}">${esc(x.sym)}</a>: ${esc(DLBL[x.label]||x.label)}. ${esc(x.text)}</li>`).join('')+'</ul>':'<p class="quiet">Quiet day: every token burned within its usual range.</p>';
   const dp=d.deposits.length?ul+d.deposits.map(x=>{const mv=x.why.map(w=>/ in a day$/.test(w)&&x.prev>0?moveTxt(x)+' in a day':w);
-    return `<li><a href="#${esc(x.slug)}">${esc(x.title)}</a>: ${esc(usd(x.now))} held, ${esc(mv.join(', '))}</li>`;}).join('')+'</ul>':'<p class="quiet">No big moves (all within ±10% on the day).</p>';
+    return `<li><a href="#${esc(x.slug)}">${esc(x.title)}</a>: ${esc(usd(x.now))} held, ${esc(mv.join(', '))}</li>`;}).join('')+'</ul>':'<p class="quiet">No big moves (all within ±'+depMin(d)+'% on the day).</p>';
   const h=card?'h4':'h3',ld=d.leaders&&d.leaders.length?`<${h}>Net burn per year</${h}><p class="hlline">`+d.leaders.map((l,i)=>`${i+1}. <a href="#${esc(l.slug)}">${esc(l.sym)}</a> ${fmt(l.yr,1)}%`).join(' · ')+'</p>':'';
   return `<${h}>Burns</${h}>${b}<${h}>Deposits</${h}>${dp}${ld}`;
 }
@@ -1297,7 +1304,7 @@ function renderPush(){
   else if(!pushSupport())msg=isIos()&&!standalone()?'On iPhone and iPad: tap Share → Add to Home Screen, open Token Furnace from there, then turn readings on.':'This browser can\'t show notifications from websites.';
   else if(Notification.permission==='denied')msg='Notifications are blocked for this site. Allow them in the browser\'s site settings, then come back here.';
   else{can=true;
-    msg=(on?(ok.length?'On for '+syms(ok)+'.':'On, but none of your favourites can be read without a key yet.'):ok.length?'One notification a morning for '+syms(ok)+'.':'Add HYPE, ETH, PUMP, BONK or CAKE to your favourites (☆) to get their readings.')
+    msg=(on?(ok.length?'On for '+syms(ok)+'.':'On, but none of your favourites can be read without a key yet.'):ok.length?'One notification a morning for '+syms(ok)+'.':'Add HYPE, ETH, PUMP or CAKE to your favourites (☆) to get their readings.')
       +(no.length?' '+syms(no)+(no.length>1?' need':' needs')+' an Alchemy key, so '+(no.length>1?'they aren\'t':'it isn\'t')+' included yet.':'');}
   $('pushMsg').textContent=msg;
   $('pushState').textContent=on&&can?(mode==='notable'?'On · unusual days':'On · every day'):'Off';$('pushState').className='tag '+(on&&can?'t-ok':'t-mute');

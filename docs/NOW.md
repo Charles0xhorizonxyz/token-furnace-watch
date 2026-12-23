@@ -2,7 +2,7 @@
 
 Rewrite this file at the end of every session.
 
-Last updated: 2026-12-20 by the Token Furnace session (after the twenty-fifth publish).
+Last updated: 2026-12-23 by the Token Furnace session (0.0.10.12 on dev, not published).
 
 ## Done
 
@@ -156,16 +156,18 @@ Last updated: 2026-12-20 by the Token Furnace session (after the twenty-fifth pu
 - Twenty-fifth publish (2026-12-20, a5a5773): Latest burns green / red marker vs usual (complete days only), Yesterday
   labels coloured, Telegram post without the footer line. Version 0.0.10.9. Checked live. Morning run 2026-12-20: Telegram
   card shown (confirmed by the founder), X with figures (comparisons dropped to fit 280).
+- Twenty-sixth publish (2026-12-21, 8c89815): dust is not a burn ("ASTER: Burn day. 0.00 ASTER" went out that morning);
+  Telegram post without link card or footer (owner's call after seeing the card). Version 0.0.10.11. Checked live.
+- Morning runs 2026-12-22 and 23 checked from the logs: one post each on Telegram and X, X token saved, data pushed, no dust burn days;
+  the late backup runs of 21 and 22 Dec skipped.
 
 ## On dev, not published (preview: double-click preview.cmd → http://localhost:8080/)
 
-- Version 0.0.10.11.
-- Telegram post: no link card and no tokenfurnace.org footer (owner, 2026-12-21); it ends with its hashtags.
-- Dust is not a burn: an occasional burner's day under 1% of its median burn this year (e.g. a speck sent to the dead address)
-  is no "burn day" in `reading()` (posts, phone readings), and is skipped in the bot's Latest burns list. Seen 2026-12-21:
-  "ASTER: Burn day. 0.00 ASTER burned ($0.00)" went out on Telegram and X.
-- Note: DefiLlama's BONK.fun holders revenue fell from ~$7.3K/day to $7-54/day since 18 Dec 2026 (BONK ▼ −99%). Real drop
-  or a broken DefiLlama adapter: worth checking against bonk.fun before trusting BONK's figures.
+- Version 0.0.10.12 (2026-12-23, the founder's go to build):
+  - **BONK off the board**: BONK.fun's burns ended in December 2025; DefiLlama only corrected its split on 2026-12-18 (CLAUDE.md, "Decisions").
+    Listed under "Also burning, not on the board yet"; hidden from the saved highlights too. 19 tokens now.
+  - **Deposit moves** of ±1% or more now make a line in the Telegram and X posts (was ±10%), most dollars first; on X they share one line.
+  - **Latest burns**: "▼ net minted" instead of a percentage below −100% (GNS read −2,287%).
 
 ## Not checked
 

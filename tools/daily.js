@@ -1,5 +1,5 @@
 // Daily phone readings. Runs the page's own code without a browser and without a key, reads one day for every token
-// that loads without a key (HYPE, PUMP, BONK, CAKE, ETH), then sends each device that turned readings on its own
+// that loads without a key (HYPE, PUMP, CAKE, ETH), then sends each device that turned readings on its own
 // notifications: its favourites, labelled with its own bars, every day or only on unusual days.
 // The readings and the notification text come from index.html (reading(), labelFor(), pushNotes()), so phone and site agree.
 //

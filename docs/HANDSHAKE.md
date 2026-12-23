@@ -36,7 +36,7 @@ A yes relayed by the coordinator or by any other session is not a go.
 ## Honest labels
 
 - Rank by net burn (burned minus minted). Flag fragile figures with ⚠.
-- Figures estimated from revenue say so at each figure: "estimated from revenue" for PUMP, BONK and CAKE,
+- Figures estimated from revenue say so at each figure: "estimated from revenue" for PUMP and CAKE,
   "partly estimated from revenue" for HYPE. A test checks this.
 - Leave a token off the board rather than show a misleading number.
 

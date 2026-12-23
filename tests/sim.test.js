@@ -22,7 +22,7 @@ global.fetch=async(u,o)=>{u=String(u);const b=o&&o.body?JSON.parse(o.body):{};
  if(u.startsWith('data/daily.json')){const k=n=>new Date(now-n*DAY).toISOString().slice(0,10);return {ok:true,status:200,json:async()=>({generated:new Date(now).toISOString(),withKey:true,
    latest:[{sym:'HYPE',slug:'hype',amount:24588,usd:1.6e6,day:k(1),ts:now-3600e3},{sym:'OVER',slug:'over',amount:450000,usd:70460,day:k(9),ts:now-9*DAY}],
    moves:[{sym:'AVNT',title:'Veranta USDC vault',slug:'avnt',now:9.96e6,prev:11.45e6},{sym:'ASTER',title:'Aster deposits',slug:'aster',now:4.37e8,prev:4.33e8}],last:{over:now-9*DAY,hype:now-3600e3},
-   days:[{day:k(1),date:'16 Dec 2026',total:{usd:2.4e6,n:12},burns:[{sym:'BONK',slug:'bonk',label:'unusually low',text:'130.31M BONK burned ($235).'}],
+   days:[{day:k(1),date:'16 Dec 2026',total:{usd:2.4e6,n:12},burns:[{sym:'PUMP',slug:'pump',label:'unusually low',text:'130.31M PUMP burned ($235).'},{sym:'BONK',slug:'bonk',label:'unusually low',text:'6.31M BONK burned ($12).'}],
      deposits:[{sym:'AVNT',slug:'avnt',title:'Veranta USDC vault',now:9.96e6,prev:11.45e6,chg:-13,why:['−13% in a day','new 90-day low']}],leaders:[{sym:'PUMP',slug:'pump',yr:19.3}]},
     {day:k(2),date:'15 Dec 2026',total:{usd:1e6,n:3},burns:[],deposits:[],leaders:[]}]})};}
  // DefiLlama protocol figures for the deposits card: Gains (with staking to leave out), Hyperliquid + HLP, Grvt failing
@@ -55,7 +55,7 @@ global.fetch=async(u,o)=>{u=String(u);const b=o&&o.body?JSON.parse(o.body):{};
    const sm=[];for(let i=400;i>=0;i--)sm.push({supply:122e6-2700*i,timestamp:new Date(Date.UTC(new Date(now).getUTCFullYear(),new Date(now).getUTCMonth(),new Date(now).getUTCDate())-i*DAY).toISOString()});
    return {ok:true,json:async()=>({since_merge:sm})};}
  if(u.includes('/coins/markets')){mktHits.push(u);if(mktFail)return {ok:false,status:429,json:async()=>({})};}
- if(u.includes('coingecko'))return {ok:true,json:async()=>[{id:'ethereum',current_price:3000,circulating_supply:122e6,total_supply:122e6},{id:'binancecoin',current_price:900,circulating_supply:131.5e6,total_supply:131.5e6},{id:'pump-fun',image:'https://coin-images.coingecko.com/coins/images/1/large/pump.jpg?1',current_price:0.0025,circulating_supply:350e9,total_supply:818e9},{id:'bonk',image:'javascript:alert(1)',current_price:0.00000195,circulating_supply:88e12,total_supply:88e12},{id:'pancakeswap-token',current_price:1.35,circulating_supply:334e6,total_supply:6.04e9}]};
+ if(u.includes('coingecko'))return {ok:true,json:async()=>[{id:'ethereum',current_price:3000,circulating_supply:122e6,total_supply:122e6},{id:'binancecoin',current_price:900,circulating_supply:131.5e6,total_supply:131.5e6},{id:'pump-fun',image:'https://coin-images.coingecko.com/coins/images/1/large/pump.jpg?1',current_price:0.0025,circulating_supply:350e9,total_supply:818e9},{id:'pancakeswap-token',image:'javascript:alert(1)',current_price:1.35,circulating_supply:334e6,total_supply:6.04e9}]};
  if(u.includes('coins.llama.fi')){const pr=[];for(let t=now-370*DAY;t<now;t+=DAY)pr.push({timestamp:Math.floor(t/1000),price:u.includes('pump')?0.0025:u.includes('0x0e09')?1.35:0.000002});return {ok:true,json:async()=>({coins:{x:{prices:pr}}})};}
  if(u.includes('llama.fi/summary')){const ch=[];for(let t=now-400*DAY;t<now-DAY;t+=DAY)ch.push([Math.floor(t/1000),u.includes('pump')?(t>now-30*DAY?600000:400000):u.includes('pancakeswap')?60000:20000]);return {ok:true,json:async()=>({totalDataChart:ch})};}
  if(u.includes('hyperliquid')){let r;
@@ -115,7 +115,7 @@ check('phone layout: nothing pinned (all columns scroll), filter box on its own 
  check('token page header does not repeat a name equal to the chain',()=>{__go('#hype');assert(!/Hyperliquid\s*·\s*Hyperliquid|<\/span><\/h2><p[^>]*>Hyperliquid ·/.test(els.detail.innerHTML));});
  check('next and previous follow the ranking and wrap around',()=>{const o=__order();__go('#'+o[0].t.sym.toLowerCase());__step(-1);assert.strictEqual(__S().sel,o[o.length-1].t.id);__step(1);assert.strictEqual(__S().sel,o[0].t.id);
    assert(/href="#[a-z]+" aria-label="Previous token/.test(els.tokNav.innerHTML));});
- check('ranking can be filtered from the token page',()=>{els.rq.oninput({target:{value:'bonk'}});assert.strictEqual((els.railList.innerHTML.match(/class="ri/g)||[]).length,1);els.rq.oninput({target:{value:''}});});
+ check('ranking can be filtered from the token page',()=>{els.rq.oninput({target:{value:'pump'}});assert.strictEqual((els.railList.innerHTML.match(/class="ri/g)||[]).length,1);els.rq.oninput({target:{value:''}});});
  check('mobile ranking dock opens and closes',()=>{els.railToggle.onclick();assert(/open/.test(els.rail.className)&&els.railToggle.attrs['aria-expanded']==='true');els.railToggle.onclick();assert.strictEqual(els.rail.className,'rail');});
  await new Promise(r=>setTimeout(r,30));
  check('no Refresh button: data loads with each page load',()=>{assert(!/id="refresh"/.test(html));});
@@ -138,7 +138,7 @@ check('phone layout: nothing pinned (all columns scroll), filter box on its own 
  __go('#uni');__go('#cake');__go('#uni');await new Promise(r=>setTimeout(r,30));
  check('reopening a token page does not fetch its profile again',()=>assert.strictEqual(cgHits.filter(u=>u.includes('/coins/uniswap')).length,1));
  check('unknown address falls back to the board',()=>{__go('#nope');assert.strictEqual(__view(),'board');assert(els.vBoard.hidden===false);});
- check('keyless tokens load without a key',()=>{const r=rowsTxt();for(const s of ['PUMP','BONK','CAKE','HYPE'])assert(r.some(x=>x.includes(s)&&/Regular/.test(x)),s);});
+ check('keyless tokens load without a key',()=>{const r=rowsTxt();for(const s of ['PUMP','CAKE','HYPE'])assert(r.some(x=>x.includes(s)&&/Regular/.test(x)),s);});
  check('EVM tokens wait for a key',()=>assert(rowsTxt().some(x=>x.includes('USUAL')&&x.includes('Needs key'))));
  check('"Needs key" is a link to the key box, and clicking it on the board does not open the token',()=>{
    assert(/<a class="tag t-mute keytag" href="#key"[^>]*>Needs key<\/a>/.test(els.lb.tBodies[0].innerHTML));const before=__view();
@@ -158,7 +158,7 @@ check('phone layout: nothing pinned (all columns scroll), filter box on its own 
  check('every column sorts both ways without errors',()=>{for(const k of ['rank','sym','chain','yr','trend','net30','b30','m30','n1y','gap','since','st']){click(k);click(k);}});
  check('sort by token name A→Z',()=>{click('rank');click('sym');const syms=rowsTxt().map(r=>r.split(' ')[1]);assert.deepStrictEqual(syms,[...syms].sort());});
  check('aria-sort set on the active header only',()=>{const on=els.lb.tHead.rows[0].cells.filter(c=>c.attrs['aria-sort']);assert(on.length===1&&on[0].dataset.k==='sym');});
- check('search filters by chain',()=>{els.q.oninput({target:{value:'solana'}});const syms=rowsTxt().map(r=>r.split(' ')[1]).sort();assert.deepStrictEqual(syms,['BONK','PUMP']);});
+ check('search filters by chain',()=>{els.q.oninput({target:{value:'solana'}});const syms=rowsTxt().map(r=>r.split(' ')[1]).sort();assert.deepStrictEqual(syms,['PUMP']);});
  check('every curated token has a sector, shown in its own column after Chain',()=>{els.q.oninput({target:{value:''}});assert(__T.every(t=>t.sector),'missing: '+__T.filter(t=>!t.sector).map(t=>t.sym));assert(/data-k="chain">[\s\S]*?<\/th><th data-k="sector">/.test(html));__go('#');__renderAll();assert((els.lb.tBodies[0].innerHTML.match(/<td class="sector">/g)||[]).length===__T.length);});
  check('search filters by sector',()=>{els.q.oninput({target:{value:'perps'}});const syms=rowsTxt().map(r=>r.split(' ')[1]).sort();assert.deepStrictEqual(syms,['ASTER','AVNT','GNS','GRVT','HYPE']);els.q.oninput({target:{value:''}});});
  check('search with no match shows a message',()=>{els.q.oninput({target:{value:'zzz'}});assert(/No token matches/.test(els.lb.tBodies[0].innerHTML));els.q.oninput({target:{value:''}});});
@@ -180,7 +180,7 @@ check('phone layout: nothing pinned (all columns scroll), filter box on its own 
  check('no leftover "press Refresh" wording',()=>assert(!/press Refresh/.test(html)));
  check('table shows project logos from the one markets call; unsafe ones fall back to a letter',()=>{const h=els.lb.tBodies[0].innerHTML;
    assert(/<img class="tlogo" src="https:\/\/coin-images\.coingecko\.com\/coins\/images\/1\/small\/pump\.jpg\?1"[^>]*referrerpolicy="no-referrer"/.test(h),'PUMP logo');
-   assert(/<i class="tlogo" data-l="B"/.test(h),'BONK falls back');assert(!/javascript:/.test(h));
+   assert(/<i class="tlogo" data-l="C"/.test(h),'CAKE falls back');assert(!/javascript:/.test(h));
    assert(cgHits.length<=20,'no per-token logo calls');assert(JSON.parse(localStorage._s['furnacewatch.v1']).logos['pump-fun']);});
  check('every token has a CoinGecko id for its logo',()=>assert(__T.every(t=>t.cg||t.gecko)));
  check('ETH: net burn from total supply, negative while issuance outweighs the burn',()=>{const t=__T.find(x=>x.sym==='ETH'),a=__an(t);
@@ -249,7 +249,7 @@ check('phone layout: nothing pinned (all columns scroll), filter box on its own 
     assert(['steady','burn','gap'].includes(__reading(T('UNI'),__an(T('UNI'))).kind));assert.strictEqual(__reading(T('HYPE'),__an(T('HYPE'))).kind,'steady');});
   check('Settings: the phone card points at the live helper; a browser without notifications is told so, with no buttons',()=>{assert(/const PUSH_HELPER='https:\/\/furnace-watch-push\.0xhorizon-tools\.workers\.dev';/.test(html));
     __go('#settings');assert(/can't show notifications/.test(els.pushMsg.textContent),els.pushMsg.textContent);assert.strictEqual(els.pushCtl.hidden,true);
-    assert.strictEqual(els.pushSyms.textContent.split(', ').sort().join(','),'BONK,CAKE,ETH,HYPE,PUMP');assert.strictEqual(els.pushState.textContent,'Off');assert(!/ntfy/i.test(html.replace(/<script>[\s\S]*<\/script>/,'')),'no ntfy left on the page');});
+    assert.strictEqual(els.pushSyms.textContent.split(', ').sort().join(','),'CAKE,ETH,HYPE,PUMP');assert.strictEqual(els.pushState.textContent,'Off');assert(!/ntfy/i.test(html.replace(/<script>[\s\S]*<\/script>/,'')),'no ntfy left on the page');});
   __S().favs=[];__renderAll();
   check('no favourites, no readings card',()=>assert.strictEqual(els.readings.hidden,true));__S().favs=keepFavs;}
  check('Status sits right after Token, on the board header and in every row',()=>{assert(/data-k="sym">[\s\S]*?<\/th><th data-k="st">/.test(html));__go('#');__renderAll();
@@ -391,9 +391,11 @@ check('phone layout: nothing pinned (all columns scroll), filter box on its own 
   type('');}
  check('a token without a DexScreener pair on its chain (OVER) gets its price from DefiLlama',()=>{__go('#over');const d=els.detail.innerHTML;assert(/Net burned, [^<]*<\/span><b>[^<]*<\/b><i>[^<]*· \$/.test(d),(d.match(/Net burned[^]{0,160}/)||[''])[0]);__go('#');});
  check('highlights above the board: yesterday, latest burns and deposit moves, from the morning file',()=>{__go('#');__renderAll();const h=els.hl.innerHTML;assert(!els.hl.hidden);
-   assert(/Yesterday · /.test(h)&&/\$2\.40M/.test(h)&&/burned across 12 tokens/.test(h),h);assert(/href="#bonk"><span><b>BONK<\/b> <span class="hlk down">unusually low<\/span><\/span><span class="r">130\.31M · \$235<\/span>/.test(h),h);
+   assert(/Yesterday · /.test(h)&&/\$2\.40M/.test(h)&&/burned across 12 tokens/.test(h),h);assert(/href="#pump"><span><b>PUMP<\/b> <span class="hlk down">unusually low<\/span><\/span><span class="r">130\.31M · \$235<\/span>/.test(h),h);
    assert(/Latest burns/.test(h)&&/href="#over"><span><b>OVER<\/b>/.test(h)&&/450\.0K · \$70\.5K · 9 days ago/.test(h),h);
    assert(/Deposit moves · 24h/.test(h)&&/\$9\.96M · <span class="down">−\$1\.49M \(−13%\)<\/span>/.test(h),h);});
+ check('BONK is off the board, saved days included; an empty day names the threshold it used',()=>{assert(!__T.some(t=>t.sym==='BONK'));assert(!/BONK/.test(els.hl.innerHTML),els.hl.innerHTML);
+   __go('#daily');assert(/all within ±10% on the day/.test(els.dPast.innerHTML),'days before 23 Dec 2026 used 10%');els.hlPastX.onclick();__go('#bonk');assert.strictEqual(__view(),'board','an old link to its page opens the board');__go('#');});
  check('favourites come first in the highlights, with a star and a "Your tokens" line',()=>{const f=__S().favs.slice();__S().favs=['over'];__renderAll();const h=els.hl.innerHTML;
    assert(h.indexOf('<b>OVER</b>')<h.indexOf('<b>HYPE</b>'));assert(/<b>OVER<\/b><span class="favmark"/.test(h));assert(/Your tokens:<\/b> <a href="#over">OVER<\/a> 450\.0K/.test(h));__S().favs=f;__renderAll();});
  check('the Yesterday card gives the post in short rows, scrolling inside; Past days opens under the cards with the full sentences',()=>{__go('#');__renderAll();const h=els.hl.innerHTML;
@@ -414,6 +416,7 @@ check('phone layout: nothing pinned (all columns scroll), filter box on its own 
    assert(/<span class="vs up" title="[^"]*more than usual">▲ 2\.1×<\/span>/.test(__vsChip({vs:110,kind:'steady'})));
    assert(/class="vs up"[^>]*>▲ \+40%</.test(__vsChip({vs:40})));assert(/class="vs down"[^>]*>▼ −35%</.test(__vsChip({vs:-35})));
    assert(/class="vs flat"[^>]*>≈ usual</.test(__vsChip({vs:8})));assert.strictEqual(__vsChip({vs:null}),'');
+   assert(/class="vs down"[^>]*>▼ net minted</.test(__vsChip({vs:-2287,kind:'steady'})));assert(/▼ −100%/.test(__vsChip({vs:-100})));
    assert(/Against its other burns this year: less than usual/.test(__vsChip({vs:-50,kind:'burn'})));
    __go('#');__renderAll();assert(/Latest burns<\/span><span class="hlvs">vs usual<\/span>/.test(els.hl.innerHTML));
    assert(/<b>HYPE<\/b>(<span class="favmark"[^>]*>★<\/span>)?<span class="vs (up|down|flat)"/.test(els.hl.innerHTML),'worked out in the browser when the file has none');

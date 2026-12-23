@@ -66,11 +66,12 @@ async function collect(api,{withKey}){
       const n=m.total.length;moves.push({sym,title:c.title,slug:sl,now:m.total[n-1],prev:m.total[n-2]});
     }catch(e){console.log(sym+' deposits: '+e.message);}
   }
-  moves.sort((x,y)=>Math.abs(y.now-y.prev)-Math.abs(x.now-x.prev));
+  const bySize=(x,y)=>Math.abs(y.now-y.prev)-Math.abs(x.now-x.prev);moves.sort(bySize);deposits.sort(bySize); // most dollars first
   return {burns,deposits,leaders:withKey?ranked.slice(0,3):[],total,latest,moves,last};
 }
-// A move worth a line: ±10% on the day; or a new 90-day high or low, or a new all-time peak, reached by a move of at
-// least 3% on the day (a slow drift sets a "new low" every day and would be noise). m.total ends with "now".
+// A move worth a line: ±1% on the day (decided by the owner 2026-12-23; it was ±10%). A new 90-day high or low, or a new
+// all-time peak, is added when the move is at least 3% (a slow drift sets a "new low" every day and would be noise). m.total ends with "now".
+const DEP_MIN=1;
 function depMove(m){
   const n=m.total.length,now=m.total[n-1],prev=m.total[n-2],chg=prev>0?(now/prev-1)*100:null;
   const last90=m.total.slice(Math.max(0,n-91),n-1),peak=Math.max(...m.total.slice(0,n-1));
@@ -79,16 +80,16 @@ function depMove(m){
   else if(now>peak)why.push('new all-time high');
   else if(last90.length>=30&&now>Math.max(...last90))why.push('new 90-day high');
   else if(last90.length>=30&&now<Math.min(...last90))why.push('new 90-day low');
-  if(chg!=null&&Math.abs(chg)>=10)why.unshift((chg>0?'+':'−')+Math.abs(chg).toFixed(0)+'% in a day');
+  if(chg!=null&&Math.abs(chg)>=DEP_MIN)why.unshift((chg>0?'+':'−')+Math.abs(chg).toFixed(Math.abs(chg)<10?1:0)+'% in a day');
   return why.length?{now,prev,chg,why}:null;
 }
 
 // ---- the posts ----
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 const LBL={'unusually high':'Unusually high burn','unusually low':'Unusually low burn','burn day':'Burn day','overdue':'Overdue'};
-// A token's hashtag (#BONK): on X and Telegram it links to every post about it.
+// A token's hashtag (#PUMP): on X and Telegram it links to every post about it.
 const tag=sym=>'#'+String(sym).replace(/[^A-Za-z0-9_]/g,'');
-// One X line per notable burn, with its figures: "#BONK: unusually high burn, 1.21B burned ($30.1K), 3.1× a typical day".
+// One X line per notable burn, with its figures: "#PUMP: unusually high burn, 1.21B burned ($3.0M), 3.1× a typical day".
 // short=true leaves out the comparison, for days when the full lines don't fit in 280 characters.
 function xBurn(b,{usd,fm},short){
   const head=tag(b.sym)+': '+(LBL[b.label]||b.label).toLowerCase(),$=v=>b.price?' ('+usd(Math.abs(v)*b.price)+')':'';
@@ -111,20 +112,23 @@ function compose(d,{date,usd,fm=v=>String(Math.round(v))}){
   else tg.push('Quiet day: every token burned within its usual range.');
   tg.push('','<b>Deposits</b>');
   if(d.deposits.length)for(const x of d.deposits)tg.push('• <a href="'+esc(SITE+'#'+x.slug)+'">'+esc(x.title)+'</a>: '+esc(usd(x.now))+' held, '+esc(moves(x).join(', ')));
-  else tg.push('No big moves (all within ±10% on the day).');
+  else tg.push('No big moves (all within ±'+DEP_MIN+'% on the day).');
   if(d.leaders.length)tg.push('','<b>Net burn per year</b>',d.leaders.map((l,i)=>(i+1)+'. '+esc(l.t.sym)+' '+l.yr.toFixed(1)+'%').join(' · '));
   const tags=[...new Set([...d.burns.map(b=>b.sym),...d.deposits.map(x=>x.sym),...d.leaders.map(l=>l.t.sym)].map(tag))];
   if(tags.length)tg.push('',tags.join(' '));
   // no site footer and no link card (decided by the owner 2026-12-21): the post ends with its hashtags
-  // X: the same, short, each token as a hashtag; no link (the profile carries it); lines dropped from the end until it fits
-  const xl=[head];
-  const nb=d.burns.length;for(const b of d.burns)xl.push(xBurn(b,{usd,fm}));
-  for(const x of d.deposits)xl.push(tag(x.sym)+' deposits '+usd(x.now)+', '+moves(x)[0]);
-  if(!d.burns.length&&!d.deposits.length)xl.push('Quiet day: burns within their usual range, no big deposit moves.');
-  if(d.leaders.length)xl.push('Net burn/yr: '+d.leaders.map(l=>tag(l.t.sym)+' '+l.yr.toFixed(1)+'%').join(' · '));
-  let x=xl.join('\n');
-  if(xLen(x)>280){for(let i=0;i<nb;i++)xl[i+1]=xBurn(d.burns[i],{usd,fm},true);x=xl.join('\n');} // shorter lines before dropping any
-  while(xLen(x)>280&&xl.length>2){xl.splice(xl.length-(d.leaders.length?2:1),1);x=xl.join('\n');}
+  // X: the same, short, each token as a hashtag; no link (the profile carries it). Deposits share one line: the day's
+  // change in dollars and %. Too long: comparisons go first, then the deposit dollars, then the smallest moves, then burns
+  const dep=(x,short)=>{const m=moves(x)[0].replace(/ in a day$/,'');return tag(x.sym)+' '+(short?(m.match(/\(([^)]+)\)$/)||[,m])[1]:m);};
+  const build=(nb,nd,shortB,shortD)=>{const xl=[head,...d.burns.slice(0,nb).map(b=>xBurn(b,{usd,fm},shortB))];
+    if(nd)xl.push('Deposits, 24h: '+d.deposits.slice(0,nd).map(x=>dep(x,shortD)).join(' · '));
+    if(!d.burns.length&&!d.deposits.length)xl.push('Quiet day: burns within their usual range, no big deposit moves.');
+    if(d.leaders.length)xl.push('Net burn/yr: '+d.leaders.map(l=>tag(l.t.sym)+' '+l.yr.toFixed(1)+'%').join(' · '));
+    return xl.join('\n');};
+  let nb=d.burns.length,nd=d.deposits.length,x=build(nb,nd);
+  if(xLen(x)>280)x=build(nb,nd,true);
+  if(xLen(x)>280)x=build(nb,nd,true,true);
+  while(xLen(x)>280&&(nd||nb)){if(nd>1||!nb)nd--;else if(nb>1)nb--;else nd?nd--:nb--;x=build(nb,nd,true,true);}
   return {telegram:tg.join('\n'),x};
 }
 // X counts most emoji and CJK as 2 characters; everything else here is 1
@@ -170,7 +174,7 @@ function saveRefresh(v){
 
 // data/daily.json for the site: today's highlights plus the last 30 days of posts (structured, not HTML).
 function dailyFile(prev,d,{day,date,withKey,now=Date.now()}){
-  const rec={day,date,total:d.total,burns:d.burns,deposits:d.deposits,leaders:(d.leaders||[]).map(l=>({sym:l.t.sym,slug:l.slug||l.t.sym.toLowerCase(),yr:l.yr}))};
+  const rec={day,date,depMin:DEP_MIN,total:d.total,burns:d.burns,deposits:d.deposits,leaders:(d.leaders||[]).map(l=>({sym:l.t.sym,slug:l.slug||l.t.sym.toLowerCase(),yr:l.yr}))};
   const days=[rec,...((prev&&prev.days)||[]).filter(x=>x.day!==day)].sort((a,b)=>b.day.localeCompare(a.day)).slice(0,30);
   return {generated:new Date(now).toISOString(),withKey,latest:d.latest.slice(0,12),moves:d.moves,last:d.last,days};
 }

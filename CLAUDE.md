@@ -45,7 +45,7 @@ ranked by **net burn per year as a % of circulating supply**. Owner: 0xhorizon (
 
 ## Architecture (all inside the `<script>` at the end of index.html)
 
-`TOKENS` array = the curated list (20 tokens); `SECTORS` above it gives each one its Sector column label (a new token needs one: a test checks). Each token has one of these data adapters (plus ETH and BNB, below):
+`TOKENS` array = the curated list (19 tokens); `SECTORS` above it gives each one its Sector column label (a new token needs one: a test checks). Each token has one of these data adapters (plus ETH and BNB, below):
 
 1. **On-chain EVM** (default): `alchemy_getAssetTransfers` with the visitor's key.
    - Burned = ERC-20 transfers **to** `0x…dEaD` or `0x0`. Minted = transfers **from** `0x0`. Also `DEAD_MORE`
@@ -65,7 +65,7 @@ ranked by **net burn per year as a % of circulating supply**. Owner: 0xhorizon (
 3. **Revenue-based** (`src:'llama'`, shown with a "rev" tag): no key. Daily burned = DefiLlama daily holders revenue
    × `share` ÷ price from `coins.llama.fi/chart/{chain}:{addr}`. Circulating supply from CoinGecko
    `coins/markets` (one batched call, cached 60s). With Solana enabled in the key, `getTokenSupply` reads total supply on-chain.
-   Used for PUMP, BONK and CAKE.
+   Used for PUMP and CAKE.
 4. **ETH** (`src:'supply'`): no key. Daily net supply change from ultrasound.money (burned vs issued).
 5. **BNB** (`src:'deadbal'`, `win:365`): growth of the dead-address balance, read through the visitor's key
    (archive `eth_getBalance` in batches); averaged over 365 days because the Auto-Burn is quarterly.
@@ -94,7 +94,7 @@ On-chain: UNI (eth, Firepit fee-switch burns), VVV (base), GNS (arb, also mints 
 FLIP (eth, also mints), ASTER (bsc), RSR (eth), DESU (bsc, Dexsport, every ~7 weeks), BGB (eth, quarterly),
 USUAL (eth, ~daily), TREE (eth, many senders — some may be user burns), GEOD (polygon), GRVT (eth, new: 2 burns in Nov 2026),
 OVER (eth, Overtime, added 2026-12-15: a team wallet burns to 0x…dEaD monthly, ~16%/yr of circulating).
-HYPE (hl). Revenue-based: PUMP (sol, share 1), BONK (sol, BONK.fun, share 50/58), CAKE (bsc, share 1).
+HYPE (hl). Revenue-based: PUMP (sol, share 1), CAKE (bsc, share 1).
 Native coins: ETH (supply), BNB (dead-address balance).
 
 Decisions worth knowing:
@@ -103,6 +103,10 @@ Decisions worth knowing:
 - **OVER is read on Ethereum only**: on OP Mainnet, Base and Arbitrum its burns and mints come from a CCIP
   BurnMintTokenPool (bridge traffic). Its burner is an EOA, so the chain can't prove the tokens came from buybacks;
   a year's burns (8.7M) exceed what DefiLlama's buyback revenue (~$70K/30d) buys at Dec 2026 prices.
+- **BONK removed 2026-12-23** (owner's call): BONK.fun's buy-and-burn went to 0% on 2025-12-03 (revenue.letsbonk.fun timeline; 51% now
+  buys BONK for Bonk, Inc.'s treasury). DefiLlama's holders revenue kept the old 58% split until 2026-12-18, so we overstated
+  burns ~700x (Q1 2026: 343B vs ~0.47B reported by Blockworks). For any `src:'llama'` token, re-read the adapter's methodology now and then.
+- **Deposit moves in the daily post**: ±1% in a day counts (`DEP_MIN`, owner's call 2026-12-23; was ±10%).
 - **Not yet**: LINEA (dual burn; on Linea the history is mostly bridge mints/burns from 450 senders; one EOA
   0x5731…f314 burns every few days since Oct 2025 but isn't confirmed as the official burner: needs a per-sender filter).
   AVAX fee burn is outweighed by staking issuance: listed under "Also burning".
