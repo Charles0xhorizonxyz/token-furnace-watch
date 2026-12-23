@@ -2,7 +2,7 @@
 
 Rewrite this file at the end of every session.
 
-Last updated: 2026-12-23 by the Token Furnace session (0.0.10.12 on dev, not published).
+Last updated: 2026-12-23 by the Token Furnace session (after the twenty-seventh publish).
 
 ## Done
 
@@ -160,14 +160,16 @@ Last updated: 2026-12-23 by the Token Furnace session (0.0.10.12 on dev, not pub
   Telegram post without link card or footer (owner's call after seeing the card). Version 0.0.10.11. Checked live.
 - Morning runs 2026-12-22 and 23 checked from the logs: one post each on Telegram and X, X token saved, data pushed, no dust burn days;
   the late backup runs of 21 and 22 Dec skipped.
-
-## On dev, not published (preview: double-click preview.cmd → http://localhost:8080/)
-
-- Version 0.0.10.12 (2026-12-23, the founder's go to build):
+- Twenty-seventh publish (2026-12-23, e8a238c), on the founder's go. Version 0.0.10.13. Checked live:
   - **BONK off the board**: BONK.fun's burns ended in December 2025; DefiLlama only corrected its split on 2026-12-18 (CLAUDE.md, "Decisions").
     Listed under "Also burning, not on the board yet"; hidden from the saved highlights too. 19 tokens now.
   - **Deposit moves** of ±1% or more now make a line in the Telegram and X posts (was ±10%), most dollars first; on X they share one line.
   - **Latest burns**: "▼ net minted" instead of a percentage below −100% (GNS read −2,287%).
+  - First post with the 1% rule: 2026-12-24 07:15 UTC, to check.
+
+## On dev, not published (preview: double-click preview.cmd → http://localhost:8080/)
+
+- Version 0.0.10.14 (2026-12-23): HYPE's page says what is burned outside the fund (HyperCore supply cut, HyperEVM priority fees). Context only.
 
 ## Not checked
 
@@ -184,7 +186,7 @@ Last updated: 2026-12-23 by the Token Furnace session (0.0.10.12 on dev, not pub
 - On tokenfurnace.org: paste the Alchemy key again, set favourites again, turn phone notifications on again (saved
   data stayed with the old address). Then delete the old subscription from the Worker's KV (one key, from the old
   address; it would otherwise send a second copy of each reading).
-- "Join the community" link to t.me/tokenfurnace on the site (footer, Settings) and on the 0xHorizon card: proposed.
+- Decided 2026-12-23: the card on 0xhorizon.xyz links only to tokenfurnace.org; the Telegram and X links live on the site itself.
 
 - Whether to store an Alchemy key in GitHub secrets so phone readings can include UNI, BNB and the other key tokens.
 

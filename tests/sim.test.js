@@ -18,6 +18,7 @@ const bnbOne=x=>{if(x.method==='eth_getBlockByNumber'){const b=x.params[0]==='la
   if(x.method==='eth_getBalance')return wei(deadBal(bTs(parseInt(x.params[1],16))));};
 const fillsArr=[];for(let t=now-14*DAY;t<now;t+=30*60e3)fillsArr.push({coin:'@107',side:'B',sz:'200',px:'60',time:t,hash:'0x'+t.toString(16)});
 global.fetch=async(u,o)=>{u=String(u);const b=o&&o.body?JSON.parse(o.body):{};
+ if(u==='https://rpc.hyperliquid.xyz/evm')return {ok:true,json:async()=>({result:wei(332549)})};
  // the morning file for the site's highlights (data/daily.json)
  if(u.startsWith('data/daily.json')){const k=n=>new Date(now-n*DAY).toISOString().slice(0,10);return {ok:true,status:200,json:async()=>({generated:new Date(now).toISOString(),withKey:true,
    latest:[{sym:'HYPE',slug:'hype',amount:24588,usd:1.6e6,day:k(1),ts:now-3600e3},{sym:'OVER',slug:'over',amount:450000,usd:70460,day:k(9),ts:now-9*DAY}],
@@ -60,7 +61,7 @@ global.fetch=async(u,o)=>{u=String(u);const b=o&&o.body?JSON.parse(o.body):{};
  if(u.includes('llama.fi/summary')){const ch=[];for(let t=now-400*DAY;t<now-DAY;t+=DAY)ch.push([Math.floor(t/1000),u.includes('pump')?(t>now-30*DAY?600000:400000):u.includes('pancakeswap')?60000:20000]);return {ok:true,json:async()=>({totalDataChart:ch})};}
  if(u.includes('hyperliquid')){let r;
   if(b.type==='spotClearinghouseState')r={balances:[{coin:'HYPE',total:'50000000'}]};
-  else if(b.type==='tokenDetails')r={totalSupply:'998581514',circulatingSupply:'300668374',markPx:'60'};
+  else if(b.type==='tokenDetails')r={maxSupply:'1000000000',totalSupply:'998581514',circulatingSupply:'300668374',markPx:'60'};
   else if(b.type==='candleSnapshot'){r=[];for(let t=now-380*DAY;t<now;t+=DAY)r.push({t,o:'60',h:'60',l:'60',c:'60'});}
   else if(b.type==='userFillsByTime')r=fillsArr.filter(f=>f.time>=b.startTime).slice(0,2000);
   return {ok:true,json:async()=>r};}
@@ -394,6 +395,9 @@ check('phone layout: nothing pinned (all columns scroll), filter box on its own 
    assert(/Yesterday · /.test(h)&&/\$2\.40M/.test(h)&&/burned across 12 tokens/.test(h),h);assert(/href="#pump"><span><b>PUMP<\/b> <span class="hlk down">unusually low<\/span><\/span><span class="r">130\.31M · \$235<\/span>/.test(h),h);
    assert(/Latest burns/.test(h)&&/href="#over"><span><b>OVER<\/b>/.test(h)&&/450\.0K · \$70\.5K · 9 days ago/.test(h),h);
    assert(/Deposit moves · 24h/.test(h)&&/\$9\.96M · <span class="down">−\$1\.49M \(−13%\)<\/span>/.test(h),h);});
+ check('HYPE page: burns outside the fund are shown for context, on no other page',()=>{__go('#hype');const h=els.detail.innerHTML;
+   assert(/Also burned outside the fund,<\/b> all time: <b[^>]*>1\.42M<\/b> HYPE \(\$85\.1\dM\) on HyperCore[\s\S]*<b[^>]*>332\.5K<\/b> HYPE[\s\S]*None of this is counted/.test(h),(h.match(/Also burned[^]{0,300}/)||[h.length])[0]);
+   __go('#uni');assert(!/outside the fund/.test(els.detail.innerHTML));__go('#');});
  check('BONK is off the board, saved days included; an empty day names the threshold it used',()=>{assert(!__T.some(t=>t.sym==='BONK'));assert(!/BONK/.test(els.hl.innerHTML),els.hl.innerHTML);
    __go('#daily');assert(/all within ±10% on the day/.test(els.dPast.innerHTML),'days before 23 Dec 2026 used 10%');els.hlPastX.onclick();__go('#bonk');assert.strictEqual(__view(),'board','an old link to its page opens the board');__go('#');});
  check('favourites come first in the highlights, with a star and a "Your tokens" line',()=>{const f=__S().favs.slice();__S().favs=['over'];__renderAll();const h=els.hl.innerHTML;

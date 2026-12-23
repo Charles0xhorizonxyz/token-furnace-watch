@@ -61,7 +61,8 @@ ranked by **net burn per year as a % of circulating supply**. Owner: 0xhorizon (
    (formally recognised by a validator vote, Dec 2025). Daily history = DefiLlama `summary/fees/hyperliquid?dataType=dailyHoldersRevenue`
    ÷ daily average price (Hyperliquid `candleSnapshot` coin `@107`); the last ~2 weeks are replaced by the fund's
    exact trades (`userFillsByTime`). Supply from `tokenDetails` (circulatingSupply). Checked: DefiLlama-derived
-   amounts matched exact fills within ~7% over 13 days. An earlier approach (fund USD value ÷ price) was too noisy — don't revive it.
+   amounts matched exact fills within ~7% over 13 days. The page's "Also burned outside the fund" line (`outsideHtml()`,
+   2026-12-23) is context only: maxSupply − totalSupply, plus HyperEVM's zero address (`rpc.hyperliquid.xyz/evm`). An earlier approach (fund USD value ÷ price) was too noisy — don't revive it.
 3. **Revenue-based** (`src:'llama'`, shown with a "rev" tag): no key. Daily burned = DefiLlama daily holders revenue
    × `share` ÷ price from `coins.llama.fi/chart/{chain}:{addr}`. Circulating supply from CoinGecko
    `coins/markets` (one batched call, cached 60s). With Solana enabled in the key, `getTokenSupply` reads total supply on-chain.

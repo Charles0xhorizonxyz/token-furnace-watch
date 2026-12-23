@@ -61,6 +61,9 @@ Only add tokens whose burns are recurring on-chain transfers to the dead (`0x…
 - **HYPE**: HYPE held by the Assistance Fund counts as burned; daily figures use DefiLlama's Hyperliquid
   holders revenue divided by the day's HYPE price, and the fund's exact trades for the last ~2 weeks.
   These figures are labelled "partly estimated from revenue" on the page.
+  Its page also shows HYPE **burned outside the fund**, for context, never counted in the ranking: HyperCore's 1B maximum
+  minus its total supply, and the balance of HyperEVM's zero address (burned priority fees). HyperEVM base fees are burned too,
+  but no balance shows them.
 - **Status**: *Regular* means at least 3 burns in the last year and the latest burn is not overdue
   (less than twice the usual gap ago).
 - Prices come from DexScreener and are only used for dollar figures. CoinGecko (supply and price for ETH, BNB and the

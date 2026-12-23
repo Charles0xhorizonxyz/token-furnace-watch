@@ -410,7 +410,7 @@ th[aria-sort] {color:var(--ink)}
   </div>
 </section>
 
-<footer class="foot note">Built by <a href="https://0xhorizon.xyz" target="_blank" rel="noopener noreferrer">0xHorizon</a> · on-chain data via your Alchemy key, public RPCs, Hyperliquid, DefiLlama, CoinGecko and DexScreener · <span id="ver">Version 0.0.10.13</span></footer>
+<footer class="foot note">Built by <a href="https://0xhorizon.xyz" target="_blank" rel="noopener noreferrer">0xHorizon</a> · on-chain data via your Alchemy key, public RPCs, Hyperliquid, DefiLlama, CoinGecko and DexScreener · <span id="ver">Version 0.0.10.15</span></footer>
 </div>
 
 <script>
@@ -516,10 +516,14 @@ async function readToken(t){
 /* ---- HYPE: Hyperliquid public API, no key ---- */
 const AF='0xfefefefefefefefefefefefefefefefefefefefe';
 async function hl(body){const r=await fetch('https://api.hyperliquid.xyz/info',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw new Error('Hyperliquid API '+r.status);return r.json();}
+// HYPE burned outside the fund: HyperEVM's zero address, where its burned priority fees go. Context only: a failed read hides it.
+async function hypeEvmZero(){try{const r=await fetch('https://rpc.hyperliquid.xyz/evm',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:'eth_getBalance',params:['0x'+'0'.repeat(40),'latest']})});
+  const v=Number(BigInt((await r.json()).result))/1e18;return v>0?v:null;}catch(e){return null;}}
 async function readHype(){
-  const [spot,det]=await Promise.all([hl({type:'spotClearinghouseState',user:AF}),hl({type:'tokenDetails',tokenId:'0x0d01dc56dcaaca66ad901c959b4011ec'})]);
+  const [evm,spot,det]=await Promise.all([hypeEvmZero(),hl({type:'spotClearinghouseState',user:AF}),hl({type:'tokenDetails',tokenId:'0x0d01dc56dcaaca66ad901c959b4011ec'})]);
   const held=+((spot.balances||[]).find(b=>b.coin==='HYPE')||{total:0}).total;
-  return {dec:8,total:+det.totalSupply,dead:held,circ:+det.circulatingSupply,price:+det.markPx||+det.midPx||null};
+  return {dec:8,total:+det.totalSupply,dead:held,circ:+det.circulatingSupply,price:+det.markPx||+det.midPx||null,
+    outside:{core:+det.maxSupply>+det.totalSupply?+det.maxSupply-+det.totalSupply:null,evm}}; // core: burned HYPE leaves HyperCore's total supply
 }
 async function syncHype(t){
   const now=Date.now(), L=live[t.id]; if(!L)throw new Error('supply not loaded');
@@ -922,6 +926,12 @@ const tick=v=>new Date(v).toLocaleDateString('en-GB',{day:'numeric',month:'short
 const opts=()=>({responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:'nearest',intersect:false},plugins:{legend:{labels:{color:'#b8a69b',boxWidth:12}}},
   scales:{x:{ticks:{color:'#b8a69b',maxRotation:0,autoSkipPadding:14},grid:{color:'#2f231c'}},y:{ticks:{color:'#b8a69b',callback:v=>fm(v)},grid:{color:'#2f231c'}}}});
 function chart(id,cfg){if(charts[id])charts[id].destroy();const el=$(id);if(el&&window.Chart)charts[id]=new Chart(el,cfg);}
+// HYPE's page: what is burned outside the Assistance Fund. Never added to the ranking or the totals.
+function outsideHtml(L){
+  const o=L&&L.outside,$=v=>L.price?' ('+usd(v*L.price)+')':'';if(!o||!(o.core||o.evm))return '';
+  const p=[o.core?`<b style="color:var(--ink)">${fm(o.core)}</b> HYPE${$(o.core)} on HyperCore (1B maximum minus today's total supply)`:'',o.evm?`<b style="color:var(--ink)">${fm(o.evm)}</b> HYPE${$(o.evm)} in HyperEVM's zero address, where its priority gas fees are burned`:''].filter(Boolean);
+  return `<p class="note" style="margin:0 0 12px"><b style="color:var(--ink)">Also burned outside the fund,</b> all time: ${p.join(', and ')}. HyperEVM's base gas fees are burned too, but no balance shows how much. None of this is counted in the burn figures below.</p>`;
+}
 function renderDetail(){
   const t=tokById(S.sel)||TOKENS[0], a=analyse(t), ch=CHAINS[t.chain], L=live[t.id];
   const pct=v=>a.circ?fmt(v/a.circ*100,3)+'%':'';
@@ -943,6 +953,7 @@ function renderDetail(){
    ${profileHtml(t,ch)}
    <p class="note" style="margin:0 0 4px"><b style="color:var(--ink)">Burn programme:</b> ${esc(t.note)}</p>
    <p class="note" style="margin:0 0 12px"><b style="color:var(--ink)">Data source:</b> ${srcTxt(t)}</p>
+   ${t.chain==='hl'?outsideHtml(L):''}
    <div class="kpis">
     <div class="kpi"><span>Net burn per year</span><b class="${a.yr<0?'neg-txt':''}">${a.yr==null?'–':fmt(a.yr,2)+'%'}</b><i>of circulating supply (${paceTxt(t,a)})${savedTxt(t)?' · <span class="stale">'+savedTxt(t)+'</span>':''}${estTxt(t)?' · <span class="est">'+estTxt(t)+'</span>':''}</i></div>
     <div class="kpi"><span>Net burned, ${w30Txt(a)}</span><b>${a.has?fm(a.net30):'–'}</b><i>${a.has?pct(a.net30)+(a.price?' · '+usd(a.net30*a.price):''):keyless(t)||S.key?'loading…':'add your key'}${estTxt(t)?' · <span class="est">'+estTxt(t)+'</span>':''}</i></div>
