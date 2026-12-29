@@ -66,6 +66,7 @@ Only add tokens whose burns are recurring on-chain transfers to the dead (`0x…
   but no balance shows them.
 - **Status**: *Regular* means at least 3 burns in the last year and the latest burn is not overdue
   (less than twice the usual gap ago).
+- **Dust**: days with under $100 burned, or under 5% of the token's usual burn, don't count as burns: they are specks someone sent to the dead address.
 - Prices come from DexScreener and are only used for dollar figures. CoinGecko (supply and price for ETH, BNB and the
   revenue-based tokens) is called once per page load; its last good reply is kept in the browser for a day, so a
   CoinGecko rate limit doesn't blank those tokens. A figure taken from that saved reply is labelled

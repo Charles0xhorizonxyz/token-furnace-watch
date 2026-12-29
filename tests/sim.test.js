@@ -425,11 +425,28 @@ check('phone layout: nothing pinned (all columns scroll), filter box on its own 
    __go('#');__renderAll();assert(/Latest burns<\/span><span class="hlvs">vs usual<\/span>/.test(els.hl.innerHTML));
    assert(/<b>HYPE<\/b>(<span class="favmark"[^>]*>★<\/span>)?<span class="vs (up|down|flat)"/.test(els.hl.innerHTML),'worked out in the browser when the file has none');
    const h=__T.find(t=>t.sym==='HYPE'),x={sym:'HYPE',slug:'hype',day:__dkey(Date.now())};assert.strictEqual(__vsOf(x,h,__an(h)),x,'a day still running is never judged');});
- check('a speck sent to the dead address is not a burn day (dust under 1% of the usual burn); a real burn still is',()=>{
+ check('a speck sent to the dead address is not a burn day (dust under 5% of the usual burn); a real burn still is',()=>{
    const D={},now=Date.now(),k=i=>__dkey(now-i*86400e3);for(let i=4;i<=200;i+=4)D[k(i)]=[1000,0,1];D[k(1)]=[0.001,0,1];
    const a={has:true,D,cover:now-210*86400e3,gap:4,price:1,trend:null},t={sym:'TST',chain:'eth',addr:'0x1',id:'eth:0x1'};
    const R=__reading(t,a,k(1));assert(R&&R.label!=='burn day',R&&R.label);assert(!/0\.00 TST burned/.test(R.text),R.text);
    D[k(1)]=[900,0,1];assert.strictEqual(__reading(t,a,k(1)).label,'burn day');});
+ check('specks on more days than real burns do not set the usual burn (ASTER, 28 Dec 2026)',()=>{
+   const D={},now=Date.now(),k=i=>__dkey(now-i*86400e3);for(let i=2;i<=200;i++)if(i%2===0)D[k(i)]=[0.05,0,1];for(let i=11;i<=200;i+=10)D[k(i)]=[5e6,0,1];D[k(1)]=[5.5e6,0,1];
+   const a={has:true,D,cover:now-210*86400e3,gap:10,price:.39,trend:null},t={sym:'TST',chain:'bsc',addr:'0x1',id:'bsc:0x1'},R=__reading(t,a,k(1));
+   assert.strictEqual(R.label,'burn day');assert.strictEqual(R.kind,'burn');assert.strictEqual(R.mid,5e6);assert(/of its 19 other burns/.test(R.text),R.text);
+   const Q=__reading(t,a,k(2));assert.strictEqual(Q.kind,'gap');assert.strictEqual(Q.since,9);
+   for(let i=2;i<=200;i+=2)if(D[k(i)][0]<1)D[k(i)]=[200,0,1];assert.strictEqual(__reading(t,a,k(1)).mid,5e6,'$78 sent by strangers on most days');
+   const at=v=>{D[k(1)]=[v,0,1];return __reading(t,a,k(1)).kind;};assert.strictEqual(at(2e5),'gap','4% of the usual burn');assert.strictEqual(at(3e5),'burn','6%');});
+ check('one huge one-off burn does not turn the regular burns into dust',()=>{
+   const D={},now=Date.now(),k=i=>__dkey(now-i*86400e3);for(let i=1;i<=200;i+=5)D[k(i)]=[18000,0,1];D[k(100)]=[1e8,0,1];
+   const R=__reading({sym:'TST',chain:'eth',addr:'0x1',id:'eth:0x1'},{has:true,D,cover:now-210*86400e3,gap:5,price:4,trend:null},k(1));
+   assert.strictEqual(R.label,'burn day');assert.strictEqual(R.mid,18000);});
+ check('specks do not count for the rhythm, the last burn or the number of burns',()=>{
+   const t=__T.find(x=>x.sym==='OVER'),C=__S().cache,old=C[t.id],now=Date.now(),D={},txs=[],k=x=>__dkey(x);
+   for(let i=195;i>=0;i--){const x=now-(i+.5)*86400e3,amt=i%40===35?1e9:i%3===0?1e-6:0;if(amt){D[k(x)]=[amt,0,1];txs.push({h:'0x'+i,t:x,amt,from:'0x1'});}}
+   C[t.id]={...old,days:D,txs:txs.slice(-60),cover:{a:now-364*86400e3}};
+   try{const a=__an(t);assert.strictEqual(a.n1y,5,'n1y '+a.n1y);assert.strictEqual(Math.round(a.gap),40);assert.strictEqual(Math.round(a.since),36);
+     C[t.id].txs=txs.filter(x=>x.amt<1);const s=__an(t).since;assert(Math.abs(s-35.5)<=1,'only specks left among the kept transactions: '+s);}finally{C[t.id]=old;}});
  check('"new since your last visit" dots only for tokens that burn now and then, never for daily burners',()=>{assert(!__isNew(__T.find(t=>t.sym==='HYPE'),null));assert(!__isNew(__T.find(t=>t.sym==='PUMP'),null));});
  check('storage stays small',()=>assert(localStorage._s['furnacewatch.v1'].length<500000,'bytes='+localStorage._s['furnacewatch.v1'].length));
  check('"Clear my data" needs two clicks and then removes key, favourites and saved data',()=>{const k=__S().key;els.wipe.onclick();assert.deepStrictEqual(__S().favs,['desu']);assert(/Click again/.test(els.wipe.textContent));

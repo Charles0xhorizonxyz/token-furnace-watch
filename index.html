@@ -216,7 +216,7 @@ th[aria-sort] {color:var(--ink)}
    <ul>
     <li><b>Net burn / yr</b>: the last 90 days of net burning, annualised, divided by circulating supply (total supply minus tokens in dead addresses). BNB uses the last 365 days, because its main burn comes once a quarter. A very active token whose history is still short uses the days loaded so far, and says how many.</li>
     <li><b>Trend</b> compares the daily net-burn pace of the last 30 days with the 90 days before (▲ accelerating, ▼ slowing); it is noisy for tokens that burn in large, occasional batches.</li>
-    <li><b>Status</b> is <b>Regular</b> with at least 3 burns in the last year and the latest one not overdue (under twice the usual gap).</li>
+    <li><b>Status</b> is <b>Regular</b> with at least 3 burns in the last year and the latest one not overdue (under twice the usual gap). Days with under $100 burned, or under 5% of the token's usual burn, don't count as burns: they are specks someone sent to the dead address.</li>
     <li><b>Sector</b>: what the protocol behind the token does (Perps = perpetual futures exchange, Betting = sports betting, L1 = a blockchain's own coin). Type a sector in the filter box, for example "perps", to see only those tokens.</li>
     <li><b>Time window</b>: most tokens use 90 days; BNB uses 365 because it burns quarterly.</li>
     <li>Click a row to open the token's page. Click a column title to sort; token amounts sort by dollar value. On a phone, swipe the table sideways to see all the columns.</li>
@@ -410,7 +410,7 @@ th[aria-sort] {color:var(--ink)}
   </div>
 </section>
 
-<footer class="foot note">Built by <a href="https://0xhorizon.xyz" target="_blank" rel="noopener noreferrer">0xHorizon</a> · on-chain data via your Alchemy key, public RPCs, Hyperliquid, DefiLlama, CoinGecko and DexScreener · <span id="ver">Version 0.0.10.15</span></footer>
+<footer class="foot note">Built by <a href="https://0xhorizon.xyz" target="_blank" rel="noopener noreferrer">0xHorizon</a> · on-chain data via your Alchemy key, public RPCs, Hyperliquid, DefiLlama, CoinGecko and DexScreener · <span id="ver">Version 0.0.10.17</span></footer>
 </div>
 
 <script>
@@ -733,14 +733,25 @@ async function sync(t,dec){
 }
 
 /* ---- analysis ---- */
+// Dust: a day whose burns are worth under $100, or under 5% of the token's median burn that year, is someone sending a
+// speck to the dead address, not a burn. The dollar floor comes first: ASTER gets specks on more days than real burns, so
+// its plain median was itself a speck (2026-12-28: "118,063,910x"). Measuring against the largest burns would be wrong
+// too: one huge one-off burn (UNI's 100M) would turn all the regular ones into dust.
+const DUST_USD=100,DUST_PART=.05; // the board's smallest normal burn days are about $100 (GNS) and 8% of usual (USUAL), Dec 2026
+function dustRule(D,price,day){ // day: only burns before it set the usual size; without it, the last 365 days
+  const lo=dkey((day?Date.parse(day+'T00:00:00Z'):Date.now())-365*DAY),floor=price>0?DUST_USD/price:0;
+  const zs=Object.keys(D).filter(k=>k>=lo&&(!day||k<day)&&D[k][0]>0&&D[k][0]>=floor).map(k=>D[k][0]).sort((x,y)=>x-y),med0=zs.length?zs[zs.length>>1]:0;
+  const min=Math.max(floor,med0*DUST_PART),sizes=zs.filter(v=>v>=min);
+  return {real:v=>v>0&&v>=min,sizes,med:sizes.length?sizes[sizes.length>>1]:null};
+}
 function analyse(t){
   const L=live[t.id], c=S.cache[t.id]&&S.cache[t.id].days?S.cache[t.id]:null, now=Date.now();
   const D=c?c.days:{}, txs=c?c.txs:[];
   const cover=c?Math.max(...Object.values(c.cover),now-WINDOW*DAY):now;
-  const days=Math.max(1,(now-cover)/DAY);
+  const days=Math.max(1,(now-cover)/DAY),dust=dustRule(D,L&&L.price),realDay=k=>!!D[k]&&dust.real(D[k][0]);
   // Sums never reach back before `cover`: when one query hit PAGE_CAP sooner than another (burns to 0x0, to the dead
   // address, mints), days before it hold only some of the flows, and mixing them gave 30-day figures of the wrong sign.
-  const sum=(d,i,all)=>{const from=dkey(all?now-d*DAY:Math.max(now-d*DAY,cover));let s=0;for(const k in D)if(k>from)s+=D[k][i];return s;};
+  const sum=(d,i,all)=>{const from=dkey(all?now-d*DAY:Math.max(now-d*DAY,cover));let s=0;for(const k in D)if(k>from&&(i!==2||realDay(k)))s+=D[k][i];return s;};
   const d90=Math.min(t.win||90,days), w30=Math.min(30,days), b30=sum(30,0),m30=sum(30,1),b90=sum(d90,0),m90=sum(d90,1), n1y=sum(365,2,true);
   // acceleration: daily net-burn pace over the last 30 days vs the 90 days before that
   const prev=(sum(120,0)-sum(120,1))-(b30-m30), trend=!t.win&&days>=118&&prev>0?((b30-m30)/30/(prev/90)-1)*100:null;
@@ -748,8 +759,10 @@ function analyse(t){
   const yr=c&&circ?net90*365/d90/circ*100:null;
   const fragile=m90>0&&b90>0&&Math.abs(net90)<0.2*Math.min(b90,m90); // large two-way flows that nearly cancel
   const perDay=sum(365,2)/Math.min(365,days);
-  const rec=txs.slice(-11),gaps=[];for(let i=1;i<rec.length;i++)gaps.push((rec[i].t-rec[i-1].t)/DAY);gaps.sort((a,b)=>a-b);
-  const gap=t.src==='llama'||t.src==='supply'||t.src==='deadbal'?1:gaps.length?gaps[gaps.length>>1]:null, last=txs.length?txs[txs.length-1].t:c&&c.lastTs||null, since=last?Math.max(0,(now-last)/DAY):null;
+  // rhythm and last burn: transactions on dust days don't count
+  const real=txs.filter(x=>{const k=dkey(x.t);return !D[k]||realDay(k);}),lastDay=txs.length&&!real.length?Object.keys(D).filter(realDay).sort().pop():null;
+  const rec=real.slice(-11),gaps=[];for(let i=1;i<rec.length;i++)gaps.push((rec[i].t-rec[i-1].t)/DAY);gaps.sort((a,b)=>a-b);
+  const gap=t.src==='llama'||t.src==='supply'||t.src==='deadbal'?1:gaps.length?gaps[gaps.length>>1]:null, last=real.length?real[real.length-1].t:txs.length?(lastDay?Date.parse(lastDay+'T12:00:00Z'):null):c&&c.lastTs||null, since=last?Math.max(0,(now-last)/DAY):null;
   let st=c?['No burns in window','t-bad']:!(keyless(t)||S.key)?['Needs key','t-mute']:isPending(t)?['Loading…','t-mute']:['Not loaded','t-warn'];
   if(last){if(n1y>=3&&gap!=null&&since<=Math.max(2*gap,3))st=['Regular','t-ok'];else if(n1y>=3)st=['Overdue','t-warn'];else if(n1y>0)st=['Occasional','t-warn'];else st=['Inactive','t-bad'];}
   return {win:d90,w30,prev,fragile,trend,b30,m30,net30:b30-m30,b90,m90,net90,yr,circ,price:L&&L.price,txs,n1y,perDay,gap,since,st,D,days,cover,synced:c&&c.synced,has:!!c};
@@ -945,7 +958,7 @@ function renderDetail(){
    <div class="helpbox" id="hTok"${helpOpen.has('hTok')?'':' hidden'}><ul>
     <li><b>Net burn per year</b>: burned minus minted over the last ${t.win||Math.max(1,Math.round(a.win))} days, annualised, as a share of circulating supply.${!t.win&&a.has&&a.win<89.5?' Only '+dTxt(a.win)+' of history is loaded for this very active token, so the figure uses those days for burns and mints alike.':''}</li>
     <li><b>Trend</b>: ${t.win?'not shown: a quarterly burn makes a 30-day comparison meaningless.':'the last 30 days\' daily pace against the 90 days before. Noisy for tokens that burn in big, occasional batches.'}</li>
-    <li><b>Status</b>: Regular with at least 3 burns in the last year and the latest one not overdue (under twice the usual gap).</li>
+    <li><b>Status</b>: Regular with at least 3 burns in the last year and the latest one not overdue (under twice the usual gap). Days with under $100 burned, or under 5% of the token's usual burn, don't count as burns: they are specks someone sent to the dead address.</li>
     <li><b>Cumulative net burn</b> adds every day's burned minus minted since the data starts; the right axis shows it as a share of circulating supply.</li>
     ${estTxt(t)?'<li><span class="est">'+estTxt(t)+'</span>: these figures are worked out from revenue, not counted from transfers.</li>':''}
    </ul></div>
@@ -1221,12 +1234,10 @@ function reading(t,a,day){
   if(prev.length<14)return null;
   const d=get(day),net=d[0]-d[1],sym=t.sym,mint=t.src==='supply'?'issued':'minted',val=v=>a.price?' ('+usd(v*a.price)+')':'';
   const pace=a.trend!=null?' 30-day pace '+trendTxt(a.trend)+'.':'';
-  const steady=t.cont||t.src==='supply'||t.src==='deadbal'||prev.filter(x=>x[0]>0||x[1]>0).length>=prev.length/2;
+  // dust never counts as a burn day, nor towards the usual burn (see dustRule)
+  const {real,sizes,med}=dustRule(a.D,a.price,day);
+  const steady=t.cont||t.src==='supply'||t.src==='deadbal'||prev.filter(x=>real(x[0])||x[1]>0).length>=prev.length/2;
   const B=BARS;let p=null,label,cls,notable=false,text,mid=null,since=null;
-  // occasional burners: their burns this year, and dust (under 1% of their usual burn, e.g. someone sending a speck of the
-  // token to the dead address) never counts as a burn day
-  const lo=dkey(T-365*DAY),sizes=Object.keys(a.D).filter(k=>k<day&&k>=lo&&a.D[k][0]>0).map(k=>a.D[k][0]),zs=sizes.slice().sort((x,y)=>x-y),
-    med=zs.length?zs[zs.length>>1]:null,dust=v=>med!=null&&v>0&&v<med/100;
   if(steady){
     const nets=prev.map(x=>x[0]-x[1]).sort((x,y)=>x-y),below=nets.filter(x=>x<net).length,same=nets.filter(x=>x===net).length;
     p=Math.round(100*(below+same/2)/nets.length);mid=nets[nets.length>>1];
@@ -1234,20 +1245,20 @@ function reading(t,a,day){
     [label,cls]=p>=97?['unusually high','t-ok']:p<=3?['unusually low','t-bad']:p>=B.hi?['above usual','t-ok']:p<=B.lo?['below usual','t-warn']:['usual','t-mute'];
     const what=net<0?`Supply grew ${fm(-net)} ${sym}${val(-net)}: ${fm(d[0])} burned, ${fm(d[1])} ${mint}.`:d[1]>0?`${fm(net)} ${sym} net burned${val(net)}: ${fm(d[0])} burned, ${fm(d[1])} ${mint}.`:`${fm(d[0])} ${sym} burned${val(d[0])}.`;
     text=`${what} Net burn ${p>=50?'higher':'lower'} than on ${fmt(p>=50?p:100-p,0)}% of the previous ${nets.length} days; a typical day ${mid<0?'adds '+fm(-mid)+' to supply':'burns '+fm(mid)}.${pace}`;
-  }else if(d[0]>0&&!dust(d[0])){
+  }else if(real(d[0])){
     p=sizes.length?Math.round(100*sizes.filter(x=>x<d[0]).length/sizes.length):null;notable=true;
     mid=med;
     [label,cls]=['burn day','t-ok'];
     text=`${fm(d[0])} ${sym} burned${val(d[0])}${d[1]>0?', '+fm(d[1])+' '+mint:''}. ${p==null?'First burn in the past year.':'Bigger than '+fmt(p,0)+'% of its '+sizes.length+' other burns this year.'}`;
   }else{
-    const ks=Object.keys(a.D).filter(k=>k<day&&a.D[k][0]>0&&!dust(a.D[k][0])).sort(),last=ks[ks.length-1];since=last?Math.round((T-Date.parse(last+'T00:00:00Z'))/DAY):null,g=a.gap||null,due=g?Math.max(2*g,3):null;
+    const ks=Object.keys(a.D).filter(k=>k<day&&real(a.D[k][0])).sort(),last=ks[ks.length-1];since=last?Math.round((T-Date.parse(last+'T00:00:00Z'))/DAY):null,g=a.gap||null,due=g?Math.max(2*g,3):null;
     const over=since!=null&&due!=null&&since>due;notable=over&&since-1<=due; // the first overdue day
     [label,cls]=over?['overdue','t-warn']:['no burn','t-mute'];
     text=`No burn${d[1]>0?'; '+fm(d[1])+' '+sym+' '+mint:''}. ${since==null?'No burn in the past year.':'Last one '+since+(since===1?' day':' days')+' earlier'+(g?'; usually every '+fmt(g,0)+' days.':'.')}`;
   }
   if(estTxt(t))text+=' Figures '+estTxt(t)+'.'; // revenue-based amounts say so, on the site and on the phone
   // the figures too, so a short post (X) can quote them: the day's amounts and a typical day (median of the previous 90)
-  return {t,day,p,label,cls,notable,text,net,burned:d[0],minted:d[1],mid,since,gap:a.gap||null,kind:steady?'steady':d[0]>0?'burn':'gap',key:slug(t)+'|'+day};
+  return {t,day,p,label,cls,notable,text,net,burned:d[0],minted:d[1],mid,since,gap:a.gap||null,kind:steady?'steady':real(d[0])?'burn':'gap',key:slug(t)+'|'+day};
 
 }
 

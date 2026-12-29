@@ -85,6 +85,9 @@ Rating buttons were tried and removed (2026-12-11). **Phone readings**: Web Push
 - **Circulating supply**: EVM = totalSupply − dead balances (0x…dEaD plus any `DEAD_MORE` address); HYPE = Hyperliquid circulatingSupply; rev tokens = CoinGecko.
 - **Trend** = daily net pace of the last 30 days vs the 90 days before (needs ≥118 days of data). Noisy for lumpy burners.
 - **Status**: Regular = ≥3 burns in the last year and the last one < 2× the usual gap ago (min 3 days); else Overdue / Occasional / Inactive.
+- **Dust** (`dustRule()`, 2026-12-29; limits raised from $10 / 1% at the owner's request): a day with under $100 burned, or under 5% of the median real burn that year, is a speck sent to
+  the dead address: no burn day, and not counted in the usual burn, rhythm, last burn or number of burns. ASTER gets more specks than
+  real burns. Don't measure dust against the largest burns: UNI's one-off 100M would turn its regular burns into dust. No price = only the 5% rule.
 - **⚠ fragile** = minted and burned both large and |net| < 20% of the smaller → figure depends on timing.
 - Sorting: token-amount columns sort by **USD value** (amounts aren't comparable across tokens); blanks sort last;
   `#` always shows the rank by net burn / yr regardless of sort.

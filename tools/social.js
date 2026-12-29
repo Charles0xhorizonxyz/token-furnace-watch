@@ -28,7 +28,7 @@ function loadPage(key){
   globalThis.localStorage={_s:{},getItem(k){return this._s[k]||null;},setItem(k,v){this._s[k]=v;},removeItem(k){delete this._s[k];}};
   if(key)localStorage._s['furnacewatch.v1']=JSON.stringify({key}); // read like a visitor with a key; never printed
   const api={};globalThis.__social=api;
-  eval(code.trim().replace(/^\{/,'').replace(/\}\s*$/,'')+';Object.assign(__social,{refresh,analyse,reading,TOKENS,keyless,dkey,slug,DEP,depModel,fm,fmt,usd});');
+  eval(code.trim().replace(/^\{/,'').replace(/\}\s*$/,'')+';Object.assign(__social,{refresh,analyse,reading,dustRule,TOKENS,keyless,dkey,slug,DEP,depModel,fm,fmt,usd});');
   return api;
 }
 
@@ -46,11 +46,11 @@ async function collect(api,{withKey}){
       kind:R.kind,net:R.net,burned:R.burned,minted:R.minted,mid:R.mid,since:R.since,gap:R.gap,price:a.price||null});
     // for the site's highlights: what burned on that day, and each token's latest burn
     const D=a.D,price=a.price,bd=D[day];
-    if(bd&&bd[0]>0){total.n++;if(price)total.usd+=bd[0]*price;}
+    if(bd&&api.dustRule(D,price,day).real(bd[0])){total.n++;if(price)total.usd+=bd[0]*price;}
     // complete days only: a day still running (today, UTC) understates the burn and can't be set against a usual day
-    // dust (under 1% of the token's median burn this year, like a speck sent to the dead address) is not a burn, as in reading()
-    const zs=Object.keys(D).filter(k=>D[k][0]>0&&k>=api.dkey(now-365*DAY)).map(k=>D[k][0]).sort((x,y)=>x-y),med=zs.length?zs[zs.length>>1]:0;
-    const ks=Object.keys(D).filter(k=>D[k][0]>0&&D[k][0]>=med/100&&k<api.dkey(now)).sort(),lk=ks[ks.length-1];
+    // dust (a speck sent to the dead address) is not a burn, as in reading()
+    const dust=api.dustRule(D,price);
+    const ks=Object.keys(D).filter(k=>dust.real(D[k][0])&&k<api.dkey(now)).sort(),lk=ks[ks.length-1];
     if(lk){const ts=a.since!=null?Math.round(now-a.since*DAY):Date.parse(lk+'T23:59:59Z');
       // vs: that burn against the token's usual, in % (the site's green / red marker); null when there is too little history
       const L=api.reading(t,a,lk),base=L&&(L.kind==='burn'?L.burned:L.net),vs=L&&L.mid?Math.round((base-L.mid)/Math.abs(L.mid)*100):null;

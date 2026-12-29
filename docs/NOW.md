@@ -2,7 +2,7 @@
 
 Rewrite this file at the end of every session.
 
-Last updated: 2026-12-23 by the Token Furnace session (after the twenty-seventh publish).
+Last updated: 2026-12-29 by the Token Furnace session (dust fix on dev, not published).
 
 ## Done
 
@@ -166,24 +166,25 @@ Last updated: 2026-12-23 by the Token Furnace session (after the twenty-seventh 
   - **Deposit moves** of ±1% or more now make a line in the Telegram and X posts (was ±10%), most dollars first; on X they share one line.
   - **Latest burns**: "▼ net minted" instead of a percentage below −100% (GNS read −2,287%).
   - First post with the 1% rule: 2026-12-24 07:15 UTC, to check.
+- Twenty-eighth publish (2026-12-23, efbe1ba), on the founder's go. Version 0.0.10.15. Checked live: HYPE's page says what is burned outside the fund (HyperCore supply cut, HyperEVM priority fees). Context only.
 
 ## On dev, not published (preview: double-click preview.cmd → http://localhost:8080/)
 
-- Version 0.0.10.14 (2026-12-23): HYPE's page says what is burned outside the fund (HyperCore supply cut, HyperEVM priority fees). Context only.
+- Version 0.0.10.17: **specks no longer set a token's "usual burn"** (`dustRule()`, CLAUDE.md "Dust"). On 2026-12-29 the morning file gave
+  ASTER's 5.51M burn as +11,806,390,879% (the site shows it as "▲ …×"), because most of its burn days are specks. Days under $100, or under 5% of the usual burn, no longer
+  count in the usual burn, rhythm, last burn or number of burns. data/ brought from main the same day.
+  The live card corrects itself at the first 07:15 UTC run after the publish. Not yet seen with real ASTER history (needs a key): after
+  the publish, a "Dry run" of Daily readings shows it.
 
 ## Not checked
 
-- 2026-12-18 07:15 UTC: the first morning run that commits data/daily.json to main (log "Site highlights written",
-  then "pushed"); the site's Yesterday card should then read 17 Dec. Before the next publish, bring data/ from origin/main into dev.
-- The first scheduled Monday run of "Dexsport pools data" (2026-12-21, 03:17 UTC): check that it added the new week
-  and committed to `main`.
+- Checked 2026-12-29 from the logs: every morning run 24-29 Dec posted once on Telegram and X, sent the phone reading and pushed the data;
+  the 1% deposit rule works, no BONK; the backup runs of 23 and 28 Dec skipped. Dexsport weekly data committed 21 and 28 Dec.
 - iPhone (home-screen app) notifications: not tried on a device yet.
-- 2026-12-17: the late backup run (~03:00 UTC) should log "run … sent in the last 24 hours" and skip; the 07:15
-  timer run should log "nothing sent earlier today (UTC): sending" and post once to Telegram and X.
 
 ## Waiting on the founder
 
-- On tokenfurnace.org: paste the Alchemy key again, set favourites again, turn phone notifications on again (saved
+- On tokenfurnace.org: the Alchemy key is in (founder, 2026-12-23). Still to confirm: favourites set, phone notifications on again (saved
   data stayed with the old address). Then delete the old subscription from the Worker's KV (one key, from the old
   address; it would otherwise send a second copy of each reading).
 - Decided 2026-12-23: the card on 0xhorizon.xyz links only to tokenfurnace.org; the Telegram and X links live on the site itself.
@@ -194,8 +195,10 @@ Last updated: 2026-12-23 by the Token Furnace session (after the twenty-seventh 
 
 ## Next
 
-1. After 2026-12-21: check the first scheduled Dexsport pools run.
-2. iPhone test (home-screen app).
+1. **TO DO: iPhone test** (founder asked to keep it on the list, 2026-12-23). On a real iPhone: open tokenfurnace.org in Safari,
+   Share → Add to Home Screen, open it from the icon, Settings → Turn on, choose "Every day", add HYPE as a favourite; the
+   next morning (after 07:15 UTC) a notification should arrive, and tapping it should open the token's page.
+2. Publish the dust fix (founder's go), then check ASTER's marker on the Latest burns card after the next 07:15 UTC run.
 3. Phone readings for the tokens that need a key (would need a key stored in GitHub secrets: the founder's decision).
 
 ## Moved to "To delete"
