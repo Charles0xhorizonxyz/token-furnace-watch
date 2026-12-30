@@ -425,6 +425,11 @@ check('phone layout: nothing pinned (all columns scroll), filter box on its own 
    __go('#');__renderAll();assert(/Latest burns<\/span><span class="hlvs">vs usual<\/span>/.test(els.hl.innerHTML));
    assert(/<b>HYPE<\/b>(<span class="favmark"[^>]*>★<\/span>)?<span class="vs (up|down|flat)"/.test(els.hl.innerHTML),'worked out in the browser when the file has none');
    const h=__T.find(t=>t.sym==='HYPE'),x={sym:'HYPE',slug:'hype',day:__dkey(Date.now())};assert.strictEqual(__vsOf(x,h,__an(h)),x,'a day still running is never judged');});
+ check('a net-burn day for a token that usually mints more says "net burned", not a multiple (USUAL, 29 Dec 2026)',()=>{
+   assert(/class="vs up"[^>]*>▲ net burned</.test(__vsChip({vs:1015,kind:'steady',nb:true})));
+   const mk=last=>{const D={},now=Date.now();for(let i=2;i<=100;i++)D[__dkey(now-i*86400e3)]=[1000,3000,1];D[__dkey(now-86400e3)]=last;return {has:true,D,cover:now-110*86400e3,gap:1,price:1,trend:null};};
+   const t={sym:'TST',chain:'eth',addr:'0x1',id:'eth:0x1'},x={sym:'TST',day:__dkey(Date.now()-86400e3)};
+   assert(/net burned/.test(__vsChip(__vsOf(x,t,mk([9000,1000,1])))));assert(!/net burned/.test(__vsChip(__vsOf(x,t,mk([1000,2000,1])))),'still minting: no such label');});
  check('a speck sent to the dead address is not a burn day (dust under 5% of the usual burn); a real burn still is',()=>{
    const D={},now=Date.now(),k=i=>__dkey(now-i*86400e3);for(let i=4;i<=200;i+=4)D[k(i)]=[1000,0,1];D[k(1)]=[0.001,0,1];
    const a={has:true,D,cover:now-210*86400e3,gap:4,price:1,trend:null},t={sym:'TST',chain:'eth',addr:'0x1',id:'eth:0x1'};

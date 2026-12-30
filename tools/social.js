@@ -54,7 +54,7 @@ async function collect(api,{withKey}){
     if(lk){const ts=a.since!=null?Math.round(now-a.since*DAY):Date.parse(lk+'T23:59:59Z');
       // vs: that burn against the token's usual, in % (the site's green / red marker); null when there is too little history
       const L=api.reading(t,a,lk),base=L&&(L.kind==='burn'?L.burned:L.net),vs=L&&L.mid?Math.round((base-L.mid)/Math.abs(L.mid)*100):null;
-      latest.push({sym:t.sym,slug:api.slug(t),amount:D[lk][0],usd:price?D[lk][0]*price:null,day:lk,ts,vs:vs!=null&&isFinite(vs)?vs:null,kind:L?L.kind:null});last[api.slug(t)]=ts;}
+      latest.push({sym:t.sym,slug:api.slug(t),amount:D[lk][0],usd:price?D[lk][0]*price:null,day:lk,ts,vs:vs!=null&&isFinite(vs)?vs:null,kind:L?L.kind:null,...(vs!=null&&L.mid<0&&base>0?{nb:true}:{})});last[api.slug(t)]=ts;}
   }
   latest.sort((x,y)=>y.day.localeCompare(x.day)||(y.usd||0)-(x.usd||0));
   ranked.sort((x,y)=>y.yr-x.yr);

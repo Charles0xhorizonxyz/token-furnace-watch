@@ -410,7 +410,7 @@ th[aria-sort] {color:var(--ink)}
   </div>
 </section>
 
-<footer class="foot note">Built by <a href="https://0xhorizon.xyz" target="_blank" rel="noopener noreferrer">0xHorizon</a> · on-chain data via your Alchemy key, public RPCs, Hyperliquid, DefiLlama, CoinGecko and DexScreener · <span id="ver">Version 0.0.10.17</span></footer>
+<footer class="foot note">Built by <a href="https://0xhorizon.xyz" target="_blank" rel="noopener noreferrer">0xHorizon</a> · on-chain data via your Alchemy key, public RPCs, Hyperliquid, DefiLlama, CoinGecko and DexScreener · <span id="ver">Version 0.0.10.18</span></footer>
 </div>
 
 <script>
@@ -824,12 +824,14 @@ function vsOf(x,t,a){
   if(x.vs!=null||!t||!a||!a.has)return x;
   if(x.day>=dkey(Date.now()))return x; // a day still running is never judged
   const L=reading(t,a,x.day),base=L&&(L.kind==='burn'?L.burned:L.net),vs=L&&L.mid?(base-L.mid)/Math.abs(L.mid)*100:null;
-  return vs!=null&&isFinite(vs)?{...x,vs,kind:L.kind}:x;
+  return vs!=null&&isFinite(vs)?{...x,vs,kind:L.kind,nb:L.mid<0&&base>0}:x;
 }
 function vsChip(x){
   if(x.vs==null||!isFinite(x.vs))return '';
   // more than 100% below usual is only possible when more was minted than burned: say that, a percentage means nothing there
   if(x.vs<-100)return '<span class="vs down" title="More was minted than burned that day">▼ net minted</span>';
+  // the mirror case (nb): a typical day mints more than it burns, and this one burned more; "11x" of a negative usual means nothing
+  if(x.nb)return '<span class="vs up" title="More was burned than minted that day; on a typical day it is the other way round">▲ net burned</span>';
   const v=x.vs,cls=v>=15?'up':v<=-15?'down':'flat',txt=v>=100?'▲ '+fmt(1+v/100,1)+'×':v>=15?'▲ +'+fmt(v,0)+'%':v<=-15?'▼ −'+fmt(-v,0)+'%':'≈ usual';
   const why=(x.kind==='burn'?'Against its other burns this year':'Net burn that day against a typical day (median of the 90 before)')+': '+(v>=15?'more than usual':v<=-15?'less than usual':'about usual');
   return `<span class="vs ${cls}" title="${esc(why)}">${txt}</span>`;
