@@ -86,5 +86,16 @@ function mockX(tokenReply){const log=[];globalThis.fetch=async(url,o)=>{log.push
     let body;globalThis.fetch=async(u,o)=>{body=JSON.parse(o.body);return {ok:true,status:200,json:async()=>({ok:true})};};
     await sendTelegram('• <a href="https://tokenfurnace.org/#flip">FLIP</a>');assert.deepStrictEqual(body.link_preview_options,{is_disabled:true});
     assert(!('disable_web_page_preview' in body));});
+  const down=cause=>Object.assign(new TypeError('fetch failed'),{cause});
+  await acheck('Telegram: tries again when it could not connect, then posts once',async()=>{
+    let n=0,sent=0;const causes=[{code:'UND_ERR_CONNECT_TIMEOUT'},{code:'ENOTFOUND',syscall:'getaddrinfo'},{code:'ETIMEDOUT',errors:[{code:'ETIMEDOUT',syscall:'connect'}]}];
+    globalThis.fetch=async()=>{if(n<3)throw down(causes[n++]);sent++;return {ok:true,status:200,json:async()=>({ok:true})};};
+    await sendTelegram('hi',[0,0,0]);assert.strictEqual(n,3);assert.strictEqual(sent,1);
+    n=0;globalThis.fetch=async()=>{n++;throw down({code:'ECONNREFUSED',syscall:'connect'});};
+    await assert.rejects(sendTelegram('hi',[0,0,0]),/could not connect after 4 tries \(ECONNREFUSED\)/);assert.strictEqual(n,4);});
+  await acheck('Telegram: a connection lost midway is never retried (it may have been delivered), and the error hides the address',async()=>{
+    for(const cause of [{code:'ECONNRESET',syscall:'read'},{code:'UND_ERR_SOCKET'},{code:'UND_ERR_HEADERS_TIMEOUT'},undefined]){
+      let n=0;globalThis.fetch=async()=>{n++;throw down(cause);};
+      await assert.rejects(sendTelegram('hi',[0,0,0]),e=>/may or may not have arrived/.test(e.message)&&!/api\.telegram/.test(e.message));assert.strictEqual(n,1);}});
   console.log(failures?failures+' check(s) failed':'All checks passed');process.exit(failures?1:0);
 })();

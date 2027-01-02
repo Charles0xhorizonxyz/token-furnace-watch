@@ -135,10 +135,21 @@ function compose(d,{date,usd,fm=v=>String(Math.round(v))}){
 const xLen=s=>[...s].reduce((n,c)=>n+(c.codePointAt(0)>0x2fff?2:1),0);
 
 // ---- sending ----
-async function sendTelegram(text){
-  const r=await fetch('https://api.telegram.org/bot'+E.TELEGRAM_BOT_TOKEN+'/sendMessage',{method:'POST',headers:{'Content-Type':'application/json'},
+// Tries again only when no connection was ever made, so the message can't have arrived: a retry never posts twice.
+// A connection lost later may have delivered it: that is reported, not retried. (Telegram missed 2027-01-02: one try, "fetch failed".)
+const WAITS=[5000,20000,60000];
+function neverConnected(e){const c=e&&e.cause||{},l=[c,...(c.errors||[])];
+  return l.some(x=>x.code==='UND_ERR_CONNECT_TIMEOUT'||x.syscall==='connect'||x.syscall==='getaddrinfo');}
+async function sendFetch(name,url,opts,waits=WAITS){
+  for(let i=0;;i++){try{return await fetch(url,opts);}catch(e){
+    const code=e&&e.cause&&e.cause.code||e&&e.name||'unknown',again=neverConnected(e);
+    if(!again||i>=waits.length)throw new Error(name+': '+(again?'could not connect after '+(i+1)+' tries':'connection lost, it may or may not have arrived: not tried again')+' ('+code+')');
+    console.log(name+': could not connect ('+code+'), trying again in '+waits[i]/1000+' s');await new Promise(r=>setTimeout(r,waits[i]));}}
+}
+async function sendTelegram(text,waits){
+  const r=await sendFetch('Telegram','https://api.telegram.org/bot'+E.TELEGRAM_BOT_TOKEN+'/sendMessage',{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({chat_id:E.TELEGRAM_CHAT,...(E.TELEGRAM_THREAD?{message_thread_id:Number(E.TELEGRAM_THREAD)}:{}),text,parse_mode:'HTML',
-      link_preview_options:{is_disabled:true}})}); // no link card under the post
+      link_preview_options:{is_disabled:true}})},waits); // no link card under the post
   const j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)throw new Error('Telegram '+r.status+' '+(j.description||''));
 }
 // X, OAuth 2.0 (apps made since Dec 2026 can't use OAuth 1.0a). The access token lasts ~2 hours, so each run trades the
@@ -146,7 +157,7 @@ async function sendTelegram(text){
 // (GitHub secret X_REFRESH_TOKEN) before anything is posted, so the next morning has it even if posting fails.
 const X_TOKEN_URL='https://api.x.com/2/oauth2/token',X_POST_URL='https://api.x.com/2/tweets';
 async function xAccess({clientId,clientSecret,refresh,save}){
-  const r=await fetch(X_TOKEN_URL,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded',
+  const r=await sendFetch('X token refresh',X_TOKEN_URL,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded',
     Authorization:'Basic '+Buffer.from(clientId+':'+clientSecret).toString('base64')},
     body:new URLSearchParams({grant_type:'refresh_token',refresh_token:refresh,client_id:clientId}).toString()});
   const j=await r.json().catch(()=>({}));
@@ -158,7 +169,7 @@ async function xAccess({clientId,clientSecret,refresh,save}){
 }
 async function sendX(text,opts){
   const token=await xAccess(opts);
-  const r=await fetch(X_POST_URL,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({text})});
+  const r=await sendFetch('X',X_POST_URL,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({text})});
   if(!r.ok)throw new Error('X '+r.status+' '+(await r.text()).slice(0,300)+(r.status===403?' (403: the token may lack tweet.write, see its scopes above; tools/bot-secrets.ps1 choice 1 gets one that has it)':''));
 }
 // Stores the new refresh token as a GitHub secret (gh is on GitHub's runners). GH_SECRETS_TOKEN: fine-grained, this repo,

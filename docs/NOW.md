@@ -2,7 +2,7 @@
 
 Rewrite this file at the end of every session.
 
-Last updated: 2026-12-30 by the Token Furnace session (ASTER checked after the twenty-ninth publish).
+Last updated: 2027-01-02 by the Token Furnace session (Telegram retry on dev, not published).
 
 ## Done
 
@@ -171,11 +171,16 @@ Last updated: 2026-12-30 by the Token Furnace session (ASTER checked after the t
   "usual burn"** (`dustRule()`, CLAUDE.md "Dust"): ASTER's 5.51M burn read "▲ 118,063,909.8×". Days under $100, or under 5% of the usual
   burn, don't count (limits raised from $10 / 1% at the founder's request). Dry run 52586116060 with the bot's key: 94 s, posts fine;
   Checked 2026-12-30 in the morning file: ASTER +77% (usual burn about 3.1M); one post each on Telegram and X.
+- Thirtieth publish (2026-12-30, 55a290f), on the founder's go after a preview. Version 0.0.10.18, seen live. Latest burns says
+  "▲ net burned" instead of a multiple when a token that usually mints more than it burns has a net-burn day (USUAL read "▲ 11.2×").
+  The morning job saves it as `nb`; for 2026-12-29 it was added by hand.
 
 ## On dev, not published (preview: double-click preview.cmd → http://localhost:8080/)
 
-- Version 0.0.10.18: Latest burns says "▲ net burned" instead of a multiple when a token that usually mints more than it burns has a net-burn day
-  (USUAL read "▲ 11.2×" on 2026-12-29). The morning job saves it as `nb`; added by hand to USUAL in dev's data/daily.json for the preview.
+- Version 0.0.10.19: the daily post tries again (5, 20, 60 s) when it can't connect to Telegram or X, never when the message may have arrived
+  (`sendFetch()` in tools/social.js). On 2027-01-02 Telegram failed once with "fetch failed", probably not posted; X, phone and site were fine.
+  GitHub still shows such a run as a success (`continue-on-error`). Don't just make it fail: the "already sent" check only looks at
+  successful runs, so the backup run would post to X again.
 
 ## Not checked
 
@@ -199,7 +204,7 @@ Last updated: 2026-12-30 by the Token Furnace session (ASTER checked after the t
 1. **TO DO: iPhone test** (founder asked to keep it on the list, 2026-12-23). On a real iPhone: open tokenfurnace.org in Safari,
    Share → Add to Home Screen, open it from the icon, Settings → Turn on, choose "Every day", add HYPE as a favourite; the
    next morning (after 07:15 UTC) a notification should arrive, and tapping it should open the token's page.
-2. Publish 0.0.10.18 once the founder has seen it (bring data/ from main first).
+2. Publish 0.0.10.19 (founder's go; bring data/ from main first). Runs of 31 Dec and 1 Jan checked: one post each, `nb` saved, backups skipped.
 3. Phone readings for the tokens that need a key (would need a key stored in GitHub secrets: the founder's decision).
 
 ## Moved to "To delete"
